@@ -1,4 +1,5 @@
 //! Cœur partagé par l'interface (diskray) et la ligne de commande / serveur MCP (diskray-cli).
+pub mod blocked;
 mod bytes;
 pub mod filter;
 pub mod i18n;

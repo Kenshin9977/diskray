@@ -144,6 +144,10 @@ pub struct App {
     notice: Option<(String, bool, Instant)>,
     /// Liste des dossiers inaccessibles (chemin, raison), calculée à l'ouverture.
     denied_list: Option<Vec<(String, String)>>,
+    /// Suppressions qui ont échoué, avec l'explication (fenêtre ouverte si non vide).
+    blocked: Vec<diskray::blocked::Why>,
+    /// Ces suppressions passaient par la Corbeille (pour « Réessayer »).
+    blocked_recycle: bool,
     mem: sys::Memory,
     mem_at: Instant,
     error: Option<String>,
@@ -204,6 +208,8 @@ impl App {
             deleting: None,
             notice: None,
             denied_list: None,
+            blocked: Vec::new(),
+            blocked_recycle: true,
             mem: sys::memory(),
             mem_at: Instant::now(),
             error: None,
@@ -753,7 +759,7 @@ impl App {
         for (item, r) in d.items.into_iter().zip(res) {
             match r {
                 Ok(()) => done.push(item),
-                Err(e) => errors.push(trf("Échec pour {} : {}", &[&item.1, &e])),
+                Err(e) => errors.push(diskray::blocked::explain(&item.1, &e)),
             }
         }
         if let State::Ready { tree, .. } = &mut self.state {
@@ -798,7 +804,14 @@ impl App {
             }
         }
         if !errors.is_empty() {
-            self.notify(errors.join(" · "), true);
+            let msg = if errors.len() == 1 {
+                trf("Suppression impossible : {}", &[&errors[0].path])
+            } else {
+                trf("{} suppressions impossibles", &[&errors.len()])
+            };
+            self.notify(msg, true);
+            self.blocked.extend(errors);
+            self.blocked_recycle = d.recycle;
         }
     }
 
@@ -1247,6 +1260,36 @@ impl eframe::App for App {
         self.overlays(ui);
         self.confirm_dialog(&ctx);
         self.rename_dialog(&ctx);
+        if !self.blocked.is_empty() {
+            let (open, action) = dialogs::blocked_window(&ctx, &self.blocked);
+            match action {
+                Some(dialogs::BlockedAction::Retry(i)) => {
+                    if self.deleting.is_none() && i < self.blocked.len() {
+                        let w = self.blocked.remove(i);
+                        match self.tree().and_then(|t| t.find(&w.path)) {
+                            Some(n) => self.start_delete(&[n], self.blocked_recycle),
+                            None => self.notify(trf("Introuvable : {}", &[&w.path]), true),
+                        }
+                    }
+                }
+                Some(dialogs::BlockedAction::Admin) => {
+                    if let Some(r) = self.state.root().map(Path::to_path_buf) {
+                        self.relaunch_admin(&r, &ctx);
+                    }
+                }
+                Some(dialogs::BlockedAction::VirtualMemory) => {
+                    sys::open_folder("SystemPropertiesPerformance.exe")
+                }
+                Some(dialogs::BlockedAction::Copy(c)) => {
+                    ctx.copy_text(c);
+                    self.notify(tr("Commande copiée").into(), false);
+                }
+                None => {}
+            }
+            if !open {
+                self.blocked.clear();
+            }
+        }
         if let Some(list) = &self.denied_list
             && !dialogs::denied_window(&ctx, list)
         {
@@ -1484,7 +1527,7 @@ impl App {
             self.confirm = None;
             return;
         };
-        let (nodes, recycle, path, what) = match *c {
+        let (nodes, recycle, path, what, warn) = match *c {
             Confirm::One(n, recycle) => {
                 let what = match t.kind(n) {
                     Kind::Dir => trf(
@@ -1493,7 +1536,9 @@ impl App {
                     ),
                     _ => trf("Fichier · {}", &[&sizes_text(t, n)]),
                 };
-                (vec![n], recycle, t.path(n), what)
+                let path = t.path(n);
+                let warn = diskray::blocked::warning(&path);
+                (vec![n], recycle, path, what, warn)
             }
             Confirm::Basket => {
                 let mut list: Vec<String> =
@@ -1507,10 +1552,19 @@ impl App {
                     "{} éléments · {} · {} fichiers",
                     &[&self.basket.len(), &fmt_size(total), &fmt_count(files)],
                 );
-                (self.basket.clone(), true, list.join("\n"), what)
+                let warn: Vec<String> = self
+                    .basket
+                    .iter()
+                    .filter_map(|&n| {
+                        diskray::blocked::warning(&t.path(n))
+                            .map(|w| format!("{} : {w}", t.name(n)))
+                    })
+                    .collect();
+                let warn = (!warn.is_empty()).then(|| warn.join("\n"));
+                (self.basket.clone(), true, list.join("\n"), what, warn)
             }
         };
-        match dialogs::confirm_delete(ctx, &path, &what, recycle) {
+        match dialogs::confirm_delete(ctx, &path, &what, warn.as_deref(), recycle) {
             Some(true) => {
                 self.confirm = None;
                 self.start_delete(&nodes, recycle);

@@ -69,6 +69,14 @@ target\release\diskray.exe ::all      # tous les lecteurs locaux (ni amovibles, 
   l'arbre et la treemap se mettent à jour sans rescanner. Après la Corbeille, **Annuler** (ou
   Ctrl+Z) pendant 10 s remet en place, comme « Restaurer » dans l'Explorateur (lecture de
   `$Recycle.Bin\<SID>\$I…`)
+- **Suppression impossible** : une fenêtre dit pourquoi et ce qu'on risque. Elle donne le
+  programme qui garde le fichier ouvert (Restart Manager, sans admin). Elle distingue aussi
+  pagefile.sys, swapfile.sys et hiberfil.sys utilisés par ce Windows de ceux laissés par une
+  autre installation : un ancien disque système, par exemple, sans risque à supprimer. Enfin,
+  elle signale les droits admin et les fichiers de Windows à ne pas forcer. Selon le cas :
+  **Réessayer**, **Relancer en admin**, ouvrir les réglages de mémoire virtuelle, ou copier la
+  commande (`powercfg /hibernate off`, `takeown` + `icacls`). Pour ces fichiers de Windows, la
+  confirmation avertit avant la suppression.
 - **F5** : rescanne seulement le dossier affiché et greffe le résultat dans l'arbre (la racine :
   scan complet). Les totaux par type ne sont pas mis à jour par un rafraîchissement partiel.
 - **Flèches** : case voisine sur la carte (frère, parent, enfant dans les anneaux et bandes) ·

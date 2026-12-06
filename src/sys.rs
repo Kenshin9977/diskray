@@ -206,8 +206,8 @@ pub fn error_text(code: u32) -> String {
 /// Supprime un fichier ou un dossier. `recycle` : vers la Corbeille (annulable).
 pub fn delete(path: &str, recycle: bool) -> Result<(), String> {
     use windows_sys::Win32::UI::Shell::{
-        FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_WANTNUKEWARNING, SHFILEOPSTRUCTW,
-        SHFileOperationW,
+        FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_WANTNUKEWARNING,
+        SHFILEOPSTRUCTW, SHFileOperationW,
     };
     let p = std::path::Path::new(path);
     if p.parent().is_none() {
@@ -227,8 +227,9 @@ pub fn delete(path: &str, recycle: bool) -> Result<(), String> {
     op.wFunc = FO_DELETE;
     op.pFrom = from.as_ptr();
     // WANTNUKEWARNING : si c'est trop gros pour la Corbeille, Windows demande
-    // avant de supprimer définitivement, au lieu de le faire en silence.
-    op.fFlags = (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING) as u16;
+    // avant de supprimer définitivement, au lieu de le faire en silence. NOERRORUI : pas de
+    // fenêtre d'erreur de Windows (fichier utilisé, accès refusé) : diskray explique lui-même.
+    op.fFlags = (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_WANTNUKEWARNING) as u16;
     let rc = unsafe { SHFileOperationW(&mut op) };
     if rc != 0 {
         return Err(trf(
@@ -409,4 +410,133 @@ pub fn is_hdd(letter: char) -> Option<bool> {
 /// ~7× sur SSD (C: 46 s → 6 s), ~30× sur disque dur (E: 331 s → 11 s).
 pub fn admin_speedup(letter: char) -> u32 {
     if is_hdd(letter) == Some(true) { 30 } else { 7 }
+}
+
+/// Lettre du lecteur de Windows (C le plus souvent).
+pub fn system_drive() -> char {
+    std::env::var("SystemDrive")
+        .ok()
+        .and_then(|d| crate::paths::drive_letter(&d))
+        .unwrap_or('C')
+}
+
+/// Lecteurs des fichiers d'échange actifs (`ExistingPageFiles`, lisible sans admin).
+pub fn active_pagefiles() -> Option<Vec<char>> {
+    use windows_sys::Win32::System::Registry::{
+        HKEY_LOCAL_MACHINE, RRF_RT_REG_MULTI_SZ, RegGetValueW,
+    };
+    let key = wide(r"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management");
+    let name = wide("ExistingPageFiles");
+    let mut buf = vec![0u16; 4096];
+    let mut len = (buf.len() * 2) as u32;
+    let r = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            key.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_MULTI_SZ,
+            std::ptr::null_mut(),
+            buf.as_mut_ptr().cast(),
+            &mut len,
+        )
+    };
+    if r != 0 {
+        return None;
+    }
+    buf.truncate(len as usize / 2);
+    // « \??\C:\pagefile.sys », séparés par des zéros.
+    Some(
+        buf.split(|&c| c == 0)
+            .filter_map(|s| {
+                let s = String::from_utf16_lossy(s);
+                let s = s.trim_start_matches(r"\??\");
+                crate::paths::drive_of(s)
+            })
+            .collect(),
+    )
+}
+
+/// Essaie d'ouvrir `path` pour le supprimer, sans rien supprimer : code d'erreur Windows
+/// (5 : accès refusé, 32 : ouvert ailleurs), None s'il s'ouvre.
+pub fn delete_probe(path: &str) -> Option<u32> {
+    use windows_sys::Win32::Storage::FileSystem::{
+        DELETE, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_SHARE_DELETE,
+    };
+    open(
+        &wide(path),
+        DELETE,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+    )
+    .err()
+}
+
+/// Programmes qui gardent ouverts ces fichiers (nom affiché, PID), via le Restart Manager
+/// de Windows, comme l'Explorateur ; sans droits admin. Vide si personne ou si inconnu.
+pub fn lockers(files: &[String]) -> Vec<(String, u32)> {
+    use windows_sys::Win32::System::RestartManager::{
+        CCH_RM_SESSION_KEY, RM_PROCESS_INFO, RmEndSession, RmGetList, RmRegisterResources,
+        RmStartSession,
+    };
+    const ERROR_MORE_DATA: u32 = 234;
+    if files.is_empty() {
+        return Vec::new();
+    }
+    let mut session = 0u32;
+    let mut key = [0u16; CCH_RM_SESSION_KEY as usize + 1];
+    if unsafe { RmStartSession(&mut session, 0, key.as_mut_ptr()) } != 0 {
+        return Vec::new();
+    }
+    let names: Vec<Vec<u16>> = files.iter().map(|f| wide(f)).collect();
+    let ptrs: Vec<*const u16> = names.iter().map(|n| n.as_ptr()).collect();
+    let mut out = Vec::new();
+    let ok = unsafe {
+        RmRegisterResources(
+            session,
+            ptrs.len() as u32,
+            ptrs.as_ptr(),
+            0,
+            std::ptr::null(),
+            0,
+            std::ptr::null(),
+        )
+    } == 0;
+    if ok {
+        let mut list: Vec<RM_PROCESS_INFO> = Vec::new();
+        for _ in 0..3 {
+            let (mut needed, mut count, mut reasons) = (0u32, list.len() as u32, 0u32);
+            let r = unsafe {
+                RmGetList(
+                    session,
+                    &mut needed,
+                    &mut count,
+                    list.as_mut_ptr(),
+                    &mut reasons,
+                )
+            };
+            if r == ERROR_MORE_DATA {
+                list = vec![RM_PROCESS_INFO::default(); needed as usize];
+                continue;
+            }
+            if r == 0 {
+                list.truncate(count as usize);
+                for p in &list {
+                    let n = p
+                        .strAppName
+                        .iter()
+                        .position(|&c| c == 0)
+                        .unwrap_or(p.strAppName.len());
+                    out.push((
+                        String::from_utf16_lossy(&p.strAppName[..n]),
+                        p.Process.dwProcessId,
+                    ));
+                }
+            }
+            break;
+        }
+    }
+    unsafe {
+        RmEndSession(session);
+    }
+    out
 }

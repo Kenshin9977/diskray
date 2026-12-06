@@ -1,11 +1,18 @@
-//! Confirmation de suppression et liste des dossiers inaccessibles.
+//! Confirmation de suppression, suppressions bloquées et liste des dossiers inaccessibles.
 
 use super::style::{ACCENT, BUTTON, DANGER, LINE, MUTED, PANEL, WARN};
+use diskray::blocked::{Fix, Why};
 use diskray::i18n::{fmt_count, tr, trf};
 use eframe::egui::{self, CornerRadius, Frame, Margin, RichText, Stroke, Vec2};
 
 /// Fenêtre modale « Supprimer ? ». Some(true) : confirmé, Some(false) : annulé, None : en attente.
-pub fn confirm_delete(ctx: &egui::Context, path: &str, what: &str, recycle: bool) -> Option<bool> {
+pub fn confirm_delete(
+    ctx: &egui::Context,
+    path: &str,
+    what: &str,
+    warning: Option<&str>,
+    recycle: bool,
+) -> Option<bool> {
     let mut answer = None;
     let m = egui::Modal::new(egui::Id::unique("confirm-delete"))
         .frame(
@@ -27,6 +34,10 @@ pub fn confirm_delete(ctx: &egui::Context, path: &str, what: &str, recycle: bool
             ui.label(RichText::new(path).monospace().size(12.5));
             ui.add_space(4.0);
             ui.label(RichText::new(what).color(MUTED));
+            if let Some(w) = warning {
+                ui.add_space(6.0);
+                ui.label(RichText::new(w).color(WARN));
+            }
             if !recycle {
                 ui.add_space(6.0);
                 ui.label(RichText::new(tr("Cette action est irréversible.")).color(DANGER));
@@ -204,4 +215,101 @@ pub fn denied_window(ctx: &egui::Context, list: &[(String, String)]) -> bool {
         ctx.copy_text(list.iter().map(|(p, r)| format!("{p}\t{r}\n")).collect());
     }
     open
+}
+
+/// Ce que l'utilisateur demande depuis la fenêtre des suppressions bloquées.
+pub enum BlockedAction {
+    /// Supprimer à nouveau l'élément n° i de la liste.
+    Retry(usize),
+    Admin,
+    VirtualMemory,
+    Copy(String),
+}
+
+/// Suppressions qui ont échoué : pourquoi, le risque, et comment faire. false quand on la ferme.
+pub fn blocked_window(ctx: &egui::Context, list: &[Why]) -> (bool, Option<BlockedAction>) {
+    let mut open = true;
+    let mut action = None;
+    egui::Window::new(trf("Suppression impossible ({})", &[&list.len()]))
+        .id(egui::Id::unique("blocked-window"))
+        .pivot(egui::Align2::CENTER_CENTER)
+        .default_pos(ctx.content_rect().center())
+        .open(&mut open)
+        .default_width(620.0)
+        .collapsible(false)
+        .show(ctx, |ui| {
+            egui::ScrollArea::vertical()
+                .max_height(520.0)
+                .show(ui, |ui| {
+                    for (i, w) in list.iter().enumerate() {
+                        if i > 0 {
+                            ui.separator();
+                        }
+                        ui.label(RichText::new(&w.path).monospace().size(12.5));
+                        ui.add_space(4.0);
+                        ui.label(RichText::new(&w.reason).color(WARN));
+                        if !w.risk.is_empty() {
+                            ui.add_space(6.0);
+                            ui.label(
+                                RichText::new(tr("Avant de supprimer"))
+                                    .size(12.0)
+                                    .strong()
+                                    .color(MUTED),
+                            );
+                            ui.label(&w.risk);
+                        }
+                        if !w.todo.is_empty() {
+                            ui.add_space(6.0);
+                            ui.label(
+                                RichText::new(tr("Comment faire"))
+                                    .size(12.0)
+                                    .strong()
+                                    .color(MUTED),
+                            );
+                            ui.label(&w.todo);
+                        }
+                        if !w.command.is_empty() {
+                            Frame::new()
+                                .fill(BUTTON)
+                                .corner_radius(CornerRadius::same(6))
+                                .inner_margin(Margin::same(8))
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    ui.label(RichText::new(&w.command).monospace().size(12.5));
+                                });
+                        }
+                        ui.add_space(6.0);
+                        ui.horizontal(|ui| {
+                            if ui.button(tr("Réessayer")).clicked() {
+                                action = Some(BlockedAction::Retry(i));
+                            }
+                            match w.fix {
+                                Fix::Admin => {
+                                    if ui.button(tr("Relancer en admin")).clicked() {
+                                        action = Some(BlockedAction::Admin);
+                                    }
+                                }
+                                Fix::VirtualMemory => {
+                                    if ui
+                                        .button(tr("Ouvrir les réglages de performances"))
+                                        .clicked()
+                                    {
+                                        action = Some(BlockedAction::VirtualMemory);
+                                    }
+                                }
+                                Fix::Command => {
+                                    if ui.button(tr("Copier la commande")).clicked() {
+                                        action = Some(BlockedAction::Copy(w.command.clone()));
+                                    }
+                                }
+                                Fix::None => {}
+                            }
+                            if w.error != w.reason && !w.error.is_empty() {
+                                ui.label(RichText::new(&w.error).size(11.5).color(MUTED));
+                            }
+                        });
+                    }
+                });
+        });
+    (open, action)
 }
