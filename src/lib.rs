@@ -8,3 +8,4 @@ pub mod paths;
 pub mod scan;
 pub mod sys;
 pub mod tree;
+pub mod update;

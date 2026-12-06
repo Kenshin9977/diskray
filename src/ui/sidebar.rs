@@ -1,5 +1,5 @@
 //! Barre latérale : lecteurs, distributions WSL, dossier à analyser, panier, pistes
-//! de ménage, types de fichiers, vue, couleurs, mode de taille, langue.
+//! de ménage, types de fichiers, vue, couleurs, mode de taille, langue, mises à jour.
 
 use super::palette::{ColorBy, age_ramp};
 use super::partition::Mode;
@@ -30,6 +30,9 @@ pub struct Requests {
     /// Aller à cet élément (clic dans le panier).
     pub goto: Option<u32>,
     pub all_types: bool,
+    /// Nouvelle valeur de « Vérifier au démarrage ».
+    pub update_check: Option<bool>,
+    pub check_now: bool,
 }
 
 pub struct Sidebar<'a> {
@@ -47,6 +50,8 @@ pub struct Sidebar<'a> {
     pub tips: &'a [Tip],
     /// Texte actuel du filtre : la piste ou le type correspondant est surligné.
     pub filter: &'a str,
+    /// Vérification des mises à jour au démarrage.
+    pub update_check: bool,
 }
 
 /// Ligne cliquable : libellé, taille à droite, barre de proportion dessous.
@@ -127,6 +132,7 @@ impl Sidebar<'_> {
                         self.display(ui, &mut req);
                         self.size_mode(ui, &mut req);
                         language(ui, &mut req);
+                        self.updates(ui, &mut req);
                     });
             });
         req
@@ -357,6 +363,25 @@ Clic : filtrer la carte ({})",
                 });
             });
         }
+    }
+
+    fn updates(&self, ui: &mut egui::Ui, req: &mut Requests) {
+        ui.add_space(14.0);
+        heading(ui, tr("Mises à jour"));
+        let mut v = self.update_check;
+        if ui.checkbox(&mut v, tr("Vérifier au démarrage")).changed() {
+            req.update_check = Some(v);
+        }
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new(trf("Version {}", &[&diskray::update::VERSION]))
+                    .size(12.0)
+                    .color(MUTED),
+            );
+            if ui.small_button(tr("Vérifier maintenant")).clicked() {
+                req.check_now = true;
+            }
+        });
     }
 
     fn size_mode(&self, ui: &mut egui::Ui, req: &mut Requests) {

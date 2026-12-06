@@ -172,7 +172,8 @@ jobs:
           $ver = "${{ github.ref_name }}".TrimStart('v')
           $zip = "diskray-$ver-x64.zip"
           Compress-Archive -Path app/* -DestinationPath $zip
-          $files = @($env:SETUP_EXE, $zip)
+          # diskray.exe and diskray-cli.exe are published as-is too: the in-app updater downloads them.
+          $files = @($env:SETUP_EXE, $zip, 'app/diskray.exe', 'app/diskray-cli.exe')
           $files | ForEach-Object {
             "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower(), (Split-Path $_ -Leaf)
           } | Set-Content SHA256SUMS.txt -Encoding utf8NoBOM
@@ -183,4 +184,4 @@ jobs:
         shell: pwsh
         run: |
           gh release create "${{ github.ref_name }}" --repo "${{ github.repository }}" --title "diskray ${{ github.ref_name }}" `
-            --generate-notes $env:SETUP_EXE $env:APP_ZIP SHA256SUMS.txt
+            --generate-notes $env:SETUP_EXE $env:APP_ZIP app/diskray.exe app/diskray-cli.exe SHA256SUMS.txt

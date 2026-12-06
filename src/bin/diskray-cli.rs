@@ -2,6 +2,7 @@
 //!
 //!   diskray-cli <chemin> [--depth N] [--min 1G] [--limit N] [--files N] [--disk] [--json]
 //!   diskray-cli mcp          serveur MCP (JSON-RPC sur stdin/stdout)
+//!   diskray-cli update       installe la dernière version (--check : vérifie seulement)
 //!
 //! Le serveur garde les scans en mémoire : les questions suivantes sur le même
 //! lecteur ou dossier sont instantanées (environ 50 Mo pour 730 000 dossiers).
@@ -20,6 +21,7 @@ use std::time::{Duration, Instant};
 const USAGE: &str =
     "diskray-cli <chemin> [--depth N] [--min 1G] [--limit N] [--files N] [--disk] [--json]
 diskray-cli mcp
+diskray-cli update [--check]
 
   --depth N   niveaux de sous-dossiers affichés (défaut 2)
   --min T     taille minimale d'une ligne : 500M, 1G… (défaut 1 % du total)
@@ -37,6 +39,9 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("mcp") {
         return mcp();
+    }
+    if args.first().map(String::as_str) == Some("update") {
+        return update_cmd(args.iter().any(|a| a == "--check"));
     }
     if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
         println!("{USAGE}");
@@ -100,6 +105,35 @@ fn main() {
         );
     } else {
         print!("{}{}", summary(&tree, took, None), report(&tree, node, &q));
+    }
+}
+
+/// `diskray-cli update` : vérifie, et installe la dernière version sauf avec --check.
+fn update_cmd(check_only: bool) {
+    use diskray::update;
+    println!("diskray {}", update::VERSION);
+    let rel = match update::check() {
+        Ok(Some(r)) => r,
+        Ok(None) => return println!("{}", tr("À jour.")),
+        Err(e) => fail(&e),
+    };
+    println!(
+        "{}",
+        trf("Nouvelle version : {} ({})", &[&rel.version, &rel.page])
+    );
+    if check_only {
+        return;
+    }
+    let prog = std::sync::Arc::new(update::Progress::default());
+    match update::install(&rel, &prog) {
+        Ok(names) => println!(
+            "{}",
+            trf(
+                "Installé : {}. Les diskray et serveurs MCP déjà ouverts passeront à {} à leur redémarrage.",
+                &[&names.join(", "), &rel.version],
+            )
+        ),
+        Err(e) => fail(&e),
     }
 }
 

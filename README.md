@@ -84,6 +84,30 @@ claude mcp add diskray --scope user -- C:\...\diskray\target\release\diskray-cli
 Une session Claude ouverte garde l'exe verrouillé : pour recompiler, renommer d'abord
 `diskray-cli.exe` (Windows autorise à renommer un exe en cours d'exécution).
 
+## Mises à jour et réseau
+
+La seule connexion de diskray est la vérification des mises à jour. Au démarrage, il demande en
+arrière-plan la dernière release de [Kenshin9977/diskray](https://github.com/Kenshin9977/diskray/releases).
+Si elle est plus récente, un bandeau l'annonce sous la barre du haut :
+
+- **Installer** télécharge `diskray.exe` et `diskray-cli.exe` (seulement ceux présents à côté de
+  l'exe) et les vérifie : leur empreinte SHA-256 doit correspondre à `SHA256SUMS.txt`, et leur
+  signature Authenticode doit être valide et venir du même éditeur que l'exe en cours. Une copie
+  non signée (compilée soi-même) ne se met donc pas à jour toute seule.
+- Rien n'est touché avant la fin des vérifications. Les anciens exes sont alors renommés en
+  `*.old` (Windows le permet même s'ils tournent) et les nouveaux prennent leur place. Les
+  fenêtres diskray et les serveurs MCP déjà ouverts continuent sur l'ancienne version jusqu'à leur
+  redémarrage, et les `*.old` sont effacés au lancement suivant.
+- **Redémarrer maintenant** relance diskray sur le même dossier, sinon la nouvelle version démarre
+  la fois suivante. Pour une copie installée, la version affichée dans « Applications
+  installées » suit.
+- En ligne de commande : `diskray-cli update` installe, `diskray-cli update --check` vérifie
+  seulement.
+
+Pour couper la vérification : décocher **Mises à jour > Vérifier au démarrage** dans la barre
+latérale (enregistré dans `%APPDATA%\diskray\mises-a-jour.txt`), ou définir la variable
+d'environnement `DISKRAY_NO_UPDATE=1`.
+
 ## Comment c'est rapide et léger
 
 - Lecture des dossiers par blocs de 64 Ko (`GetFileInformationByHandleEx`,

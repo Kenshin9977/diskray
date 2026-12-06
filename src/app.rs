@@ -20,6 +20,7 @@ use diskray::paths::{drive_letter, normalize};
 use diskray::scan::{self, Progress, ScanError};
 use diskray::sys::{self, Drive};
 use diskray::tree::{Kind, Method, NONE, Tree};
+use diskray::update::{self, Release};
 use eframe::egui::{self, CornerRadius, Frame, Margin, RichText, Stroke, Vec2};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -90,6 +91,34 @@ struct Refresh {
     rx: Receiver<Result<Tree, ScanError>>,
 }
 
+/// Mise à jour de diskray.
+enum Upd {
+    None,
+    /// `manual` : demandée par l'utilisateur, qui veut aussi savoir s'il est à jour.
+    Checking {
+        rx: Receiver<Result<Option<Release>, String>>,
+        manual: bool,
+    },
+    Available(Release),
+    Installing {
+        rel: Release,
+        prog: Arc<update::Progress>,
+        rx: Receiver<Result<Vec<String>, String>>,
+    },
+    Installed(String),
+    Failed {
+        msg: String,
+        page: Option<String>,
+    },
+}
+
+enum UpdAct {
+    Install,
+    Later,
+    Page(String),
+    Restart,
+}
+
 enum Confirm {
     One(u32, bool),
     Basket,
@@ -140,6 +169,9 @@ pub struct App {
     /// Animations permises par Windows.
     motion: bool,
     center_rect: egui::Rect,
+    upd: Upd,
+    /// Vérification des mises à jour au démarrage.
+    upd_auto: bool,
 }
 
 impl App {
@@ -184,7 +216,13 @@ impl App {
             refreshing: None,
             motion: sys::animations_enabled(),
             center_rect: egui::Rect::NOTHING,
+            upd: Upd::None,
+            upd_auto: update::check_at_startup(),
         };
+        update::cleanup();
+        if app.upd_auto && std::env::var_os("DISKRAY_BENCH").is_none() {
+            app.check_updates(false);
+        }
         if let Some(p) = start {
             app.start_scan(Path::new(&p));
         }
@@ -379,6 +417,179 @@ impl App {
         self.selected = Some(n);
         self.reveal_in_tree(n);
         self.flash = Some((n, Instant::now()));
+    }
+
+    fn check_updates(&mut self, manual: bool) {
+        if matches!(self.upd, Upd::Checking { .. } | Upd::Installing { .. }) {
+            return;
+        }
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(update::check());
+        });
+        self.upd = Upd::Checking { rx, manual };
+    }
+
+    fn install_update(&mut self) {
+        let Upd::Available(rel) = &self.upd else {
+            return;
+        };
+        let rel = rel.clone();
+        let prog = Arc::new(update::Progress::default());
+        let (tx, rx) = channel();
+        let (r2, p2) = (rel.clone(), prog.clone());
+        std::thread::spawn(move || {
+            let _ = tx.send(update::install(&r2, &p2));
+        });
+        self.upd = Upd::Installing { rel, prog, rx };
+    }
+
+    fn poll_update(&mut self, ctx: &egui::Context) {
+        let mut note = None;
+        let next = match &self.upd {
+            Upd::Checking { rx, manual } => match rx.try_recv() {
+                Ok(Ok(Some(rel))) => Some(Upd::Available(rel)),
+                Ok(Ok(None)) => {
+                    if *manual {
+                        note = Some((trf("diskray {} est à jour", &[&update::VERSION]), false));
+                    }
+                    Some(Upd::None)
+                }
+                Ok(Err(e)) => {
+                    if *manual {
+                        note = Some((
+                            trf("Vérification des mises à jour impossible : {}", &[&e]),
+                            true,
+                        ));
+                    }
+                    Some(Upd::None)
+                }
+                Err(_) => {
+                    ctx.request_repaint_after(Duration::from_millis(200));
+                    None
+                }
+            },
+            Upd::Installing { rel, rx, .. } => match rx.try_recv() {
+                Ok(Ok(_)) => Some(Upd::Installed(rel.version.clone())),
+                Ok(Err(msg)) => Some(Upd::Failed {
+                    msg,
+                    page: Some(rel.page.clone()),
+                }),
+                Err(_) => {
+                    ctx.request_repaint_after(Duration::from_millis(100));
+                    None
+                }
+            },
+            _ => None,
+        };
+        if let Some(u) = next {
+            self.upd = u;
+        }
+        if let Some((m, err)) = note {
+            self.notify(m, err);
+        }
+    }
+
+    /// Bandeau sous la barre du haut : nouvelle version, téléchargement, redémarrage.
+    fn update_bar(&mut self, ui: &mut egui::Ui) {
+        if matches!(self.upd, Upd::None | Upd::Checking { .. }) {
+            return;
+        }
+        let mut act = None;
+        egui::Panel::top("maj")
+            .frame(
+                Frame::new()
+                    .fill(PANEL)
+                    .inner_margin(Margin::symmetric(12, 6)),
+            )
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let txt = |s: String| RichText::new(s).size(13.0).color(TEXT);
+                    match &self.upd {
+                        Upd::Available(r) => {
+                            ui.label(txt(trf(
+                                "diskray {} est disponible (version actuelle : {})",
+                                &[&r.version, &update::VERSION],
+                            )));
+                            if ui
+                                .button(RichText::new(tr("Installer")).color(ACCENT))
+                                .clicked()
+                            {
+                                act = Some(UpdAct::Install);
+                            }
+                            if ui.button(tr("Nouveautés")).clicked() {
+                                act = Some(UpdAct::Page(r.page.clone()));
+                            }
+                            if ui.button(tr("Plus tard")).clicked() {
+                                act = Some(UpdAct::Later);
+                            }
+                        }
+                        Upd::Installing { rel, prog, .. } => {
+                            ui.spinner();
+                            let (d, t) = (prog.done.load(Relaxed), prog.total.load(Relaxed));
+                            let mut s = trf("Téléchargement de diskray {}…", &[&rel.version]);
+                            if let Some(pct) = (d.min(t) * 100).checked_div(t) {
+                                s += &format!(" {pct} %");
+                            }
+                            ui.label(txt(s));
+                        }
+                        Upd::Installed(v) => {
+                            ui.label(txt(trf(
+                                "diskray {} est installé et démarrera au prochain lancement",
+                                &[v],
+                            )));
+                            if ui
+                                .button(RichText::new(tr("Redémarrer maintenant")).color(ACCENT))
+                                .clicked()
+                            {
+                                act = Some(UpdAct::Restart);
+                            }
+                            if ui.button(tr("Plus tard")).clicked() {
+                                act = Some(UpdAct::Later);
+                            }
+                        }
+                        Upd::Failed { msg, page } => {
+                            ui.label(
+                                RichText::new(trf("Mise à jour impossible : {}", &[msg]))
+                                    .size(13.0)
+                                    .color(DANGER),
+                            );
+                            if let Some(p) = page
+                                && ui.button(tr("Page de la release")).clicked()
+                            {
+                                act = Some(UpdAct::Page(p.clone()));
+                            }
+                            if ui.button(tr("Fermer")).clicked() {
+                                act = Some(UpdAct::Later);
+                            }
+                        }
+                        _ => {}
+                    }
+                });
+            });
+        match act {
+            Some(UpdAct::Install) => self.install_update(),
+            Some(UpdAct::Later) => self.upd = Upd::None,
+            Some(UpdAct::Page(p)) => sys::open_folder(&p),
+            Some(UpdAct::Restart) => {
+                let args: Vec<String> = self
+                    .state
+                    .root()
+                    .map(|r| r.to_string_lossy().into_owned())
+                    .into_iter()
+                    .collect();
+                if update::relaunch(&args) {
+                    self.state.cancel();
+                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+                } else {
+                    self.notify(
+                        tr("Relance impossible : ferme et rouvre diskray").into(),
+                        true,
+                    );
+                }
+            }
+            None => {}
+        }
     }
 
     fn notify(&mut self, msg: String, err: bool) {
@@ -883,6 +1094,7 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.poll_scan(&ctx);
+        self.poll_update(&ctx);
         if self.deleting.is_some() || self.refreshing.is_some() || self.undo.is_some() {
             self.poll_delete();
             self.poll_refresh();
@@ -905,6 +1117,7 @@ impl eframe::App for App {
         }
 
         self.top_bar(ui);
+        self.update_bar(ui);
         self.status_bar(ui);
         self.sidebar(ui);
         if let State::Ready { tree, .. } = &self.state {
@@ -1269,8 +1482,16 @@ impl App {
             basket: &self.basket,
             tips: &self.tips,
             filter: self.finder.text.trim(),
+            update_check: self.upd_auto,
         }
         .show(ui);
+        if let Some(v) = req.update_check {
+            self.upd_auto = v;
+            update::set_check_at_startup(v);
+        }
+        if req.check_now {
+            self.check_updates(true);
+        }
         if let Some(m) = req.mode {
             self.mode = m;
         }
