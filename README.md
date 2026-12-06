@@ -1,3 +1,5 @@
+<img src="assets/diskray-256.png" width="96" alt="">
+
 # diskray
 
 Analyseur d'espace disque pour Windows avec treemap, en Rust + egui, pensé pour

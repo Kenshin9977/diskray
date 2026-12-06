@@ -34,6 +34,7 @@ OutputBaseFilename=diskray-{#AppVersion}-x64-setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\assets\diskray.ico
 ; a running diskray is closed (Restart Manager) before its files are replaced
 CloseApplications=yes
 RestartApplications=no

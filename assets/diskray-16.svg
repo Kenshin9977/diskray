@@ -1,0 +1,7 @@
+<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs><clipPath id="vnuitS"><circle cx="8" cy="8" r="5.3"/></clipPath></defs>
+<circle cx="8" cy="8" r="7.5" fill="#474A5E"/>
+<circle cx="8" cy="8" r="6.6" fill="#121222"/>
+<g clip-path="url(#vnuitS)"><rect x="2" y="2" width="6.5" height="12" fill="#5D6394"/><rect x="9.5" y="2" width="5" height="12" fill="#517F81"/></g>
+<circle cx="8" cy="8" r="1.8" fill="#0F101D"/>
+</svg>

@@ -12,7 +12,13 @@ fn main() -> eframe::Result {
         viewport: egui::ViewportBuilder::default()
             .with_title("diskray")
             .with_inner_size([1300.0, 820.0])
-            .with_min_inner_size([760.0, 480.0]),
+            .with_min_inner_size([760.0, 480.0])
+            .with_icon(std::sync::Arc::new(egui::IconData {
+                // 64×64 RGBA, rendu depuis assets/diskray.svg.
+                rgba: include_bytes!("../assets/icon-64.rgba").to_vec(),
+                width: 64,
+                height: 64,
+            })),
         renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
