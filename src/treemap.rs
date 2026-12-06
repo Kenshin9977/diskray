@@ -47,7 +47,7 @@ pub fn layout(tree: &Tree, root: u32, area: R, out: &mut Vec<Item>) {
     out.clear();
     place_children(
         tree,
-        &tree.kids(root),
+        &tree.view_kids(root),
         area,
         [0.0; 4],
         CUSHION_H,

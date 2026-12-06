@@ -744,6 +744,16 @@ impl Tree {
         v
     }
 
+    /// Ce qu'affiche le dossier `id` quand on est dedans : ses enfants, ou, s'il n'a que
+    /// des fichiers, son seul bloc « [fichiers] » (sinon la vue serait vide).
+    pub fn view_kids(&self, id: u32) -> Vec<u32> {
+        let v = self.kids(id);
+        if v.is_empty() && !Self::is_virtual(id) && self.size(id | FILES_BIT) > 0 {
+            return vec![id | FILES_BIT];
+        }
+        v
+    }
+
     /// Chemin complet sur le disque (pour « [fichiers] », c'est le dossier).
     pub fn path(&self, id: u32) -> String {
         let mut i = id & !FILES_BIT;
@@ -901,6 +911,10 @@ mod tests {
         assert_eq!(t.logical(FILES_BIT), 30);
         assert_eq!(t.kids(0), vec![1, FILES_BIT, 2]);
         assert_eq!(t.kids(1), vec![3, 1 | FILES_BIT]);
+        // b n'a que des fichiers : feuille dans la carte, mais pas vide quand on y entre.
+        assert!(t.kids(2).is_empty());
+        assert_eq!(t.view_kids(2), vec![2 | FILES_BIT]);
+        assert_eq!(t.view_kids(1), t.kids(1));
         assert!(t.can_delete(3) && !t.can_delete(0) && !t.can_delete(FILES_BIT));
         t.remove(3);
         assert_eq!(t.logical(0), 45);

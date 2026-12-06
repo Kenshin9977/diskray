@@ -161,7 +161,12 @@ impl PartView {
             r0 + ring * depth as f32,
         );
         let mut a = a0;
-        for k in tree.kids(n) {
+        let kids = if depth == 1 {
+            tree.view_kids(n)
+        } else {
+            tree.kids(n)
+        };
+        for k in kids {
             let span = ((a1 - a0) as f64 * tree.size(k) as f64 / total) as f32;
             if span * ro < 0.9 {
                 break; // triés du plus gros au plus petit : les suivants sont encore plus fins
@@ -218,7 +223,12 @@ impl PartView {
         let total = tree.size(n).max(1) as f64;
         let y = top + rh * (depth - 1) as f32;
         let mut x = x0;
-        for k in tree.kids(n) {
+        let kids = if depth == 1 {
+            tree.view_kids(n)
+        } else {
+            tree.kids(n)
+        };
+        for k in kids {
             let w = ((x1 - x0) as f64 * tree.size(k) as f64 / total) as f32;
             if w < 0.8 {
                 break;
