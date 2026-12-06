@@ -1,7 +1,11 @@
-<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-<defs><clipPath id="vnuitS"><circle cx="8" cy="8" r="5.3"/></clipPath></defs>
-<circle cx="8" cy="8" r="7.5" fill="#474A5E"/>
-<circle cx="8" cy="8" r="6.6" fill="#121222"/>
-<g clip-path="url(#vnuitS)"><rect x="2" y="2" width="6.5" height="12" fill="#5D6394"/><rect x="9.5" y="2" width="5" height="12" fill="#517F81"/></g>
-<circle cx="8" cy="8" r="1.8" fill="#0F101D"/>
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+<defs><clipPath id="o"><rect x="2" y="2" width="60" height="60" rx="11"/></clipPath><clipPath id="m"><rect x="2" y="2" width="35" height="60"/><rect x="42" y="2" width="20" height="33"/><rect x="42" y="40" width="12" height="22"/><rect x="59" y="40" width="3" height="22"/></clipPath></defs>
+<g clip-path="url(#o)">
+<rect x="2" y="2" width="35" height="60" fill="#4F7BC0"/>
+<rect x="42" y="2" width="20" height="33" fill="#3FA07E"/>
+<rect x="42" y="40" width="12" height="22" fill="#C9973F"/>
+<rect x="59" y="40" width="3" height="22" fill="#8A63C2"/>
+<g clip-path="url(#m)"><rect x="0" y="21" width="64" height="14" fill="#F07A66" opacity="0.25"/>
+<rect x="0" y="33" width="64" height="3.5" fill="#F07A66"/></g>
+</g>
 </svg>
