@@ -1,0 +1,553 @@
+//! Langues de l'interface : français, anglais, espagnol, allemand.
+//!
+//! La clé d'une traduction est le texte français lui-même (`tr("Annuler")`) : le
+//! code reste lisible, et un texte sans traduction s'affiche en français.
+//! `trf` remplace les `{}` dans l'ordre par les valeurs données.
+
+use std::collections::HashMap;
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU8, Ordering::Relaxed};
+
+/// Le discriminant indexe `Lang::ALL` ; moins un, il indexe les traductions de la table.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
+pub enum Lang {
+    Fr = 0,
+    En = 1,
+    Es = 2,
+    De = 3,
+}
+
+impl Lang {
+    pub const ALL: [Lang; 4] = [Lang::Fr, Lang::En, Lang::Es, Lang::De];
+
+    pub fn native_name(self) -> &'static str {
+        match self {
+            Lang::Fr => "Français",
+            Lang::En => "English",
+            Lang::Es => "Español",
+            Lang::De => "Deutsch",
+        }
+    }
+    pub fn code(self) -> &'static str {
+        match self {
+            Lang::Fr => "fr",
+            Lang::En => "en",
+            Lang::Es => "es",
+            Lang::De => "de",
+        }
+    }
+    pub fn from_code(s: &str) -> Option<Lang> {
+        Lang::ALL.into_iter().find(|l| l.code() == s.trim())
+    }
+    /// Identifiant de langue Windows (pour les messages d'erreur du système).
+    pub fn langid(self) -> u32 {
+        // MAKELANGID(primaire, SUBLANG_DEFAULT = 1)
+        let primary = match self {
+            Lang::Fr => 0x0C,
+            Lang::En => 0x09,
+            Lang::Es => 0x0A,
+            Lang::De => 0x07,
+        };
+        (1 << 10) | primary
+    }
+}
+
+static LANG: AtomicU8 = AtomicU8::new(0);
+
+pub fn lang() -> Lang {
+    Lang::ALL[LANG.load(Relaxed) as usize]
+}
+
+pub fn set_lang(l: Lang) {
+    LANG.store(l as u8, Relaxed);
+}
+
+/// Langue de l'interface Windows ; anglais si ce n'est aucune des quatre.
+pub fn detect() -> Lang {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetUserDefaultUILanguage() -> u16;
+    }
+    match unsafe { GetUserDefaultUILanguage() } & 0x3FF {
+        0x0C => Lang::Fr,
+        0x0A => Lang::Es,
+        0x07 => Lang::De,
+        _ => Lang::En,
+    }
+}
+
+fn settings_file() -> Option<std::path::PathBuf> {
+    Some(
+        std::path::PathBuf::from(std::env::var_os("APPDATA")?)
+            .join("diskray")
+            .join("langue.txt"),
+    )
+}
+
+/// Langue enregistrée par l'utilisateur, sinon celle de Windows.
+pub fn load() -> Lang {
+    settings_file()
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .and_then(|s| Lang::from_code(&s))
+        .unwrap_or_else(detect)
+}
+
+pub fn save(l: Lang) {
+    if let Some(f) = settings_file() {
+        let _ = std::fs::create_dir_all(f.parent().unwrap());
+        let _ = std::fs::write(f, l.code());
+    }
+}
+
+/// Texte traduit dans la langue courante (le texte français s'il manque).
+pub fn tr(fr: &'static str) -> &'static str {
+    match lang() {
+        Lang::Fr => fr,
+        l => table().get(fr).map_or(fr, |t| t[l as usize - 1]),
+    }
+}
+
+/// Comme `tr`, puis remplace chaque `{}` par la valeur suivante.
+pub fn trf(fr: &'static str, args: &[&dyn std::fmt::Display]) -> String {
+    let mut out = String::new();
+    let mut it = args.iter();
+    let mut parts = tr(fr).split("{}");
+    if let Some(p) = parts.next() {
+        out.push_str(p);
+    }
+    for p in parts {
+        if let Some(a) = it.next() {
+            out.push_str(&a.to_string());
+        }
+        out.push_str(p);
+    }
+    out
+}
+
+/// Nombre décimal avec le séparateur de la langue (« 3,5 » ou « 3.5 »).
+pub fn fnum(v: f64, decimals: usize) -> String {
+    let s = format!("{v:.decimals$}");
+    if lang() == Lang::En {
+        s
+    } else {
+        s.replace('.', ",")
+    }
+}
+
+/// Taille lisible : « 3,5 Go », « 512 Ko » (« 3.5 GB » en anglais).
+pub fn fmt_size(b: u64) -> String {
+    let units = if lang() == Lang::Fr {
+        ["o", "Ko", "Mo", "Go", "To"]
+    } else {
+        ["B", "KB", "MB", "GB", "TB"]
+    };
+    let mut v = b as f64;
+    let mut i = 0;
+    while v >= 1024.0 && i < 4 {
+        v /= 1024.0;
+        i += 1;
+    }
+    format!("{} {}", fnum(v, if i < 2 { 0 } else { 1 }), units[i])
+}
+
+/// Nombre entier avec le séparateur de milliers de la langue.
+pub fn fmt_count(n: u64) -> String {
+    let sep = match lang() {
+        Lang::Fr => '\u{202f}',
+        Lang::En => ',',
+        Lang::Es | Lang::De => '.',
+    };
+    let s = n.to_string();
+    let mut out = String::new();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
+            out.push(sep);
+        }
+        out.push(c);
+    }
+    out
+}
+
+fn table() -> &'static HashMap<&'static str, [&'static str; 3]> {
+    static T: OnceLock<HashMap<&'static str, [&'static str; 3]>> = OnceLock::new();
+    T.get_or_init(|| {
+        // français => [anglais, espagnol, allemand]
+        let rows: &[(&str, [&str; 3])] = &[
+            ("Dossier introuvable : {}", ["Folder not found: {}", "Carpeta no encontrada: {}", "Ordner nicht gefunden: {}"]),
+            ("Relance en admin refusée ou annulée", ["Relaunch as admin refused or cancelled", "Reinicio como administrador rechazado o cancelado", "Neustart als Administrator abgelehnt oder abgebrochen"]),
+            ("Supprimé : {} ({} libérés)", ["Deleted: {} ({} freed)", "Eliminado: {} ({} liberados)", "Gelöscht: {} ({} freigegeben)"]),
+            ("Échec pour {} : {}", ["Failed for {}: {}", "Error con {}: {}", "Fehlgeschlagen für {}: {}"]),
+            ("Zoomer ici", ["Zoom here", "Ampliar aquí", "Hierher zoomen"]),
+            ("Ouvrir dans l'Explorateur", ["Open in Explorer", "Abrir en el Explorador", "Im Explorer öffnen"]),
+            ("Afficher dans l'Explorateur", ["Show in Explorer", "Mostrar en el Explorador", "Im Explorer anzeigen"]),
+            ("Copier le chemin", ["Copy path", "Copiar ruta", "Pfad kopieren"]),
+            ("Envoyer à la Corbeille", ["Move to Recycle Bin", "Enviar a la Papelera", "In den Papierkorb verschieben"]),
+            ("Supprimer définitivement", ["Delete permanently", "Eliminar definitivamente", "Endgültig löschen"]),
+            ("Suppr", ["Del", "Supr", "Entf"]),
+            ("Maj+Suppr", ["Shift+Del", "Mayús+Supr", "Umschalt+Entf"]),
+            ("{} (sur disque : {})", ["{} (on disk: {})", "{} (en disco: {})", "{} (auf Datenträger: {})"]),
+            ("Dossier · {} · {} fichiers", ["Folder · {} · {} files", "Carpeta · {} · {} archivos", "Ordner · {} · {} Dateien"]),
+            ("Fichier · {}", ["File · {}", "Archivo · {}", "Datei · {}"]),
+            ("Envoyer à la Corbeille ?", ["Move to Recycle Bin?", "¿Enviar a la Papelera?", "In den Papierkorb verschieben?"]),
+            ("Supprimer définitivement ?", ["Delete permanently?", "¿Eliminar definitivamente?", "Endgültig löschen?"]),
+            ("Cette action est irréversible.", ["This cannot be undone.", "Esta acción es irreversible.", "Dies kann nicht rückgängig gemacht werden."]),
+            ("Supprimer", ["Delete", "Eliminar", "Löschen"]),
+            ("Annuler", ["Cancel", "Cancelar", "Abbrechen"]),
+            ("Dossiers inaccessibles ({})", ["Inaccessible folders ({})", "Carpetas inaccesibles ({})", "Nicht zugängliche Ordner ({})"]),
+            ("Sans droits admin, ces dossiers ne sont pas comptés. Les tailles au-dessus d'eux sont donc des minimums.", [
+                "Without admin rights these folders are not counted, so the sizes above them are minimums.",
+                "Sin derechos de administrador estas carpetas no se cuentan, así que los tamaños por encima de ellas son mínimos.",
+                "Ohne Administratorrechte werden diese Ordner nicht gezählt; die Größen darüber sind daher Mindestwerte.",
+            ]),
+            ("Copier la liste", ["Copy list", "Copiar la lista", "Liste kopieren"]),
+            ("Précédent (Alt+←)", ["Back (Alt+←)", "Atrás (Alt+←)", "Zurück (Alt+←)"]),
+            ("Suivant (Alt+→)", ["Forward (Alt+→)", "Adelante (Alt+→)", "Vorwärts (Alt+→)"]),
+            ("Dossier parent (Retour arrière)", ["Parent folder (Backspace)", "Carpeta superior (Retroceso)", "Übergeordneter Ordner (Rücktaste)"]),
+            ("Rescanner", ["Rescan", "Volver a analizar", "Erneut scannen"]),
+            ("Chemin à analyser, par ex. C:\\Users", ["Path to scan, e.g. C:\\Users", "Ruta a analizar, p. ej. C:\\Users", "Zu scannender Pfad, z. B. C:\\Users"]),
+            ("Analyser", ["Scan", "Analizar", "Scannen"]),
+            ("Suppression de {}…", ["Deleting {}…", "Eliminando {}…", "{} wird gelöscht…"]),
+            ("Choisissez un lecteur ou un dossier à analyser", ["Choose a drive or folder to scan", "Elija una unidad o carpeta para analizar", "Wählen Sie ein Laufwerk oder einen Ordner zum Scannen"]),
+            ("Analyse… {} dossiers · {} fichiers · {} · {} s", ["Scanning… {} folders · {} files · {} · {} s", "Analizando… {} carpetas · {} archivos · {} · {} s", "Scan läuft… {} Ordner · {} Dateien · {} · {} s"]),
+            ("{} fichiers · {}   ·   {} dossiers analysés en {} s · arbre {}", [
+                "{} files · {}   ·   {} folders scanned in {} s · tree {}",
+                "{} archivos · {}   ·   {} carpetas analizadas en {} s · árbol {}",
+                "{} Dateien · {}   ·   {} Ordner gescannt in {} s · Baum {}",
+            ]),
+            ("·  {} dossiers inaccessibles", ["·  {} inaccessible folders", "·  {} carpetas inaccesibles", "·  {} Ordner nicht zugänglich"]),
+            ("Voir la liste et la raison", ["Show the list and the reason", "Ver la lista y el motivo", "Liste und Grund anzeigen"]),
+            ("lecture directe de la MFT", ["direct MFT read", "lectura directa de la MFT", "direktes Lesen der MFT"]),
+            ("Lancé en admin : la table du disque a été lue d'un bloc. Les liens physiques ne sont comptés qu'une fois.", [
+                "Running as admin: the disk's file table was read in one pass. Hard links are counted only once.",
+                "Ejecutado como administrador: la tabla del disco se leyó de una vez. Los vínculos físicos se cuentan una sola vez.",
+                "Als Administrator gestartet: Die Dateitabelle wurde in einem Durchgang gelesen. Hardlinks werden nur einmal gezählt.",
+            ]),
+            ("~{}× plus rapide en admin", ["~{}× faster as admin", "~{}× más rápido como administrador", "~{}× schneller als Administrator"]),
+            ("Sans droits admin, diskray parcourt les dossiers un par un. En admin, il lit directement la table du disque (MFT), et plus aucun dossier n'est inaccessible.", [
+                "Without admin rights, diskray walks folders one by one. As admin, it reads the disk's file table (MFT) directly, and no folder is left inaccessible.",
+                "Sin derechos de administrador, diskray recorre las carpetas una a una. Como administrador, lee directamente la tabla del disco (MFT) y ninguna carpeta queda inaccesible.",
+                "Ohne Administratorrechte durchläuft diskray die Ordner einzeln. Als Administrator liest es direkt die Dateitabelle (MFT), und kein Ordner bleibt unzugänglich.",
+            ]),
+            ("Cliquer pour relancer en admin.", ["Click to relaunch as admin.", "Haga clic para reiniciar como administrador.", "Klicken, um als Administrator neu zu starten."]),
+            ("RAM {} (privée {})", ["RAM {} (private {})", "RAM {} (privada {})", "RAM {} (privat {})"]),
+            ("Mémoire de diskray : working set et mémoire privée", ["diskray memory: working set and private memory", "Memoria de diskray: working set y memoria privada", "Speicher von diskray: Working Set und privater Speicher"]),
+            ("Lecteurs", ["Drives", "Unidades", "Laufwerke"]),
+            ("{} libres sur {}", ["{} free of {}", "{} libres de {}", "{} frei von {}"]),
+            ("Analyser {}", ["Scan {}", "Analizar {}", "{} scannen"]),
+            ("Dossier", ["Folder", "Carpeta", "Ordner"]),
+            ("C:\\chemin\\…", ["C:\\path\\…", "C:\\ruta\\…", "C:\\Pfad\\…"]),
+            ("Analyser ce dossier", ["Scan this folder", "Analizar esta carpeta", "Diesen Ordner scannen"]),
+            ("Taille affichée", ["Displayed size", "Tamaño mostrado", "Angezeigte Größe"]),
+            ("Taille des fichiers", ["File size", "Tamaño de los archivos", "Dateigröße"]),
+            ("Taille sur le disque", ["Size on disk", "Tamaño en disco", "Größe auf Datenträger"]),
+            ("(sans extension)", ["(no extension)", "(sin extensión)", "(ohne Endung)"]),
+            ("Ajouter au panier", ["Add to basket", "Añadir a la cesta", "In den Korb legen"]),
+            ("Retirer du panier", ["Remove from basket", "Quitar de la cesta", "Aus dem Korb nehmen"]),
+            ("Aperçu", ["Preview", "Vista previa", "Vorschau"]),
+            ("Contenu le plus lourd", ["Largest contents", "Contenido más pesado", "Größter Inhalt"]),
+            ("Déjà dans le panier avec {}", ["Already in the basket with {}", "Ya está en la cesta con {}", "Bereits im Korb mit {}"]),
+            ("Effacer le filtre (Échap)", ["Clear the filter (Esc)", "Borrar el filtro (Esc)", "Filter löschen (Esc)"]),
+            ("Espace : fermer · suit la souris", ["Space: close · follows the mouse", "Espacio: cerrar · sigue al ratón", "Leertaste: schließen · folgt der Maus"]),
+            ("Espace", ["Space", "Espacio", "Leertaste"]),
+            ("Fichiers", ["Files", "Archivos", "Dateien"]),
+            ("Filtrer ou chercher : steam, *.mp4|*.mkv, >1Go, >2ans…  (Ctrl+F)", ["Filter or search: steam, *.mp4|*.mkv, >1GB, >2y…  (Ctrl+F)", "Filtrar o buscar: steam, *.mp4|*.mkv, >1GB, >2años…  (Ctrl+F)", "Filtern oder suchen: steam, *.mp4|*.mkv, >1GB, >2jahre…  (Strg+F)"]),
+            ("Filtrer ou chercher, termes combinés :\n• steam : nom qui contient « steam »\n• \"Temp\" : nom exact\n• *.mp4|*.mkv : motifs, | pour « ou »\n• >1Go, <500Mo : taille\n• >2ans, <3mois : plus vieux, plus récent que\nCe qui ne correspond pas s'efface. ↑ ↓ puis Entrée : aller à un résultat. Échap : effacer.", ["Filter or search, terms combined:\n• steam: name containing “steam”\n• \"Temp\": exact name\n• *.mp4|*.mkv: patterns, | for “or”\n• >1GB, <500MB: size\n• >2y, <3months: older, newer than\nWhat does not match fades out. ↑ ↓ then Enter: go to a result. Esc: clear.", "Filtrar o buscar, términos combinados:\n• steam: nombre que contiene «steam»\n• \"Temp\": nombre exacto\n• *.mp4|*.mkv: patrones, | para «o»\n• >1GB, <500MB: tamaño\n• >2años, <3meses: más antiguo, más reciente que\nLo que no coincide se atenúa. ↑ ↓ y Entrar: ir a un resultado. Esc: borrar.", "Filtern oder suchen, Begriffe kombiniert:\n• steam: Name enthält „steam“\n• \"Temp\": exakter Name\n• *.mp4|*.mkv: Muster, | für „oder“\n• >1GB, <500MB: Größe\n• >2jahre, <3monate: älter, neuer als\nWas nicht passt, wird ausgeblendet. ↑ ↓ dann Eingabe: zu einem Treffer. Esc: löschen."]),
+            ("M ou Ctrl+clic", ["M or Ctrl+click", "M o Ctrl+clic", "M oder Strg+Klick"]),
+            ("Modifié il y a", ["Modified", "Modificado hace", "Geändert vor"]),
+            ("Panier · {}", ["Basket · {}", "Cesta · {}", "Korb · {}"]),
+            ("Part de l'analyse", ["Share of the scan", "Parte del análisis", "Anteil am Scan"]),
+            ("Pistes de ménage", ["Clean-up ideas", "Ideas de limpieza", "Aufräum-Ideen"]),
+            ("Raccourcis clavier (?)", ["Keyboard shortcuts (?)", "Atajos de teclado (?)", "Tastenkürzel (?)"]),
+            ("Raccourcis", ["Shortcuts", "Atajos", "Tastenkürzel"]),
+            ("Rafraîchi : {}", ["Refreshed: {}", "Actualizado: {}", "Aktualisiert: {}"]),
+            ("Rafraîchir ce dossier", ["Refresh this folder", "Actualizar esta carpeta", "Diesen Ordner aktualisieren"]),
+            ("Rafraîchir le dossier affiché (F5)", ["Refresh the folder shown (F5)", "Actualizar la carpeta mostrada (F5)", "Angezeigten Ordner aktualisieren (F5)"]),
+            ("Rafraîchissement de {}… {} dossiers", ["Refreshing {}… {} folders", "Actualizando {}… {} carpetas", "Aktualisiere {}… {} Ordner"]),
+            ("Remettre en place depuis la Corbeille (Ctrl+Z)", ["Put back from the Recycle Bin (Ctrl+Z)", "Restaurar desde la Papelera (Ctrl+Z)", "Aus dem Papierkorb wiederherstellen (Strg+Z)"]),
+            ("Sous-dossiers", ["Subfolders", "Subcarpetas", "Unterordner"]),
+            ("Surtout des .{}", ["Mostly .{}", "Sobre todo .{}", "Meist .{}"]),
+            ("Surtout", ["Mostly", "Sobre todo", "Meist"]),
+            ("Terme incompris : {}", ["Not understood: {}", "Término no reconocido: {}", "Nicht verstanden: {}"]),
+            ("Tous les types…", ["All types…", "Todos los tipos…", "Alle Typen…"]),
+            ("Type", ["Type", "Tipo", "Typ"]),
+            ("Types de fichiers", ["File types", "Tipos de archivo", "Dateitypen"]),
+            ("Vider", ["Empty", "Vaciar", "Leeren"]),
+            ("introuvable dans la Corbeille", ["not found in the Recycle Bin", "no encontrado en la Papelera", "nicht im Papierkorb gefunden"]),
+            ("pas de Corbeille ici", ["no Recycle Bin here", "aquí no hay Papelera", "hier gibt es keinen Papierkorb"]),
+            ("rien trouvé", ["nothing found", "nada encontrado", "nichts gefunden"]),
+            ("un élément du même nom existe déjà", ["an item with the same name already exists", "ya existe un elemento con el mismo nombre", "ein Element mit demselben Namen existiert bereits"]),
+            ("{} fichiers", ["{} files", "{} archivos", "{} Dateien"]),
+            ("{} éléments remis en place", ["{} items put back", "{} elementos restaurados", "{} Elemente wiederhergestellt"]),
+            ("{} éléments · {}", ["{} items · {}", "{} elementos · {}", "{} Elemente · {}"]),
+            ("{} éléments", ["{} items", "{} elementos", "{} Elemente"]),
+            ("{} éléments supprimés ({} libérés)", ["{} items deleted ({} freed)", "{} elementos eliminados ({} liberados)", "{} Elemente gelöscht ({} freigegeben)"]),
+            ("Envoyé à la Corbeille : {} ({})", ["Sent to the Recycle Bin: {} ({})", "Enviado a la Papelera: {} ({})", "In den Papierkorb verschoben: {} ({})"]),
+            ("{} éléments envoyés à la Corbeille ({})", ["{} items sent to the Recycle Bin ({})", "{} elementos enviados a la Papelera ({})", "{} Elemente in den Papierkorb verschoben ({})"]),
+            ("{} éléments · {} · {} fichiers", ["{} items · {} · {} files", "{} elementos · {} · {} archivos", "{} Elemente · {} · {} Dateien"]),
+            ("{} éléments · {} % de l'analyse\nClic : filtrer la carte ({})", ["{} items · {} % of the scan\nClick: filter the map ({})", "{} elementos · {} % del análisis\nClic: filtrar el mapa ({})", "{} Elemente · {} % des Scans\nKlick: Karte filtern ({})"]),
+            ("{} fichiers · clic : les montrer sur la carte", ["{} files · click: show them on the map", "{} archivos · clic: mostrarlos en el mapa", "{} Dateien · Klick: auf der Karte zeigen"]),
+            ("Sur toute l'analyse. Sur la carte, les petits fichiers d'un dossier sont repérés par leur extension majoritaire.", ["Over the whole scan. On the map, a folder's small files are matched by their main extension.", "En todo el análisis. En el mapa, los archivos pequeños de una carpeta se identifican por su extensión mayoritaria.", "Über den ganzen Scan. Auf der Karte werden die kleinen Dateien eines Ordners an ihrer häufigsten Endung erkannt."]),
+            ("Double-clic : entrer · Espace : aperçu · Ctrl+clic : panier · ? : raccourcis", ["Double-click: open · Space: preview · Ctrl+click: basket · ?: shortcuts", "Doble clic: entrar · Espacio: vista previa · Ctrl+clic: cesta · ?: atajos", "Doppelklick: öffnen · Leertaste: Vorschau · Strg+Klick: Korb · ?: Tastenkürzel"]),
+            ("Flèches", ["Arrows", "Flechas", "Pfeiltasten"]),
+            ("Case voisine sur la carte (frère ou parent dans les anneaux et bandes)", ["Neighbouring block on the map (sibling or parent in rings and bands)", "Bloque vecino en el mapa (hermano o padre en anillos y bandas)", "Nachbarblock auf der Karte (Geschwister oder Eltern in Ringen und Bändern)"]),
+            ("Entrée", ["Enter", "Entrar", "Eingabe"]),
+            ("Entrer dans le dossier choisi", ["Open the selected folder", "Entrar en la carpeta elegida", "In den gewählten Ordner wechseln"]),
+            ("Retour arrière", ["Backspace", "Retroceso", "Rücktaste"]),
+            ("Dossier parent", ["Parent folder", "Carpeta superior", "Übergeordneter Ordner"]),
+            ("Alt+← / Alt+→", ["Alt+← / Alt+→", "Alt+← / Alt+→", "Alt+← / Alt+→"]),
+            ("Précédent / suivant", ["Back / forward", "Anterior / siguiente", "Zurück / vor"]),
+            ("Aperçu de l'élément survolé ou choisi", ["Preview of the item under the mouse or selected", "Vista previa del elemento señalado o elegido", "Vorschau des Elements unter der Maus oder des gewählten"]),
+            ("Ctrl+F", ["Ctrl+F", "Ctrl+F", "Strg+F"]),
+            ("Filtrer ou chercher", ["Filter or search", "Filtrar o buscar", "Filtern oder suchen"]),
+            ("Échap", ["Esc", "Esc", "Esc"]),
+            ("Effacer le filtre, fermer", ["Clear the filter, close", "Borrar el filtro, cerrar", "Filter löschen, schließen"]),
+            ("Ajouter au panier, ou retirer", ["Add to the basket, or remove", "Añadir a la cesta, o quitar", "In den Korb legen oder herausnehmen"]),
+            ("Ctrl+Z", ["Ctrl+Z", "Ctrl+Z", "Strg+Z"]),
+            ("Annuler l'envoi à la Corbeille", ["Undo sending to the Recycle Bin", "Deshacer el envío a la Papelera", "Verschieben in den Papierkorb rückgängig machen"]),
+            ("F5", ["F5", "F5", "F5"]),
+            ("Rafraîchir le dossier affiché", ["Refresh the folder shown", "Actualizar la carpeta mostrada", "Angezeigten Ordner aktualisieren"]),
+            ("Double-clic", ["Double-click", "Doble clic", "Doppelklick"]),
+            ("Entrer dans le dossier", ["Open the folder", "Entrar en la carpeta", "In den Ordner wechseln"]),
+            ("?", ["?", "?", "?"]),
+            ("Cette aide", ["This help", "Esta ayuda", "Diese Hilfe"]),
+            ("Dépendances JavaScript (node_modules)", ["JavaScript dependencies (node_modules)", "Dependencias JavaScript (node_modules)", "JavaScript-Abhängigkeiten (node_modules)"]),
+            ("Caches Python (__pycache__)", ["Python caches (__pycache__)", "Cachés de Python (__pycache__)", "Python-Caches (__pycache__)"]),
+            ("Caches (.cache)", ["Caches (.cache)", "Cachés (.cache)", "Caches (.cache)"]),
+            ("Fichiers temporaires (Temp)", ["Temporary files (Temp)", "Archivos temporales (Temp)", "Temporäre Dateien (Temp)"]),
+            ("Fichiers temporaires (tmp)", ["Temporary files (tmp)", "Archivos temporales (tmp)", "Temporäre Dateien (tmp)"]),
+            ("Ancien Windows (Windows.old)", ["Previous Windows (Windows.old)", "Windows anterior (Windows.old)", "Altes Windows (Windows.old)"]),
+            ("Corbeille ($Recycle.Bin)", ["Recycle Bin ($Recycle.Bin)", "Papelera ($Recycle.Bin)", "Papierkorb ($Recycle.Bin)"]),
+            ("Cache Gradle (.gradle)", ["Gradle cache (.gradle)", "Caché de Gradle (.gradle)", "Gradle-Cache (.gradle)"]),
+            ("Paquets NuGet (.nuget)", ["NuGet packages (.nuget)", "Paquetes NuGet (.nuget)", "NuGet-Pakete (.nuget)"]),
+            ("Cache npm (npm-cache)", ["npm cache (npm-cache)", "Caché de npm (npm-cache)", "npm-Cache (npm-cache)"]),
+            ("Rapports de plantage (CrashDumps)", ["Crash dumps (CrashDumps)", "Informes de fallos (CrashDumps)", "Absturzberichte (CrashDumps)"]),
+            ("Caches d'applications (Cache)", ["App caches (Cache)", "Cachés de aplicaciones (Cache)", "App-Caches (Cache)"]),
+            ("Caches de code (Code Cache)", ["Code caches (Code Cache)", "Cachés de código (Code Cache)", "Code-Caches (Code Cache)"]),
+            ("Caches GPU (GPUCache)", ["GPU caches (GPUCache)", "Cachés de GPU (GPUCache)", "GPU-Caches (GPUCache)"]),
+            ("Téléchargements (Downloads)", ["Downloads", "Descargas (Downloads)", "Downloads"]),
+            ("Fichiers de 1 Go et plus", ["Files of 1 GB and more", "Archivos de 1 GB o más", "Dateien ab 1 GB"]),
+            ("Rien de modifié depuis 2 ans", ["Nothing changed for 2 years", "Nada modificado en 2 años", "Seit 2 Jahren unverändert"]),
+            ("Archives et images disque", ["Archives and disk images", "Archivos comprimidos e imágenes de disco", "Archive und Datenträgerabbilder"]),
+            ("1 élément · {}", ["1 item · {}", "1 elemento · {}", "1 Element · {}"]),
+            ("Remis en place : {}", ["Put back: {}", "Restaurado: {}", "Wiederhergestellt: {}"]),
+            ("Vue", ["View", "Vista", "Ansicht"]),
+            ("Carte", ["Map", "Mapa", "Karte"]),
+            ("Anneaux", ["Rings", "Anillos", "Ringe"]),
+            ("Bandes", ["Bands", "Bandas", "Bänder"]),
+            ("Couleur", ["Colour", "Color", "Farbe"]),
+            ("Par dossier", ["By folder", "Por carpeta", "Nach Ordner"]),
+            ("Par âge", ["By age", "Por antigüedad", "Nach Alter"]),
+            ("Date de la dernière modification : récent en gris, ancien en ambre vif", [
+                "Date of last change: recent in grey, old in bright amber",
+                "Fecha de la última modificación: reciente en gris, antiguo en ámbar vivo",
+                "Datum der letzten Änderung: neu in Grau, alt in kräftigem Bernstein",
+            ]),
+            ("récent", ["recent", "reciente", "neu"]),
+            ("plus de 5 ans", ["over 5 years", "más de 5 años", "über 5 Jahre"]),
+            ("Modifié il y a {}", ["Modified {} ago", "Modificado hace {}", "Vor {} geändert"]),
+            ("Dernière modification il y a {}", ["Last change {} ago", "Última modificación hace {}", "Letzte Änderung vor {}"]),
+            ("moins d'un jour", ["less than a day", "menos de un día", "weniger als einem Tag"]),
+            ("{} jours", ["{} days", "{} días", "{} Tagen"]),
+            ("{} mois", ["{} months", "{} meses", "{} Monaten"]),
+            ("{} ans", ["{} years", "{} años", "{} Jahren"]),
+            ("Clic : remonter", ["Click: go up", "Clic: subir", "Klick: nach oben"]),
+            ("Place réellement occupée : tient compte de la compression NTFS, des fichiers creux et des fichiers OneDrive en ligne uniquement", [
+                "Space actually used: accounts for NTFS compression, sparse files and online-only OneDrive files",
+                "Espacio realmente ocupado: tiene en cuenta la compresión NTFS, los archivos dispersos y los archivos de OneDrive solo en línea",
+                "Tatsächlich belegter Platz: berücksichtigt NTFS-Komprimierung, Sparse-Dateien und reine Online-Dateien von OneDrive",
+            ]),
+            ("Langue", ["Language", "Idioma", "Sprache"]),
+            ("Arborescence", ["Tree", "Árbol", "Verzeichnisbaum"]),
+            ("Taille", ["Size", "Tamaño", "Größe"]),
+            ("Cliquez sur un lecteur à gauche pour voir ce qui prend de la place", [
+                "Click a drive on the left to see what takes up space",
+                "Haga clic en una unidad a la izquierda para ver qué ocupa espacio",
+                "Klicken Sie links auf ein Laufwerk, um zu sehen, was Platz belegt",
+            ]),
+            ("Analyse de {}\n\n{} dossiers · {} fichiers · {}\n{} s", [
+                "Scanning {}\n\n{} folders · {} files · {}\n{} s",
+                "Analizando {}\n\n{} carpetas · {} archivos · {}\n{} s",
+                "Scanne {}\n\n{} Ordner · {} Dateien · {}\n{} s",
+            ]),
+            ("Sans droits admin, ce scan parcourt les dossiers un par un.\nEn admin, diskray lit directement la table du disque (MFT) : ~{}× plus rapide.", [
+                "Without admin rights, this scan walks folders one by one.\nAs admin, diskray reads the disk's file table (MFT) directly: ~{}× faster.",
+                "Sin derechos de administrador, este análisis recorre las carpetas una a una.\nComo administrador, diskray lee directamente la tabla del disco (MFT): ~{}× más rápido.",
+                "Ohne Administratorrechte durchläuft dieser Scan die Ordner einzeln.\nAls Administrator liest diskray direkt die Dateitabelle (MFT): ~{}× schneller.",
+            ]),
+            ("Relancer en admin", ["Relaunch as admin", "Reiniciar como administrador", "Als Administrator neu starten"]),
+            ("Fichiers de ce dossier", ["Files in this folder", "Archivos de esta carpeta", "Dateien in diesem Ordner"]),
+            ("Fichier", ["File", "Archivo", "Datei"]),
+            ("{} · {} · {} fichiers · {} % de l'analyse", ["{} · {} · {} files · {} % of the scan", "{} · {} · {} archivos · {} % del análisis", "{} · {} · {} Dateien · {} % des Scans"]),
+            ("Double-clic : entrer · Clic droit : actions · Suppr : Corbeille", [
+                "Double-click: open · Right-click: actions · Del: Recycle Bin",
+                "Doble clic: entrar · Clic derecho: acciones · Supr: Papelera",
+                "Doppelklick: öffnen · Rechtsklick: Aktionen · Entf: Papierkorb",
+            ]),
+            ("{}\n{} · {} % du parent · {} fichiers", ["{}\n{} · {} % of parent · {} files", "{}\n{} · {} % de la carpeta superior · {} archivos", "{}\n{} · {} % des übergeordneten Ordners · {} Dateien"]),
+            ("Lecteur USB", ["USB drive", "Unidad USB", "USB-Laufwerk"]),
+            ("Disque local", ["Local disk", "Disco local", "Lokaler Datenträger"]),
+            ("Erreur Windows {}", ["Windows error {}", "Error de Windows {}", "Windows-Fehler {}"]),
+            ("Refusé : c'est la racine d'un lecteur", ["Refused: this is a drive root", "Rechazado: es la raíz de una unidad", "Abgelehnt: Dies ist das Stammverzeichnis eines Laufwerks"]),
+            ("échec de la suppression (code {})", ["deletion failed (code {})", "error al eliminar (código {})", "Löschen fehlgeschlagen (Code {})"]),
+            ("suppression annulée", ["deletion cancelled", "eliminación cancelada", "Löschen abgebrochen"]),
+            ("[fichiers]", ["[files]", "[archivos]", "[Dateien]"]),
+            ("disque virtuel · {}", ["virtual disk · {}", "disco virtual · {}", "virtuelle Festplatte · {}"]),
+            ("Analyser le contenu (ext4)", ["Scan contents (ext4)", "Analizar el contenido (ext4)", "Inhalt scannen (ext4)"]),
+            ("{} est utilisé par une machine virtuelle : impossible de le lire", [
+                "{} is in use by a virtual machine and cannot be read",
+                "{} está en uso por una máquina virtual: no se puede leer",
+                "{} wird von einer virtuellen Maschine verwendet und kann nicht gelesen werden",
+            ]),
+            ("Mode lent : WSL verrouille son disque ext4.vhdx, l'analyse passe donc par son partage réseau. Elle est plus lente et ne lit pas les dossiers réservés à root.\nArrêtez WSL (wsl --shutdown) pour que diskray lise directement le disque, en entier.", [
+                "Slow mode: WSL is locking its ext4.vhdx disk, so the scan goes through its network share. It is slower and cannot read folders reserved for root.\nStop WSL (wsl --shutdown) so diskray can read the whole disk directly.",
+                "Modo lento: WSL bloquea su disco ext4.vhdx, así que el análisis pasa por su recurso compartido de red. Es más lento y no lee las carpetas reservadas a root.\nDetenga WSL (wsl --shutdown) para que diskray lea el disco completo directamente.",
+                "Langsamer Modus: WSL sperrt seine Festplatte ext4.vhdx, daher läuft der Scan über die Netzwerkfreigabe. Er ist langsamer und kann Ordner, die root vorbehalten sind, nicht lesen.\nBeenden Sie WSL (wsl --shutdown), damit diskray die ganze Festplatte direkt liest.",
+            ]),
+            ("mode lent : partage réseau de WSL", ["slow mode: WSL network share", "modo lento: recurso compartido de WSL", "langsamer Modus: WSL-Netzwerkfreigabe"]),
+            ("image disque de WSL (en marche)", ["WSL disk image (running)", "imagen de disco de WSL (en ejecución)", "WSL-Datenträgerabbild (läuft)"]),
+            ("WSL tourne : son disque a été lu directement, mais les toutes dernières écritures, encore en mémoire dans WSL, peuvent manquer.", [
+                "WSL is running: its disk was read directly, but the very latest writes, still in WSL's memory, may be missing.",
+                "WSL está en ejecución: su disco se leyó directamente, pero pueden faltar las escrituras más recientes, aún en la memoria de WSL.",
+                "WSL läuft: Die Festplatte wurde direkt gelesen, aber die allerletzten Schreibvorgänge, die noch im Speicher von WSL liegen, können fehlen.",
+            ]),
+            ("lecture directe de l'image disque (ext4)", ["direct disk image read (ext4)", "lectura directa de la imagen de disco (ext4)", "direktes Lesen des Datenträgerabbilds (ext4)"]),
+            ("Image disque en lecture seule : la suppression est désactivée.", [
+                "Read-only disk image: deletion is disabled.",
+                "Imagen de disco de solo lectura: la eliminación está desactivada.",
+                "Schreibgeschütztes Datenträgerabbild: Löschen ist deaktiviert.",
+            ]),
+            ("Analyse annulée", ["Scan cancelled", "Análisis cancelado", "Scan abgebrochen"]),
+            ("pas de système ext4 dans ce disque", ["no ext4 file system on this disk", "no hay sistema ext4 en este disco", "kein ext4-Dateisystem auf diesem Datenträger"]),
+            // Ligne de commande et serveur MCP.
+            ("{} — {} ({} sur le disque) · {} fichiers · {} dossiers · scan {} s", [
+                "{} — {} ({} on disk) · {} files · {} folders · scan {} s",
+                "{} — {} ({} en disco) · {} archivos · {} carpetas · análisis {} s",
+                "{} — {} ({} auf Datenträger) · {} Dateien · {} Ordner · Scan {} s",
+            ]),
+            ("en cache depuis {}", ["cached for {}", "en caché desde hace {}", "seit {} im Cache"]),
+            ("{} dossiers inaccessibles (tailles minimales)", [
+                "{} inaccessible folders (sizes are minimums)",
+                "{} carpetas inaccesibles (tamaños mínimos)",
+                "{} Ordner nicht zugänglich (Größen sind Mindestwerte)",
+            ]),
+            ("[fichiers posés directement ici]", ["[files directly in this folder]", "[archivos directamente aquí]", "[Dateien direkt in diesem Ordner]"]),
+            ("(fichier)", ["(file)", "(archivo)", "(Datei)"]),
+            ("… {} autres plus petits", ["… {} smaller others", "… {} más pequeños", "… {} weitere, kleinere"]),
+            ("Plus gros fichiers sous {} ({} de 256 Mo et plus) :", [
+                "Largest files under {} ({} of 256 MB or more):",
+                "Archivos más grandes en {} ({} de 256 MB o más):",
+                "Größte Dateien unter {} ({} ab 256 MB):",
+            ]),
+            ("{} dossiers inaccessibles sous {} (leur contenu n'est pas compté) :", [
+                "{} inaccessible folders under {} (their contents are not counted):",
+                "{} carpetas inaccesibles en {} (su contenido no se cuenta):",
+                "{} nicht zugängliche Ordner unter {} (ihr Inhalt wird nicht gezählt):",
+            ]),
+            ("{} : absent du scan de {}", ["{}: not in the scan of {}", "{}: no está en el análisis de {}", "{}: nicht im Scan von {}"]),
+            ("{} : dossier introuvable (ou fichier : donner son dossier ; les images .vhdx sont acceptées)", [
+                "{}: folder not found (or a file: give its folder; .vhdx images are accepted)",
+                "{}: carpeta no encontrada (o es un archivo: indique su carpeta; se aceptan imágenes .vhdx)",
+                "{}: Ordner nicht gefunden (oder eine Datei: ihren Ordner angeben; .vhdx-Abbilder werden akzeptiert)",
+            ]),
+            ("paramètre « path » manquant", ["missing “path” parameter", "falta el parámetro «path»", "Parameter „path“ fehlt"]),
+            ("min_size : taille attendue, ex. « 500M », « 1G »", [
+                "min_size: expected a size, e.g. “500M”, “1G”",
+                "min_size: se esperaba un tamaño, p. ej. «500M», «1G»",
+                "min_size: Größe erwartet, z. B. „500M“, „1G“",
+            ]),
+            ("outil inconnu : {}", ["unknown tool: {}", "herramienta desconocida: {}", "unbekanntes Werkzeug: {}"]),
+        ];
+        rows.iter().copied().collect()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn trf_and_numbers() {
+        set_lang(Lang::En);
+        assert_eq!(
+            trf("Supprimé : {} ({} libérés)", &[&"a", &"1 GB"]),
+            "Deleted: a (1 GB freed)"
+        );
+        assert_eq!(fnum(3.26, 1), "3.3");
+        set_lang(Lang::De);
+        assert_eq!(fnum(3.5, 1), "3,5");
+        assert_eq!(tr("texte sans traduction"), "texte sans traduction");
+        set_lang(Lang::Fr);
+        assert_eq!(tr("Annuler"), "Annuler");
+        assert_eq!(fmt_count(1_234_567), "1\u{202f}234\u{202f}567");
+        assert_eq!(fmt_size(3 << 29), "1,5 Go");
+    }
+
+    /// Littéraux passés à `tr("…")` / `trf("…", …)` dans `src`, décodés comme Rust le ferait.
+    fn keys_in(src: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        for pat in ["tr(\"", "trf(\""] {
+            for (i, _) in src.match_indices(pat) {
+                let before = src[..i].chars().next_back();
+                if before.is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                    continue;
+                }
+                let mut key = String::new();
+                let mut chars = src[i + pat.len()..].chars();
+                while let Some(c) = chars.next() {
+                    match c {
+                        '"' => break,
+                        '\\' => match chars.next() {
+                            Some('n') => key.push('\n'),
+                            Some(e) => key.push(e),
+                            None => {}
+                        },
+                        c => key.push(c),
+                    }
+                }
+                out.push(key);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn every_key_is_translated() {
+        fn rs_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for e in std::fs::read_dir(dir).unwrap().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    rs_files(&p, out);
+                } else if p.extension().is_some_and(|x| x == "rs") {
+                    out.push(p);
+                }
+            }
+        }
+        let mut files = Vec::new();
+        rs_files(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+            &mut files,
+        );
+        assert!(files.len() > 10);
+        let mut missing = Vec::new();
+        for f in files {
+            let text = std::fs::read_to_string(&f).unwrap();
+            // Les tests utilisent exprès des textes sans traduction.
+            let code = text.split("#[cfg(test)]").next().unwrap_or_default();
+            for k in keys_in(code) {
+                if !table().contains_key(k.as_str()) {
+                    missing.push(format!("{}: {k:?}", f.display()));
+                }
+            }
+        }
+        assert!(
+            missing.is_empty(),
+            "sans traduction :\n{}",
+            missing.join("\n")
+        );
+        assert_eq!(
+            keys_in(r#"x.tr("a\"b\\c\n") ctr("no") trf("d {}", &[&1])"#),
+            ["a\"b\\c\n", "d {}"]
+        );
+    }
+}

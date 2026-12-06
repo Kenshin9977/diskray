@@ -1,0 +1,1427 @@
+//! L'application : état du scan, barres du haut et du bas, et répartition des actions
+//! entre la treemap, l'arborescence, la barre latérale et le filtre (`ui`).
+
+use crate::ui::dialogs;
+use crate::ui::finder::Finder;
+use crate::ui::history::History;
+use crate::ui::map_view::{Decor, MapView};
+use crate::ui::menu::Action;
+use crate::ui::palette::{ColorBy, now};
+use crate::ui::panels;
+use crate::ui::partition::{Mode, PartView};
+use crate::ui::sidebar::Sidebar;
+use crate::ui::style::{self, ACCENT, BG, CARD, DANGER, LINE, MUTED, OK, PANEL, TEXT, WARN};
+use crate::ui::tree_panel::TreePanel;
+use crate::ui::{sizes_text, widgets};
+use diskray::filter::{self, Filter, Mask, Tip};
+use diskray::i18n::{self, fmt_count, fmt_size, fnum, tr, trf};
+use diskray::linux::{self, Distro};
+use diskray::paths::{drive_letter, normalize};
+use diskray::scan::{self, Progress, ScanError};
+use diskray::sys::{self, Drive};
+use diskray::tree::{Kind, Method, NONE, Tree};
+use eframe::egui::{self, CornerRadius, Frame, Margin, RichText, Stroke, Vec2};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::Ordering::Relaxed;
+use std::sync::mpsc::{Receiver, channel};
+use std::time::{Duration, Instant};
+
+enum State {
+    Idle,
+    Scanning {
+        root: PathBuf,
+        prog: Arc<Progress>,
+        rx: Receiver<Result<Tree, ScanError>>,
+        started: Instant,
+        /// Lecteur NTFS entier analysé sans droits admin : gain attendu en admin (×N).
+        admin_hint: Option<u32>,
+        /// Le scan passe par le partage réseau de WSL (disque verrouillé).
+        wsl_slow: bool,
+    },
+    Ready {
+        tree: Tree,
+        root: PathBuf,
+        took: Duration,
+        admin_hint: Option<u32>,
+    },
+}
+
+impl State {
+    fn root(&self) -> Option<&Path> {
+        match self {
+            State::Scanning { root, .. } | State::Ready { root, .. } => Some(root),
+            State::Idle => None,
+        }
+    }
+
+    fn cancel(&self) {
+        if let State::Scanning { prog, .. } = self {
+            prog.cancel.store(true, Relaxed);
+        }
+    }
+}
+
+/// Élément supprimé : nœud, chemin, taille affichée, totaux pour le remettre.
+type Gone = (u32, String, u64, (u64, u64, u32));
+
+struct Deleting {
+    items: Vec<Gone>,
+    recycle: bool,
+    rx: Receiver<Vec<Result<(), String>>>,
+}
+
+/// Dernier envoi à la Corbeille, annulable quelques secondes.
+struct Undo {
+    items: Vec<Gone>,
+    at: Instant,
+    rx: Option<Receiver<Vec<Result<(), String>>>>,
+}
+
+const UNDO_SECS: f32 = 10.0;
+const FLASH_SECS: f32 = 1.4;
+
+/// Rafraîchissement d'un seul dossier.
+struct Refresh {
+    node: u32,
+    path: String,
+    prog: Arc<Progress>,
+    rx: Receiver<Result<Tree, ScanError>>,
+}
+
+enum Confirm {
+    One(u32, bool),
+    Basket,
+}
+
+pub struct App {
+    state: State,
+    drives: Vec<Drive>,
+    /// Distributions WSL (nom, disque .vhdx).
+    distros: Vec<Distro>,
+    path_input: String,
+    nav: History,
+    selected: Option<u32>,
+    tree_panel: TreePanel,
+    map: MapView,
+    /// Anneaux et bandes.
+    part: PartView,
+    mode: Mode,
+    color_by: ColorBy,
+    actions: Vec<Action>,
+    confirm: Option<Confirm>,
+    deleting: Option<Deleting>,
+    notice: Option<(String, bool, Instant)>,
+    /// Liste des dossiers inaccessibles (chemin, raison), calculée à l'ouverture.
+    denied_list: Option<Vec<(String, String)>>,
+    mem: sys::Memory,
+    mem_at: Instant,
+    error: Option<String>,
+    /// Change à chaque modification de l'arbre (suppression, restauration, rafraîchissement).
+    epoch: u64,
+    finder: Finder,
+    /// (texte, taille sur disque, epoch) du filtre calculé.
+    filter_key: Option<(String, bool, u64)>,
+    mask: Option<Mask>,
+    mask_gen: u64,
+    filter_err: Option<String>,
+    tips: Vec<Tip>,
+    tips_key: Option<(u64, bool)>,
+    basket: Vec<u32>,
+    preview: bool,
+    /// Dernier élément montré par l'aperçu (garde le contenu quand la souris le quitte).
+    preview_last: Option<u32>,
+    help: bool,
+    types_win: bool,
+    flash: Option<(u32, Instant)>,
+    undo: Option<Undo>,
+    refreshing: Option<Refresh>,
+    /// Animations permises par Windows.
+    motion: bool,
+    center_rect: egui::Rect,
+}
+
+impl App {
+    pub fn new(cc: &eframe::CreationContext<'_>, start: Option<String>) -> Self {
+        style::setup(&cc.egui_ctx);
+        i18n::set_lang(i18n::load());
+        let mut app = App {
+            state: State::Idle,
+            drives: sys::drives(),
+            distros: linux::distros(),
+            path_input: String::new(),
+            nav: History::default(),
+            selected: None,
+            tree_panel: TreePanel::default(),
+            map: MapView::default(),
+            part: PartView::default(),
+            mode: Mode::default(),
+            color_by: ColorBy::default(),
+            actions: Vec::new(),
+            confirm: None,
+            deleting: None,
+            notice: None,
+            denied_list: None,
+            mem: sys::memory(),
+            mem_at: Instant::now(),
+            error: None,
+            epoch: 0,
+            finder: Finder::default(),
+            filter_key: None,
+            mask: None,
+            mask_gen: 0,
+            filter_err: None,
+            tips: Vec::new(),
+            tips_key: None,
+            basket: Vec::new(),
+            preview: false,
+            preview_last: None,
+            help: false,
+            types_win: false,
+            flash: None,
+            undo: None,
+            refreshing: None,
+            motion: sys::animations_enabled(),
+            center_rect: egui::Rect::NOTHING,
+        };
+        if let Some(p) = start {
+            app.start_scan(Path::new(&p));
+        }
+        app
+    }
+
+    fn start_scan(&mut self, root: &Path) {
+        // Tolère les guillemets et « C: » sans barre finale.
+        let root = PathBuf::from(normalize(&root.to_string_lossy()));
+        if let Err(e) = scan::check_target(&root) {
+            self.error = Some(e.to_string());
+            return;
+        }
+        self.error = None;
+        self.state.cancel();
+        if let Some(r) = self.refreshing.take() {
+            r.prog.cancel.store(true, Relaxed);
+        }
+        let on_disk = self.tree().is_some_and(|t| t.on_disk);
+        // Libère l'arbre précédent avant de rescanner.
+        self.state = State::Idle;
+        self.map.clear();
+        self.part.clear();
+        self.denied_list = None;
+        self.basket.clear();
+        self.undo = None;
+        self.mask = None;
+        self.filter_key = None;
+        self.tips.clear();
+        self.tips_key = None;
+        self.flash = None;
+        self.epoch += 1;
+        let prog = Arc::new(Progress::default());
+        let (tx, rx) = channel();
+        let (p2, r2) = (prog.clone(), root.clone());
+        std::thread::spawn(move || {
+            let r = scan::scan_with_method(&r2, &p2).map(|mut t| {
+                t.on_disk = on_disk;
+                t
+            });
+            let _ = tx.send(r);
+        });
+        let root_str = root.to_string_lossy().into_owned();
+        // Lecteur NTFS entier sans droits admin : la lecture de la MFT irait bien plus vite.
+        let admin_hint = drive_letter(&root_str)
+            .filter(|&l| {
+                self.drives
+                    .iter()
+                    .any(|d| drive_letter(&d.root) == Some(l) && d.fs == "NTFS")
+            })
+            .filter(|&l| !diskray::mft::can_read_volume(l))
+            .map(sys::admin_speedup);
+        let wsl_slow =
+            (linux::is_vhdx(&root) && linux::is_locked(&root)) || linux::is_wsl_path(&root_str);
+        self.path_input = root_str;
+        self.state = State::Scanning {
+            root,
+            prog,
+            rx,
+            started: Instant::now(),
+            admin_hint,
+            wsl_slow,
+        };
+        self.nav.reset();
+        self.selected = None;
+        self.tree_panel.reset();
+    }
+
+    /// Résultat du scan en cours, s'il est arrivé.
+    fn poll_scan(&mut self, ctx: &egui::Context) {
+        let State::Scanning {
+            rx,
+            root,
+            started,
+            admin_hint,
+            ..
+        } = &self.state
+        else {
+            return;
+        };
+        let Ok(res) = rx.try_recv() else {
+            ctx.request_repaint_after(Duration::from_millis(100));
+            return;
+        };
+        let (took, root, admin_hint) = (started.elapsed(), root.clone(), *admin_hint);
+        let tree = match res {
+            Ok(t) => t,
+            Err(e) => {
+                self.error = (!matches!(e, ScanError::Cancelled)).then(|| e.to_string());
+                self.state = State::Idle;
+                return;
+            }
+        };
+        if let Some(out) = std::env::var_os("DISKRAY_BENCH") {
+            write_bench(&out, &tree, took);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+        self.state = State::Ready {
+            tree,
+            root,
+            took,
+            admin_hint,
+        };
+        self.drives = sys::drives();
+        self.distros = linux::distros();
+    }
+
+    fn tree(&self) -> Option<&Tree> {
+        match &self.state {
+            State::Ready { tree, .. } => Some(tree),
+            _ => None,
+        }
+    }
+
+    /// L'arbre a changé : images, filtre et pistes à recalculer.
+    fn tree_changed(&mut self) {
+        self.epoch += 1;
+        self.map.invalidate();
+        self.part.invalidate();
+    }
+
+    /// Relance diskray en admin sur `root` (fenêtre UAC), puis ferme celui-ci.
+    fn relaunch_admin(&mut self, root: &Path, ctx: &egui::Context) {
+        // « "C:\" » serait lu comme « C:" » : la barre finale échapperait le guillemet.
+        let arg = root.to_string_lossy().trim_end_matches('\\').to_string();
+        if sys::relaunch_admin(&format!("\"{arg}\"")) {
+            self.state.cancel();
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        } else {
+            self.notify(tr("Relance en admin refusée ou annulée").into(), true);
+        }
+    }
+
+    fn reveal_in_tree(&mut self, n: u32) {
+        if let State::Ready { tree, .. } = &self.state {
+            self.tree_panel.reveal(tree, n);
+        }
+    }
+
+    fn go(&mut self, n: u32) {
+        self.nav.go(n);
+        self.tree_panel.expand(n);
+        self.reveal_in_tree(n);
+    }
+
+    /// Navigation à la souris : zoom animé sur la carte.
+    fn go_animated(&mut self, n: u32) {
+        let view = self.nav.view;
+        if self.mode == Mode::Map
+            && self.motion
+            && let State::Ready { tree: t, .. } = &self.state
+        {
+            if t.is_ancestor(view, n) && n != view {
+                self.map.zoom_in_from(t, n);
+            } else if t.is_ancestor(n, view) && n != view {
+                self.map.zoom_out_from(view);
+            }
+        }
+        self.go(n);
+    }
+
+    fn nav_up(&mut self, animated: bool) {
+        if let Some(p) = self.tree().map(|t| t.parent(self.nav.view))
+            && p != NONE
+        {
+            if animated {
+                self.go_animated(p);
+            } else {
+                self.go(p);
+            }
+        }
+    }
+
+    fn nav_step(&mut self, forward: bool) {
+        let n = if forward {
+            self.nav.forward()
+        } else {
+            self.nav.back()
+        };
+        if let Some(n) = n {
+            self.reveal_in_tree(n);
+        }
+    }
+
+    /// Montre `n` : son dossier affiché, sélectionné, contour clignotant.
+    fn jump(&mut self, n: u32) {
+        let Some(t) = self.tree() else { return };
+        let dir = if n == 0 { 0 } else { t.parent(n) };
+        if dir != self.nav.view {
+            self.go(dir);
+        }
+        self.selected = Some(n);
+        self.reveal_in_tree(n);
+        self.flash = Some((n, Instant::now()));
+    }
+
+    fn notify(&mut self, msg: String, err: bool) {
+        self.notice = Some((msg, err, Instant::now()));
+    }
+
+    /// Ajoute `n` au panier, ou l'en retire. Pas de doublon imbriqué.
+    fn toggle_mark(&mut self, n: u32) {
+        let State::Ready { tree: t, .. } = &self.state else {
+            return;
+        };
+        if let Some(i) = self.basket.iter().position(|&x| x == n) {
+            self.basket.remove(i);
+            return;
+        }
+        if !t.can_delete(n) {
+            return;
+        }
+        if let Some(&a) = self.basket.iter().find(|&&x| t.is_ancestor(x, n)) {
+            self.notice = Some((
+                trf("Déjà dans le panier avec {}", &[&t.name(a)]),
+                false,
+                Instant::now(),
+            ));
+            return;
+        }
+        let basket = std::mem::take(&mut self.basket);
+        self.basket = basket
+            .into_iter()
+            .filter(|&x| !t.is_ancestor(n, x))
+            .collect();
+        self.basket.push(n);
+    }
+
+    fn apply_actions(&mut self, ctx: &egui::Context) {
+        for a in std::mem::take(&mut self.actions) {
+            let Some(t) = self.tree() else { return };
+            match a {
+                Action::Select(n, from_map) => {
+                    self.selected = Some(n);
+                    if from_map {
+                        self.reveal_in_tree(n);
+                    }
+                }
+                Action::Go(n) => self.go_animated(n),
+                Action::Toggle(n) => self.tree_panel.toggle(n),
+                Action::Open(n) => {
+                    let dir = if t.kind(n) == Kind::File {
+                        t.path(t.parent(n))
+                    } else {
+                        t.path(n)
+                    };
+                    sys::open_folder(&dir);
+                }
+                Action::Reveal(n) => {
+                    let _ = std::process::Command::new("explorer.exe")
+                        .arg(format!("/select,{}", t.path(n)))
+                        .spawn();
+                }
+                Action::Copy(n) => ctx.copy_text(t.path(n)),
+                Action::ScanInside(n) => {
+                    let p = PathBuf::from(t.path(n));
+                    self.start_scan(&p);
+                    return; // l'arbre a changé : les actions restantes n'ont plus de sens
+                }
+                Action::AskDelete(n, recycle) => {
+                    if t.can_delete(n) && self.deleting.is_none() {
+                        self.selected = Some(n);
+                        self.confirm = Some(Confirm::One(n, recycle));
+                    }
+                }
+                Action::Mark(n) => self.toggle_mark(n),
+                Action::Refresh(n) => self.start_refresh(n),
+                Action::Preview(n) => {
+                    self.selected = Some(n);
+                    self.preview_last = Some(n);
+                    self.preview = true;
+                }
+            }
+        }
+    }
+
+    fn start_delete(&mut self, nodes: &[u32], recycle: bool) {
+        let Some(t) = self.tree() else { return };
+        let items: Vec<Gone> = nodes
+            .iter()
+            .map(|&n| (n, t.path(n), t.size(n), t.totals(n)))
+            .collect();
+        let paths: Vec<String> = items.iter().map(|i| i.1.clone()).collect();
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let r = paths.iter().map(|p| sys::delete(p, recycle)).collect();
+            let _ = tx.send(r);
+        });
+        self.deleting = Some(Deleting { items, recycle, rx });
+    }
+
+    fn poll_delete(&mut self) {
+        let Some(d) = &self.deleting else { return };
+        let Ok(res) = d.rx.try_recv() else { return };
+        let Some(d) = self.deleting.take() else {
+            return;
+        };
+        let mut done: Vec<Gone> = Vec::new();
+        let mut errors = Vec::new();
+        for (item, r) in d.items.into_iter().zip(res) {
+            match r {
+                Ok(()) => done.push(item),
+                Err(e) => errors.push(trf("Échec pour {} : {}", &[&item.1, &e])),
+            }
+        }
+        if let State::Ready { tree, .. } = &mut self.state {
+            for g in &done {
+                tree.remove(g.0);
+                if tree.is_ancestor(g.0, self.nav.view) {
+                    self.nav.view = tree.parent(g.0);
+                }
+            }
+            self.nav.retain(|x| x == 0 || tree.logical(x) > 0);
+            let t = &*tree;
+            self.basket
+                .retain(|&b| !done.iter().any(|g| t.is_ancestor(g.0, b)));
+        }
+        if !done.is_empty() {
+            self.selected = None;
+            self.tree_changed();
+            self.drives = sys::drives();
+            let freed: u64 = done.iter().map(|g| g.2).sum();
+            let msg = if done.len() == 1 {
+                trf(
+                    "Supprimé : {} ({} libérés)",
+                    &[&done[0].1, &fmt_size(freed)],
+                )
+            } else {
+                trf(
+                    "{} éléments supprimés ({} libérés)",
+                    &[&done.len(), &fmt_size(freed)],
+                )
+            };
+            self.notify(msg, false);
+            let undoable: Vec<Gone> = done
+                .into_iter()
+                .filter(|g| diskray::paths::drive_of(&g.1).is_some())
+                .collect();
+            if d.recycle && !undoable.is_empty() {
+                self.undo = Some(Undo {
+                    items: undoable,
+                    at: Instant::now(),
+                    rx: None,
+                });
+            }
+        }
+        if !errors.is_empty() {
+            self.notify(errors.join(" · "), true);
+        }
+    }
+
+    /// Ctrl+Z ou « Annuler » : remet en place depuis la Corbeille.
+    fn start_undo(&mut self) {
+        let Some(u) = &mut self.undo else { return };
+        if u.rx.is_some() || u.at.elapsed().as_secs_f32() > UNDO_SECS {
+            return;
+        }
+        let paths: Vec<String> = u.items.iter().map(|g| g.1.clone()).collect();
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let r = paths.iter().map(|p| sys::restore_recycled(p)).collect();
+            let _ = tx.send(r);
+        });
+        u.rx = Some(rx);
+    }
+
+    fn poll_undo(&mut self) {
+        let Some(u) = &self.undo else { return };
+        let Some(rx) = &u.rx else {
+            if u.at.elapsed().as_secs_f32() > UNDO_SECS {
+                self.undo = None;
+            }
+            return;
+        };
+        let Ok(res) = rx.try_recv() else { return };
+        let Some(u) = self.undo.take() else { return };
+        let mut back = 0;
+        let mut errors = Vec::new();
+        if let State::Ready { tree, .. } = &mut self.state {
+            for (g, r) in u.items.iter().zip(res) {
+                match r {
+                    Ok(()) => {
+                        tree.restore(g.0, g.3);
+                        back += 1;
+                    }
+                    Err(e) => errors.push(trf("Échec pour {} : {}", &[&g.1, &e])),
+                }
+            }
+        }
+        if back > 0 {
+            self.tree_changed();
+            self.drives = sys::drives();
+            let msg = if back == 1 {
+                trf("Remis en place : {}", &[&u.items[0].1])
+            } else {
+                trf("{} éléments remis en place", &[&back])
+            };
+            self.notify(msg, false);
+        }
+        if !errors.is_empty() {
+            self.notify(errors.join(" · "), true);
+        }
+    }
+
+    /// Rescanne le dossier `n` seulement (F5, menu) ; la racine relance un scan complet.
+    fn start_refresh(&mut self, n: u32) {
+        let Some(t) = self.tree() else { return };
+        if t.method.is_image() || self.refreshing.is_some() {
+            return;
+        }
+        let n = if t.kind(n) == Kind::Dir {
+            n
+        } else {
+            t.parent(n)
+        };
+        if n == 0 {
+            if let Some(r) = self.state.root().map(Path::to_path_buf) {
+                self.start_scan(&r);
+            }
+            return;
+        }
+        let path = t.path(n);
+        let on_disk = t.on_disk;
+        let prog = Arc::new(Progress::default());
+        let (tx, rx) = channel();
+        let (p2, r2) = (prog.clone(), PathBuf::from(&path));
+        std::thread::spawn(move || {
+            let r = scan::scan_with_method(&r2, &p2).map(|mut t| {
+                t.on_disk = on_disk;
+                t
+            });
+            let _ = tx.send(r);
+        });
+        self.refreshing = Some(Refresh {
+            node: n,
+            path,
+            prog,
+            rx,
+        });
+    }
+
+    fn poll_refresh(&mut self) {
+        let Some(r) = &self.refreshing else { return };
+        let Ok(res) = r.rx.try_recv() else { return };
+        let Some(r) = self.refreshing.take() else {
+            return;
+        };
+        let sub = match res {
+            Ok(s) => s,
+            Err(ScanError::Cancelled) => return,
+            Err(e) => {
+                self.notify(e.to_string(), true);
+                return;
+            }
+        };
+        let State::Ready { tree, .. } = &mut self.state else {
+            return;
+        };
+        let at = r.node;
+        tree.graft(at, sub);
+        let t = &*tree;
+        // L'ancien contenu est détaché : on oublie tout ce qui y pointait.
+        let gone = |x: u32| x != at && t.is_ancestor(at, x);
+        if gone(self.nav.view) {
+            self.nav.view = at;
+        }
+        self.nav.retain(|x| !gone(x));
+        if self.selected.is_some_and(gone) {
+            self.selected = None;
+        }
+        self.basket.retain(|&b| !gone(b));
+        self.undo = None;
+        self.flash = None;
+        self.tree_changed();
+        self.notify(trf("Rafraîchi : {}", &[&r.path]), false);
+    }
+
+    /// Filtre et pistes à jour avec le texte et l'arbre.
+    fn update_filter(&mut self) {
+        let State::Ready { tree, .. } = &self.state else {
+            return;
+        };
+        let key = (
+            self.finder.text.trim().to_string(),
+            tree.on_disk,
+            self.epoch,
+        );
+        if self.filter_key.as_ref() != Some(&key) {
+            match Filter::parse(&key.0) {
+                Ok(f) if !f.is_empty() => {
+                    self.mask = Some(filter::apply(tree, &f, now()));
+                    self.filter_err = None;
+                }
+                Ok(_) => {
+                    self.mask = None;
+                    self.filter_err = None;
+                }
+                Err(e) => {
+                    self.mask = None;
+                    self.filter_err = Some(e);
+                }
+            }
+            self.mask_gen += 1;
+            self.filter_key = Some(key);
+        }
+        let tk = (self.epoch, tree.on_disk);
+        if self.tips_key != Some(tk) {
+            self.tips = filter::tips(tree, now());
+            self.tips_key = Some(tk);
+        }
+    }
+
+    /// Élément montré par l'aperçu : survolé, sinon le dernier montré, sinon la sélection.
+    fn preview_target(&self) -> Option<u32> {
+        let hovered = match self.mode {
+            Mode::Map => self.map.hovered,
+            _ => self.part.hovered,
+        };
+        hovered.or(self.preview_last).or(self.selected)
+    }
+
+    /// Flèches : case voisine sur la carte ; frère, parent ou enfant ailleurs.
+    fn arrow(&mut self, dir: Vec2) {
+        let Some(t) = self.tree() else { return };
+        let next = if self.mode == Mode::Map {
+            self.map.neighbor(self.selected, dir)
+        } else {
+            let view = self.nav.view;
+            match self
+                .selected
+                .filter(|&s| s != view && t.is_ancestor(view, s))
+            {
+                None => t.kids(view).first().copied(),
+                Some(s) if dir.y < 0.0 => Some(t.parent(s)).filter(|&p| p != view),
+                Some(s) if dir.y > 0.0 => t.kids(s).first().copied(),
+                Some(s) => {
+                    let sib = t.kids(t.parent(s));
+                    let i = sib.iter().position(|&x| x == s).unwrap_or(0);
+                    if dir.x > 0.0 {
+                        sib.get(i + 1).copied()
+                    } else {
+                        i.checked_sub(1).and_then(|j| sib.get(j).copied())
+                    }
+                }
+            }
+        };
+        if let Some(n) = next {
+            self.selected = Some(n);
+            self.reveal_in_tree(n);
+        }
+    }
+
+    fn handle_shortcuts(&mut self, ctx: &egui::Context) {
+        if self.confirm.is_some() {
+            return;
+        }
+        // Ctrl+F marche même quand un champ a le focus.
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::F)) {
+            self.finder.focus();
+        }
+        if ctx.egui_wants_keyboard_input() {
+            return;
+        }
+        struct Keys {
+            up: bool,
+            back: bool,
+            fwd: bool,
+            del: bool,
+            shift: bool,
+            space: bool,
+            help: bool,
+            mark: bool,
+            enter: bool,
+            undo: bool,
+            refresh: bool,
+            escape: bool,
+            arrow: Option<Vec2>,
+        }
+        let k = ctx.input(|i| {
+            // Sous Windows, egui convertit Maj+Suppr en « Couper » : on le traite
+            // comme une suppression définitive.
+            let cut = i.events.iter().any(|e| matches!(e, egui::Event::Cut));
+            let plain = !i.modifiers.alt && !i.modifiers.command;
+            let arrow = [
+                (egui::Key::ArrowLeft, Vec2::new(-1.0, 0.0)),
+                (egui::Key::ArrowRight, Vec2::new(1.0, 0.0)),
+                (egui::Key::ArrowUp, Vec2::new(0.0, -1.0)),
+                (egui::Key::ArrowDown, Vec2::new(0.0, 1.0)),
+            ]
+            .into_iter()
+            .find(|(key, _)| plain && i.key_pressed(*key))
+            .map(|x| x.1);
+            Keys {
+                up: i.key_pressed(egui::Key::Backspace),
+                back: i.pointer.button_pressed(egui::PointerButton::Extra1)
+                    || (i.modifiers.alt && i.key_pressed(egui::Key::ArrowLeft)),
+                fwd: i.pointer.button_pressed(egui::PointerButton::Extra2)
+                    || (i.modifiers.alt && i.key_pressed(egui::Key::ArrowRight)),
+                del: i.key_pressed(egui::Key::Delete) || cut,
+                shift: i.modifiers.shift || cut,
+                space: i.key_pressed(egui::Key::Space),
+                help: i
+                    .events
+                    .iter()
+                    .any(|e| matches!(e, egui::Event::Text(t) if t == "?")),
+                mark: plain && i.key_pressed(egui::Key::M),
+                enter: i.key_pressed(egui::Key::Enter),
+                undo: i.modifiers.command && i.key_pressed(egui::Key::Z),
+                refresh: i.key_pressed(egui::Key::F5),
+                escape: i.key_pressed(egui::Key::Escape),
+                arrow,
+            }
+        });
+        if k.up {
+            self.nav_up(false);
+        }
+        if k.back {
+            self.nav_step(false);
+        }
+        if k.fwd {
+            self.nav_step(true);
+        }
+        if k.del
+            && let Some(n) = self.selected
+        {
+            self.actions.push(Action::AskDelete(n, !k.shift));
+        }
+        if k.space && self.tree().is_some() {
+            self.preview = !self.preview;
+            self.preview_last = None;
+        }
+        if k.help {
+            self.help = !self.help;
+        }
+        if k.mark
+            && let Some(n) = self.selected
+        {
+            self.toggle_mark(n);
+        }
+        if k.enter
+            && let Some(n) = self.selected
+            && self.tree().is_some_and(|t| t.has_kids(n))
+            && n != self.nav.view
+        {
+            self.go(n);
+        }
+        if k.undo {
+            self.start_undo();
+        }
+        if k.refresh {
+            self.start_refresh(self.nav.view);
+        }
+        if k.escape {
+            if self.preview || self.help {
+                self.preview = false;
+                self.help = false;
+            } else if !self.finder.text.is_empty() {
+                self.finder.text.clear();
+            } else {
+                self.selected = None;
+            }
+        }
+        if let Some(d) = k.arrow {
+            self.arrow(d);
+        }
+    }
+}
+
+/// Banc d'essai : DISKRAY_BENCH=fichier → ajoute une ligne de mesures (l'appli se ferme ensuite).
+fn write_bench(out: &std::ffi::OsStr, tree: &Tree, took: Duration) {
+    use std::io::Write;
+    let m = sys::memory();
+    let line = format!(
+        "mft={} threads={} secs={:.2} dirs={} files={} denied={} tree={} ws={} private={} peak_private={}\n",
+        tree.method == Method::Mft,
+        scan::threads(Path::new(tree.name(0))),
+        took.as_secs_f64(),
+        tree.dirs,
+        tree.files(0),
+        tree.denied.len(),
+        fmt_size(tree.bytes() as u64),
+        fmt_size(m.working_set),
+        fmt_size(m.private),
+        fmt_size(m.peak_private)
+    );
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(out)
+    {
+        let _ = f.write_all(line.as_bytes());
+    }
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        self.poll_scan(&ctx);
+        if self.deleting.is_some() || self.refreshing.is_some() || self.undo.is_some() {
+            self.poll_delete();
+            self.poll_refresh();
+            self.poll_undo();
+            ctx.request_repaint_after(Duration::from_millis(100));
+        }
+        if self.mem_at.elapsed() > Duration::from_secs(1) {
+            self.mem = sys::memory();
+            self.mem_at = Instant::now();
+        }
+        ctx.request_repaint_after(Duration::from_secs(1));
+        self.handle_shortcuts(&ctx);
+        self.update_filter();
+        if let Some((_, at)) = self.flash {
+            if at.elapsed().as_secs_f32() > FLASH_SECS {
+                self.flash = None;
+            } else {
+                ctx.request_repaint();
+            }
+        }
+
+        self.top_bar(ui);
+        self.status_bar(ui);
+        self.sidebar(ui);
+        if let State::Ready { tree, .. } = &self.state {
+            let acts = self
+                .tree_panel
+                .show(ui, tree, self.nav.view, self.selected, &self.basket);
+            self.actions.extend(acts);
+        }
+        egui::CentralPanel::no_frame().show(ui, |ui| {
+            Frame::new()
+                .fill(CARD)
+                .stroke(Stroke::new(1.0, LINE))
+                .corner_radius(CornerRadius::same(8))
+                .inner_margin(Margin::same(6))
+                .show(ui, |ui| self.center(ui));
+        });
+        self.overlays(ui);
+        self.confirm_dialog(&ctx);
+        if let Some(list) = &self.denied_list
+            && !dialogs::denied_window(&ctx, list)
+        {
+            self.denied_list = None;
+        }
+        self.apply_actions(&ctx);
+    }
+}
+
+impl App {
+    /// Aperçu, aide, types de fichiers, annulation.
+    fn overlays(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        let area = self.center_rect;
+        if self.preview {
+            let target = self.preview_target();
+            self.preview_last = target;
+            if let (Some(n), Some(t)) = (target, self.tree()) {
+                self.preview = panels::preview(&ctx, area, t, n);
+            }
+        }
+        if self.help {
+            self.help = panels::help(&ctx);
+        }
+        if self.types_win
+            && let Some(t) = self.tree()
+        {
+            let (open, pick) = panels::all_types(&ctx, t, self.finder.text.trim());
+            self.types_win = open;
+            if let Some(f) = pick {
+                self.finder.text = f;
+            }
+        }
+        if let Some(u) = &self.undo
+            && u.rx.is_none()
+        {
+            let left = UNDO_SECS - u.at.elapsed().as_secs_f32();
+            let freed: u64 = u.items.iter().map(|g| g.2).sum();
+            let text = if u.items.len() == 1 {
+                trf(
+                    "Envoyé à la Corbeille : {} ({})",
+                    &[&u.items[0].1, &fmt_size(freed)],
+                )
+            } else {
+                trf(
+                    "{} éléments envoyés à la Corbeille ({})",
+                    &[&u.items.len(), &fmt_size(freed)],
+                )
+            };
+            if panels::undo_toast(ui, area, &text, left) {
+                self.start_undo();
+            }
+        }
+    }
+
+    fn confirm_dialog(&mut self, ctx: &egui::Context) {
+        let Some(c) = &self.confirm else {
+            return;
+        };
+        let Some(t) = self.tree() else {
+            self.confirm = None;
+            return;
+        };
+        let (nodes, recycle, path, what) = match *c {
+            Confirm::One(n, recycle) => {
+                let what = match t.kind(n) {
+                    Kind::Dir => trf(
+                        "Dossier · {} · {} fichiers",
+                        &[&sizes_text(t, n), &fmt_count(t.files(n))],
+                    ),
+                    _ => trf("Fichier · {}", &[&sizes_text(t, n)]),
+                };
+                (vec![n], recycle, t.path(n), what)
+            }
+            Confirm::Basket => {
+                let mut list: Vec<String> =
+                    self.basket.iter().take(6).map(|&n| t.path(n)).collect();
+                if self.basket.len() > 6 {
+                    list.push("…".into());
+                }
+                let total: u64 = self.basket.iter().map(|&n| t.size(n)).sum();
+                let files: u64 = self.basket.iter().map(|&n| t.files(n)).sum();
+                let what = trf(
+                    "{} éléments · {} · {} fichiers",
+                    &[&self.basket.len(), &fmt_size(total), &fmt_count(files)],
+                );
+                (self.basket.clone(), true, list.join("\n"), what)
+            }
+        };
+        match dialogs::confirm_delete(ctx, &path, &what, recycle) {
+            Some(true) => {
+                self.confirm = None;
+                self.start_delete(&nodes, recycle);
+            }
+            Some(false) => self.confirm = None,
+            None => {}
+        }
+    }
+
+    fn top_bar(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::top("top")
+            .frame(Frame::new().fill(BG).inner_margin(Margin {
+                left: 10,
+                right: 10,
+                top: 8,
+                bottom: 8,
+            }))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let big = |s: &str| RichText::new(s).size(17.0);
+                    if ui
+                        .add_enabled(self.nav.can_back(), egui::Button::new(big("←")))
+                        .on_hover_text(tr("Précédent (Alt+←)"))
+                        .clicked()
+                    {
+                        self.nav_step(false);
+                    }
+                    if ui
+                        .add_enabled(self.nav.can_forward(), egui::Button::new(big("→")))
+                        .on_hover_text(tr("Suivant (Alt+→)"))
+                        .clicked()
+                    {
+                        self.nav_step(true);
+                    }
+                    let can_up = self.tree().is_some_and(|t| t.parent(self.nav.view) != NONE);
+                    if ui
+                        .add_enabled(can_up, egui::Button::new(big("↑")))
+                        .on_hover_text(tr("Dossier parent (Retour arrière)"))
+                        .clicked()
+                    {
+                        self.nav_up(true);
+                    }
+                    let can = self.state.root().is_some() && self.refreshing.is_none();
+                    let rb = ui.add_enabled(can, egui::Button::new(big("  ")));
+                    widgets::refresh_arrow(
+                        ui.painter(),
+                        rb.rect.center(),
+                        if can { TEXT } else { MUTED },
+                    );
+                    let partial =
+                        self.tree().is_some_and(|t| !t.method.is_image()) && self.nav.view != 0;
+                    let tip = if partial {
+                        tr("Rafraîchir le dossier affiché (F5)")
+                    } else {
+                        tr("Rescanner")
+                    };
+                    if rb.on_hover_text(tip).clicked() {
+                        if partial {
+                            self.start_refresh(self.nav.view);
+                        } else if let Some(r) = self.state.root().map(Path::to_path_buf) {
+                            self.start_scan(&r);
+                        }
+                    }
+                    ui.add_space(6.0);
+                    self.address_bar(ui);
+                });
+            });
+    }
+
+    /// Fil d'Ariane, façon barre d'adresse ; champ de saisie sans arbre.
+    fn address_bar(&mut self, ui: &mut egui::Ui) {
+        Frame::new()
+            .fill(PANEL)
+            .corner_radius(CornerRadius::same(8))
+            .inner_margin(Margin {
+                left: 10,
+                right: 10,
+                top: 5,
+                bottom: 5,
+            })
+            .show(ui, |ui| {
+                ui.set_min_width(ui.available_width() - 4.0);
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 2.0;
+                    let mut goto = None;
+                    if let State::Ready { tree, .. } = &self.state {
+                        let chain = tree.ancestors(self.nav.view);
+                        let last = chain.len() - 1;
+                        for (i, &n) in chain.iter().enumerate() {
+                            if i > 0 {
+                                ui.label(RichText::new("›").color(MUTED));
+                            }
+                            let name = tree.name(n).trim_end_matches('\\');
+                            let txt = if i == last {
+                                RichText::new(name).strong()
+                            } else {
+                                RichText::new(name)
+                            };
+                            if ui.add(egui::Button::new(txt).frame(false)).clicked() {
+                                goto = Some(n);
+                            }
+                        }
+                        ui.label(
+                            RichText::new(format!("   {}", fmt_size(tree.size(self.nav.view))))
+                                .color(MUTED),
+                        );
+                    } else {
+                        let r = ui.add(
+                            egui::TextEdit::singleline(&mut self.path_input)
+                                .hint_text(tr("Chemin à analyser, par ex. C:\\Users"))
+                                .frame(egui::Frame::NONE)
+                                .desired_width(ui.available_width() - 90.0),
+                        );
+                        let go = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                        if (ui.button(tr("Analyser")).clicked() || go)
+                            && !self.path_input.trim().is_empty()
+                        {
+                            let p = PathBuf::from(self.path_input.trim());
+                            self.start_scan(&p);
+                        }
+                    }
+                    if let Some(n) = goto {
+                        self.go_animated(n);
+                    }
+                });
+            });
+    }
+
+    fn status_bar(&mut self, ui: &mut egui::Ui) {
+        if self
+            .notice
+            .as_ref()
+            .is_some_and(|n| n.2.elapsed() > Duration::from_secs(8))
+        {
+            self.notice = None;
+        }
+        let mut open_denied = false;
+        let mut relaunch = false;
+        egui::Panel::bottom("status")
+            .frame(Frame::new().fill(BG).inner_margin(Margin { left: 12, right: 12, top: 5, bottom: 6 }))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let small = |s: &str| RichText::new(s).size(12.5).color(MUTED);
+                    if let Some(d) = &self.deleting {
+                        ui.add(egui::Spinner::new().size(12.0).color(ACCENT));
+                        let what = if d.items.len() == 1 { d.items[0].1.clone() } else { trf("{} éléments", &[&d.items.len()]) };
+                        ui.label(small(&trf("Suppression de {}…", &[&what])));
+                    } else if let Some(r) = &self.refreshing {
+                        ui.add(egui::Spinner::new().size(12.0).color(ACCENT));
+                        ui.label(small(&trf(
+                            "Rafraîchissement de {}… {} dossiers",
+                            &[&r.path, &fmt_count(r.prog.dirs.load(Relaxed))],
+                        )));
+                    } else if let Some((msg, err, _)) = &self.notice {
+                        ui.label(RichText::new(msg).size(12.5).color(if *err { DANGER } else { OK }));
+                    } else {
+                        match &self.state {
+                            State::Idle => {
+                                ui.label(small(tr("Choisissez un lecteur ou un dossier à analyser")));
+                            }
+                            State::Scanning { prog, started, .. } => {
+                                ui.label(small(&trf(
+                                    "Analyse… {} dossiers · {} fichiers · {} · {} s",
+                                    &[
+                                        &fmt_count(prog.dirs.load(Relaxed)),
+                                        &fmt_count(prog.files.load(Relaxed)),
+                                        &fmt_size(prog.bytes.load(Relaxed)),
+                                        &fnum(started.elapsed().as_secs_f64(), 0),
+                                    ],
+                                )));
+                            }
+                            State::Ready { tree, took, admin_hint, .. } => {
+                                ui.label(small(&trf(
+                                    "{} fichiers · {}   ·   {} dossiers analysés en {} s · arbre {}",
+                                    &[
+                                        &fmt_count(tree.files(self.nav.view)),
+                                        &sizes_text(tree, self.nav.view),
+                                        &fmt_count(tree.dirs),
+                                        &fnum(took.as_secs_f64(), 1),
+                                        &fmt_size(tree.bytes() as u64),
+                                    ],
+                                )));
+                                let warn = |s: String| egui::Button::new(RichText::new(s).size(12.5).color(WARN)).frame(false);
+                                if !tree.denied.is_empty() {
+                                    let l = ui.add(warn(trf("·  {} dossiers inaccessibles", &[&fmt_count(tree.denied.len() as u64)])));
+                                    open_denied = l.on_hover_text(tr("Voir la liste et la raison")).clicked();
+                                }
+                                if let (Some(label), Some(why)) = (tree.method.label(), tree.method.explanation()) {
+                                    let text = format!("·  {label}");
+                                    let text = if tree.method == Method::WalkWsl { RichText::new(text).size(12.5).color(WARN) } else { small(&text) };
+                                    ui.label(text).on_hover_text(why);
+                                }
+                                if tree.method != Method::Mft
+                                    && let Some(x) = admin_hint
+                                {
+                                    let why = format!("{}\n{}", Method::WalkNoAdmin.explanation().unwrap_or_default(), tr("Cliquer pour relancer en admin."));
+                                    relaunch = ui.add(warn(format!("·  {}", trf("~{}× plus rapide en admin", &[x])))).on_hover_text(why).clicked();
+                                }
+                            }
+                        }
+                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(small(&trf("RAM {} (privée {})", &[&fmt_size(self.mem.working_set), &fmt_size(self.mem.private)])))
+                            .on_hover_text(tr("Mémoire de diskray : working set et mémoire privée"));
+                        if self.tree().is_some()
+                            && ui.add(egui::Button::new(RichText::new("?").size(13.0).color(MUTED)).frame(false)).on_hover_text(tr("Raccourcis clavier (?)")).clicked()
+                        {
+                            self.help = !self.help;
+                        }
+                    });
+                });
+            });
+        if relaunch && let Some(r) = self.state.root().map(Path::to_path_buf) {
+            self.relaunch_admin(&r, &ui.ctx().clone());
+        }
+        if open_denied && let Some(t) = self.tree() {
+            let mut cache: HashMap<u32, String> = HashMap::new();
+            let mut list: Vec<(String, String)> = t
+                .denied
+                .iter()
+                .map(|&(n, code)| {
+                    (
+                        t.path(n),
+                        cache
+                            .entry(code)
+                            .or_insert_with(|| sys::error_text(code))
+                            .clone(),
+                    )
+                })
+                .collect();
+            list.sort();
+            self.denied_list = Some(list);
+        }
+    }
+
+    fn sidebar(&mut self, ui: &mut egui::Ui) {
+        let current = self
+            .state
+            .root()
+            .map(|r| r.to_string_lossy().to_uppercase());
+        let tree = match &self.state {
+            State::Ready { tree, .. } => Some(tree),
+            _ => None,
+        };
+        let req = Sidebar {
+            drives: &self.drives,
+            distros: &self.distros,
+            current,
+            path_input: &mut self.path_input,
+            on_disk: tree.map(|t| t.on_disk),
+            mode: self.mode,
+            color_by: self.color_by,
+            tree,
+            basket: &self.basket,
+            tips: &self.tips,
+            filter: self.finder.text.trim(),
+        }
+        .show(ui);
+        if let Some(m) = req.mode {
+            self.mode = m;
+        }
+        if let Some(c) = req.color_by {
+            self.color_by = c;
+        }
+        if let Some(f) = req.filter {
+            self.finder.text = f;
+        }
+        if let Some(n) = req.unmark {
+            self.basket.retain(|&x| x != n);
+        }
+        if req.clear_basket {
+            self.basket.clear();
+        }
+        if req.delete_basket && !self.basket.is_empty() && self.deleting.is_none() {
+            self.confirm = Some(Confirm::Basket);
+        }
+        if let Some(n) = req.goto {
+            self.jump(n);
+        }
+        if req.all_types {
+            self.types_win = true;
+        }
+        if let Some(l) = req.lang {
+            i18n::set_lang(l);
+            i18n::save(l);
+            // Noms des lecteurs (« Disque local ») et raisons des dossiers inaccessibles.
+            self.drives = sys::drives();
+            self.denied_list = None;
+            self.map.invalidate();
+            self.part.invalidate();
+        }
+        if let (Some(v), State::Ready { tree, .. }) = (req.on_disk, &mut self.state) {
+            tree.on_disk = v;
+            self.map.invalidate();
+            self.part.invalidate();
+        }
+        if let Some(p) = req.scan {
+            self.start_scan(&p);
+        }
+    }
+
+    fn center(&mut self, ui: &mut egui::Ui) {
+        let mut avail = ui.available_rect_before_wrap();
+        self.center_rect = avail;
+        // Le cadre couvre toute la zone, même quand le contenu est court (scan en cours).
+        ui.set_min_size(avail.size());
+        match &self.state {
+            State::Idle => {
+                let msg = match &self.error {
+                    Some(e) => RichText::new(e).color(ACCENT).size(15.0),
+                    None => RichText::new(tr(
+                        "Cliquez sur un lecteur à gauche pour voir ce qui prend de la place",
+                    ))
+                    .color(MUTED)
+                    .size(15.0),
+                };
+                ui.centered_and_justified(|ui| {
+                    ui.label(msg);
+                });
+            }
+            State::Scanning { .. } => self.scanning_screen(ui, avail),
+            State::Ready { tree, .. } => {
+                let jump =
+                    self.finder
+                        .show(ui, tree, self.mask.as_ref(), self.filter_err.as_deref());
+                ui.add_space(6.0);
+                avail.min.y = ui.cursor().min.y;
+                let (view, sel) = (self.nav.view, self.selected);
+                let decor = Decor {
+                    mask: self.mask.as_ref(),
+                    mask_gen: self.mask_gen,
+                    marked: &self.basket,
+                    flash: self
+                        .flash
+                        .map(|(n, at)| (n, at.elapsed().as_secs_f32() / FLASH_SECS)),
+                    motion: self.motion,
+                    tooltips: !self.preview && !self.help,
+                };
+                let acts = match self.mode {
+                    Mode::Map => self
+                        .map
+                        .show(ui, avail, tree, view, sel, self.color_by, &decor),
+                    m => self
+                        .part
+                        .show(ui, avail, tree, view, sel, m, self.color_by, &decor),
+                };
+                self.actions.extend(acts);
+                if let Some(n) = jump {
+                    self.jump(n);
+                }
+            }
+        }
+    }
+
+    fn scanning_screen(&mut self, ui: &mut egui::Ui, avail: egui::Rect) {
+        let State::Scanning {
+            prog,
+            started,
+            root,
+            admin_hint,
+            wsl_slow,
+            ..
+        } = &self.state
+        else {
+            return;
+        };
+        let (mut cancel, mut relaunch) = (false, false);
+        let msg = trf(
+            "Analyse de {}\n\n{} dossiers · {} fichiers · {}\n{} s",
+            &[
+                &root.display(),
+                &fmt_count(prog.dirs.load(Relaxed)),
+                &fmt_count(prog.files.load(Relaxed)),
+                &fmt_size(prog.bytes.load(Relaxed)),
+                &fnum(started.elapsed().as_secs_f64(), 0),
+            ],
+        );
+        ui.vertical_centered(|ui| {
+            ui.add_space(avail.height() * 0.35);
+            ui.add(egui::Spinner::new().size(28.0).color(ACCENT));
+            ui.add_space(10.0);
+            ui.label(RichText::new(msg).size(15.0));
+            ui.add_space(10.0);
+            cancel = ui.button(tr("Annuler")).clicked();
+            if *wsl_slow {
+                ui.add_space(24.0);
+                ui.label(RichText::new(Method::WalkWsl.explanation().unwrap_or_default()).size(13.5).color(WARN));
+            }
+            if let Some(x) = admin_hint {
+                ui.add_space(24.0);
+                ui.label(
+                    RichText::new(trf(
+                        "Sans droits admin, ce scan parcourt les dossiers un par un.\nEn admin, diskray lit directement la table du disque (MFT) : ~{}× plus rapide.",
+                        &[x],
+                    ))
+                    .size(13.5)
+                    .color(WARN),
+                );
+                ui.add_space(6.0);
+                relaunch = ui.add(egui::Button::new(RichText::new(tr("Relancer en admin")).color(TEXT)).fill(PANEL)).clicked();
+            }
+        });
+        if cancel {
+            // Pas de résultat partiel : retour à l'écran d'accueil.
+            self.state.cancel();
+            self.state = State::Idle;
+        } else if relaunch {
+            let r = root.clone();
+            self.relaunch_admin(&r, ui.ctx());
+        }
+    }
+}

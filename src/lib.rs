@@ -1,0 +1,10 @@
+//! Cœur partagé par l'interface (diskray) et la ligne de commande / serveur MCP (diskray-cli).
+mod bytes;
+pub mod filter;
+pub mod i18n;
+pub mod linux;
+pub mod mft;
+pub mod paths;
+pub mod scan;
+pub mod sys;
+pub mod tree;

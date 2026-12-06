@@ -1,0 +1,409 @@
+//! Petits appels Windows : lecteurs, espace libre, mémoire du processus.
+
+use crate::i18n::{tr, trf};
+use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+use windows_sys::Win32::Foundation::{GetLastError, HANDLE, INVALID_HANDLE_VALUE};
+use windows_sys::Win32::Storage::FileSystem::{
+    CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, GetDiskFreeSpaceExW, GetDriveTypeW,
+    GetLogicalDrives, GetVolumeInformationW, OPEN_EXISTING,
+};
+use windows_sys::Win32::System::IO::DeviceIoControl;
+use windows_sys::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX};
+use windows_sys::Win32::System::Threading::GetCurrentProcess;
+use windows_sys::Win32::System::WindowsProgramming::{DRIVE_CDROM, DRIVE_REMOVABLE};
+
+/// Texte terminé par un zéro, pour les fonctions « W » de Windows.
+pub(crate) fn wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+/// `CreateFileW` sur un chemin existant (`path` terminé par un zéro). Err : code d'erreur Windows.
+pub(crate) fn open(path: &[u16], access: u32, share: u32, flags: u32) -> Result<OwnedHandle, u32> {
+    debug_assert_eq!(path.last(), Some(&0));
+    let h = unsafe {
+        CreateFileW(
+            path.as_ptr(),
+            access,
+            share,
+            std::ptr::null(),
+            OPEN_EXISTING,
+            flags,
+            std::ptr::null_mut(),
+        )
+    };
+    if h == INVALID_HANDLE_VALUE {
+        Err(unsafe { GetLastError() })
+    } else {
+        // SAFETY : handle valide tout juste ouvert, dont personne d'autre n'est propriétaire.
+        Ok(unsafe { OwnedHandle::from_raw_handle(h) })
+    }
+}
+
+/// Volume `\\.\X:` (pas besoin des droits admin si `access` vaut 0).
+pub(crate) fn open_volume(letter: char, access: u32, flags: u32) -> Result<OwnedHandle, u32> {
+    open(
+        &wide(&format!(r"\\.\{letter}:")),
+        access,
+        FILE_SHARE_READ | FILE_SHARE_WRITE,
+        flags,
+    )
+}
+
+pub(crate) fn raw(h: &OwnedHandle) -> HANDLE {
+    h.as_raw_handle()
+}
+
+/// `DeviceIoControl` avec une requête et une réponse de taille fixe. false en cas d'échec.
+pub(crate) fn ioctl<I, O>(h: &OwnedHandle, code: u32, input: Option<&I>, out: &mut O) -> bool {
+    let (ip, il) = input.map_or((std::ptr::null(), 0), |i| {
+        (std::ptr::from_ref(i).cast(), size_of::<I>() as u32)
+    });
+    let mut ret = 0u32;
+    let ok = unsafe {
+        DeviceIoControl(
+            raw(h),
+            code,
+            ip,
+            il,
+            std::ptr::from_mut(out).cast(),
+            size_of::<O>() as u32,
+            &mut ret,
+            std::ptr::null_mut(),
+        )
+    };
+    ok != 0
+}
+
+pub struct Drive {
+    pub root: String,
+    pub label: String,
+    pub total: u64,
+    pub free: u64,
+    pub removable: bool,
+    /// Système de fichiers (« NTFS », « exFAT »…).
+    pub fs: String,
+}
+
+/// Texte d'un tampon terminé par un zéro.
+fn from_wide(buf: &[u16]) -> String {
+    String::from_utf16_lossy(&buf[..buf.iter().position(|&c| c == 0).unwrap_or(0)])
+}
+
+pub fn drives() -> Vec<Drive> {
+    let mask = unsafe { GetLogicalDrives() };
+    let mut v = Vec::new();
+    for i in 0..26u8 {
+        if mask & (1 << i) == 0 {
+            continue;
+        }
+        let root = format!("{}:\\", (b'A' + i) as char);
+        let w = wide(&root);
+        let kind = unsafe { GetDriveTypeW(w.as_ptr()) };
+        // Les lecteurs réseau sont gardés ; les lecteurs vides (CD, carte) sautés.
+        let (mut free, mut total) = (0u64, 0u64);
+        let ok =
+            unsafe { GetDiskFreeSpaceExW(w.as_ptr(), std::ptr::null_mut(), &mut total, &mut free) };
+        if ok == 0 || total == 0 {
+            continue;
+        }
+        let mut buf = [0u16; 128];
+        let mut fsbuf = [0u16; 32];
+        let got = unsafe {
+            GetVolumeInformationW(
+                w.as_ptr(),
+                buf.as_mut_ptr(),
+                buf.len() as u32,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                fsbuf.as_mut_ptr(),
+                fsbuf.len() as u32,
+            )
+        };
+        let mut label = if got != 0 {
+            from_wide(&buf)
+        } else {
+            String::new()
+        };
+        if label.is_empty() {
+            label = if kind == DRIVE_REMOVABLE {
+                tr("Lecteur USB")
+            } else {
+                tr("Disque local")
+            }
+            .into();
+        }
+        v.push(Drive {
+            root,
+            label,
+            total,
+            free,
+            removable: kind == DRIVE_REMOVABLE || kind == DRIVE_CDROM,
+            fs: from_wide(&fsbuf),
+        });
+    }
+    v
+}
+
+/// Mémoire du processus, en octets.
+#[derive(Clone, Copy, Default)]
+pub struct Memory {
+    pub working_set: u64,
+    pub private: u64,
+    pub peak_private: u64,
+}
+
+pub fn memory() -> Memory {
+    unsafe {
+        let mut c: PROCESS_MEMORY_COUNTERS_EX = std::mem::zeroed();
+        c.cb = size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32;
+        if GetProcessMemoryInfo(GetCurrentProcess(), std::ptr::from_mut(&mut c).cast(), c.cb) == 0 {
+            return Memory::default();
+        }
+        Memory {
+            working_set: c.WorkingSetSize as u64,
+            private: c.PrivateUsage as u64,
+            peak_private: c.PeakPagefileUsage as u64,
+        }
+    }
+}
+
+/// Message d'erreur Windows dans la langue de l'interface si Windows l'a, sinon celle du système.
+pub fn error_text(code: u32) -> String {
+    use windows_sys::Win32::System::Diagnostics::Debug::{
+        FORMAT_MESSAGE_FROM_SYSTEM, FORMAT_MESSAGE_IGNORE_INSERTS, FormatMessageW,
+    };
+    let mut buf = [0u16; 512];
+    let call = |lang: u32, buf: &mut [u16; 512]| unsafe {
+        FormatMessageW(
+            FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+            std::ptr::null(),
+            code,
+            lang,
+            buf.as_mut_ptr(),
+            buf.len() as u32,
+            std::ptr::null(),
+        )
+    };
+    let mut n = call(crate::i18n::lang().langid(), &mut buf);
+    if n == 0 {
+        n = call(0, &mut buf); // langue absente de Windows : celle du système
+    }
+    let s = String::from_utf16_lossy(&buf[..n as usize])
+        .trim()
+        .trim_end_matches('.')
+        .to_string();
+    if s.is_empty() {
+        trf("Erreur Windows {}", &[&code])
+    } else {
+        s
+    }
+}
+
+/// Supprime un fichier ou un dossier. `recycle` : vers la Corbeille (annulable).
+pub fn delete(path: &str, recycle: bool) -> Result<(), String> {
+    use windows_sys::Win32::UI::Shell::{
+        FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_WANTNUKEWARNING, SHFILEOPSTRUCTW,
+        SHFileOperationW,
+    };
+    let p = std::path::Path::new(path);
+    if p.parent().is_none() {
+        return Err(tr("Refusé : c'est la racine d'un lecteur").into());
+    }
+    if !recycle {
+        let r = if p.is_dir() {
+            std::fs::remove_dir_all(p)
+        } else {
+            std::fs::remove_file(p)
+        };
+        return r.map_err(|e| e.to_string());
+    }
+    // pFrom doit finir par deux zéros.
+    let from: Vec<u16> = path.encode_utf16().chain([0, 0]).collect();
+    let mut op: SHFILEOPSTRUCTW = unsafe { std::mem::zeroed() };
+    op.wFunc = FO_DELETE;
+    op.pFrom = from.as_ptr();
+    // WANTNUKEWARNING : si c'est trop gros pour la Corbeille, Windows demande
+    // avant de supprimer définitivement, au lieu de le faire en silence.
+    op.fFlags = (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING) as u16;
+    let rc = unsafe { SHFileOperationW(&mut op) };
+    if rc != 0 {
+        return Err(trf(
+            "échec de la suppression (code {})",
+            &[&format!("{rc:#x}")],
+        ));
+    }
+    if op.fAnyOperationsAborted != 0 || p.exists() {
+        return Err(tr("suppression annulée").into());
+    }
+    Ok(())
+}
+
+/// Remet à sa place le dernier élément envoyé à la Corbeille depuis `path`, comme
+/// « Restaurer » dans l'Explorateur : `X:\$Recycle.Bin\<SID>\$Ixxx` décrit l'élément
+/// (version, taille, date, chemin d'origine), `$Rxxx` est l'élément lui-même.
+pub fn restore_recycled(path: &str) -> Result<(), String> {
+    let letter = crate::paths::drive_of(path).ok_or_else(|| tr("pas de Corbeille ici"))?;
+    let bin = std::path::PathBuf::from(format!("{letter}:\\$Recycle.Bin"));
+    let want = path.trim_end_matches('\\').to_lowercase();
+    let mut best: Option<(i64, std::path::PathBuf)> = None;
+    // Seul le dossier de l'utilisateur courant est lisible : les autres sont ignorés.
+    for user in std::fs::read_dir(&bin)
+        .map_err(|e| e.to_string())?
+        .flatten()
+    {
+        let Ok(items) = std::fs::read_dir(user.path()) else {
+            continue;
+        };
+        for it in items.flatten() {
+            if !it.file_name().to_string_lossy().starts_with("$I") {
+                continue;
+            }
+            let Some((when, orig)) = std::fs::read(it.path()).ok().and_then(|b| recycle_info(&b))
+            else {
+                continue;
+            };
+            if orig.trim_end_matches('\\').to_lowercase() == want
+                && best.as_ref().is_none_or(|x| when > x.0)
+            {
+                best = Some((when, it.path()));
+            }
+        }
+    }
+    let (_, info) = best.ok_or_else(|| tr("introuvable dans la Corbeille"))?;
+    let name = info.file_name().unwrap_or_default().to_string_lossy();
+    let data = info.with_file_name(format!("$R{}", &name[2..]));
+    if std::path::Path::new(path).exists() {
+        return Err(tr("un élément du même nom existe déjà").into());
+    }
+    std::fs::rename(&data, path).map_err(|e| e.to_string())?;
+    let _ = std::fs::remove_file(&info);
+    Ok(())
+}
+
+/// `$I` : (date de suppression, chemin d'origine). Version 1 (Vista) : chemin de
+/// 260 caractères ; version 2 (Windows 10+) : longueur puis chemin.
+fn recycle_info(b: &[u8]) -> Option<(i64, String)> {
+    let num = |o: usize| Some(i64::from_le_bytes(b.get(o..o + 8)?.try_into().ok()?));
+    let (version, when) = (num(0)?, num(16)?);
+    let raw = match version {
+        1 => b.get(24..24 + 520)?,
+        2 => {
+            let n = u32::from_le_bytes(b.get(24..28)?.try_into().ok()?) as usize;
+            b.get(28..28 + n * 2)?
+        }
+        _ => return None,
+    };
+    let w: Vec<u16> = raw
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&c| u16::from_le_bytes(c))
+        .take_while(|&c| c != 0)
+        .collect();
+    Some((when, String::from_utf16_lossy(&w)))
+}
+
+/// Réglage Windows « Afficher les animations » : false s'il est coupé.
+pub fn animations_enabled() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW,
+    };
+    let mut on: i32 = 1;
+    let ok = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            std::ptr::from_mut(&mut on).cast(),
+            0,
+        )
+    };
+    ok == 0 || on != 0
+}
+
+/// Le processus tourne-t-il avec les droits admin (élevé) ?
+pub fn is_elevated() -> bool {
+    use windows_sys::Win32::Security::{
+        GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation,
+    };
+    use windows_sys::Win32::System::Threading::OpenProcessToken;
+    let mut tok: HANDLE = std::ptr::null_mut();
+    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut tok) } == 0 {
+        return false;
+    }
+    // SAFETY : jeton tout juste ouvert, fermé à la fin de la portée.
+    let tok = unsafe { OwnedHandle::from_raw_handle(tok) };
+    let mut e = TOKEN_ELEVATION { TokenIsElevated: 0 };
+    let mut len = 0u32;
+    let ok = unsafe {
+        GetTokenInformation(
+            raw(&tok),
+            TokenElevation,
+            std::ptr::from_mut(&mut e).cast(),
+            size_of::<TOKEN_ELEVATION>() as u32,
+            &mut len,
+        )
+    };
+    ok != 0 && e.TokenIsElevated != 0
+}
+
+/// Relance ce programme en admin (fenêtre UAC) avec `args`. false si refusé.
+pub fn relaunch_admin(args: &str) -> bool {
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let exe = wide(&exe.to_string_lossy());
+    let verb = wide("runas");
+    let params = wide(args);
+    // Retour > 32 : succès ; 1 = SW_SHOWNORMAL.
+    let r = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            verb.as_ptr(),
+            exe.as_ptr(),
+            params.as_ptr(),
+            std::ptr::null(),
+            1,
+        )
+    };
+    r as usize > 32
+}
+
+/// Ouvre un dossier avec l'action par défaut de Windows : l'Explorateur, ou le
+/// gestionnaire de fichiers que l'utilisateur a choisi à sa place.
+pub fn open_folder(path: &str) {
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    let file = wide(path);
+    unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            std::ptr::null(),
+            file.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            1,
+        );
+    }
+}
+
+/// Disque à plateaux (temps de positionnement) ? None si inconnu.
+pub fn is_hdd(letter: char) -> Option<bool> {
+    use windows_sys::Win32::System::Ioctl::{
+        DEVICE_SEEK_PENALTY_DESCRIPTOR, IOCTL_STORAGE_QUERY_PROPERTY, PropertyStandardQuery,
+        STORAGE_PROPERTY_QUERY, StorageDeviceSeekPenaltyProperty,
+    };
+    // Accès 0 : interroger le périphérique ne demande pas les droits admin.
+    let h = open_volume(letter, 0, 0).ok()?;
+    let mut q: STORAGE_PROPERTY_QUERY = unsafe { std::mem::zeroed() };
+    q.PropertyId = StorageDeviceSeekPenaltyProperty;
+    q.QueryType = PropertyStandardQuery;
+    let mut d: DEVICE_SEEK_PENALTY_DESCRIPTOR = unsafe { std::mem::zeroed() };
+    ioctl(&h, IOCTL_STORAGE_QUERY_PROPERTY, Some(&q), &mut d).then_some(d.IncursSeekPenalty)
+}
+
+/// Gain mesuré en lisant la MFT plutôt qu'en parcourant les dossiers (premier scan) :
+/// ~7× sur SSD (C: 46 s → 6 s), ~30× sur disque dur (E: 331 s → 11 s).
+pub fn admin_speedup(letter: char) -> u32 {
+    if is_hdd(letter) == Some(true) { 30 } else { 7 }
+}
