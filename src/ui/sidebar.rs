@@ -372,16 +372,14 @@ Clic : filtrer la carte ({})",
         if ui.checkbox(&mut v, tr("Vérifier au démarrage")).changed() {
             req.update_check = Some(v);
         }
-        ui.horizontal(|ui| {
-            ui.label(
-                RichText::new(trf("Version {}", &[&diskray::update::VERSION]))
-                    .size(12.0)
-                    .color(MUTED),
-            );
-            if ui.small_button(tr("Vérifier maintenant")).clicked() {
-                req.check_now = true;
-            }
-        });
+        ui.label(
+            RichText::new(trf("Version {}", &[&diskray::update::VERSION]))
+                .size(12.0)
+                .color(MUTED),
+        );
+        if ui.button(tr("Vérifier maintenant")).clicked() {
+            req.check_now = true;
+        }
     }
 
     fn size_mode(&self, ui: &mut egui::Ui, req: &mut Requests) {
