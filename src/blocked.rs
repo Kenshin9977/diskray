@@ -89,13 +89,42 @@ fn protected(path: &str) -> bool {
 }
 
 /// Commandes pour prendre possession d'un élément (groupe Administrateurs, par son SID
-/// pour ne pas dépendre de la langue de Windows).
+/// pour ne pas dépendre de la langue de Windows). `/d` répond à la question que takeown pose
+/// pour les dossiers illisibles : la lettre « oui » dépend de la langue de Windows.
 fn take_ownership(path: &str, dir: bool) -> String {
     if dir {
-        format!("takeown /f \"{path}\" /a /r\nicacls \"{path}\" /grant *S-1-5-32-544:F /t")
+        let yes = sys::yes_letter();
+        format!(
+            "takeown /f \"{path}\" /a /r /d {yes}\nicacls \"{path}\" /grant *S-1-5-32-544:F /t /c /q"
+        )
     } else {
         format!("takeown /f \"{path}\" /a\nicacls \"{path}\" /grant *S-1-5-32-544:F")
     }
+}
+
+/// Le message d'échec dit-il « accès refusé » ?
+fn denied(error: &str) -> bool {
+    error.contains("os error 5)") || error.contains("(code 0x5)") || error.contains("(code 0x78)")
+}
+
+/// `X:\Windows`, `X:\Program Files`… d'un Windows installé sur un autre lecteur que celui en
+/// cours (un ancien disque système) : la lettre de ce lecteur.
+fn other_windows(path: &str) -> Option<char> {
+    let p = Path::new(path);
+    let mut parts = p.components();
+    let letter = drive_letter(parts.next()?.as_os_str().to_str()?)?;
+    parts.next()?; // la racine « \ »
+    let top = parts.next()?.as_os_str().to_str()?.to_lowercase();
+    let system_dirs = [
+        "windows",
+        "program files",
+        "program files (x86)",
+        "programdata",
+    ];
+    (letter != sys::system_drive()
+        && system_dirs.contains(&top.as_str())
+        && Path::new(&format!("{letter}:\\Windows\\System32\\config")).is_dir())
+    .then_some(letter)
 }
 
 /// Avertissement à montrer avant de supprimer un fichier de Windows. None pour le reste.
@@ -204,6 +233,22 @@ pub fn explain(path: &str, error: &str) -> Why {
         fix: Fix::None,
         command: String::new(),
     };
+    if let Some(letter) = other_windows(path) {
+        w.reason = trf(
+            "Fait partie d'une autre installation de Windows, présente sur {} : le Windows en cours ne s'en sert pas.",
+            &[&format!("{letter}:")],
+        );
+        w.risk = tr("Sans risque pour ce Windows. En revanche, l'ancien Windows de ce disque ne démarrera plus, et les programmes installés sur ce disque ne fonctionneront plus.").into();
+        if elevated {
+            w.todo = tr("Ses fichiers appartiennent à TrustedInstaller, que même l'admin ne peut pas supprimer. Pour en prendre possession (plusieurs minutes pour un dossier Windows), dans un terminal en admin, puis supprimez-le à nouveau :").into();
+            w.fix = Fix::Command;
+            w.command = take_ownership(path, dir);
+        } else {
+            w.todo = tr("Relancez diskray en admin, puis supprimez-le à nouveau.").into();
+            w.fix = Fix::Admin;
+        }
+        return w;
+    }
     let guarded = protected(path);
     let risk = if guarded {
         tr(
@@ -261,7 +306,19 @@ pub fn explain(path: &str, error: &str) -> Why {
             w.fix = Fix::Command;
             w.command = take_ownership(path, dir);
         }
-        // L'élément lui-même s'ouvre : c'est un fichier à l'intérieur du dossier qui bloque.
+        // Le dossier s'ouvre, mais des fichiers à l'intérieur sont refusés.
+        _ if dir && denied(error) && !guarded => {
+            w.reason = tr("Accès refusé à des fichiers à l'intérieur : ils appartiennent au système ou à TrustedInstaller.").into();
+            w.risk = risk.into();
+            if elevated {
+                w.todo = tr("Pour en prendre possession, dans un terminal en admin, puis supprimez-le à nouveau :").into();
+                w.fix = Fix::Command;
+                w.command = take_ownership(path, true);
+            } else {
+                w.todo = tr("Relancez diskray en admin, puis supprimez-le à nouveau.").into();
+                w.fix = Fix::Admin;
+            }
+        }
         None if dir => {
             w.todo = tr("Un fichier à l'intérieur est protégé ou ouvert : analysez ce dossier pour le trouver.").into();
         }
@@ -276,6 +333,19 @@ pub fn explain(path: &str, error: &str) -> Why {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn denied_messages_and_folder_ownership() {
+        assert!(denied("Accès refusé. (os error 5)"));
+        assert!(denied("échec de la suppression (code 0x78)"));
+        assert!(!denied("échec de la suppression (code 0x20)"));
+        let c = take_ownership(r"K:\Windows", true);
+        assert!(c.starts_with(r#"takeown /f "K:\Windows" /a /r /d "#));
+        assert!(c.contains("/grant *S-1-5-32-544:F /t /c /q"));
+        // Le Windows en cours n'est pas « une autre installation ».
+        let sys = sys::system_drive();
+        assert_eq!(other_windows(&format!(r"{sys}:\Windows")), None);
+    }
 
     #[test]
     fn special_files_only_at_drive_root() {

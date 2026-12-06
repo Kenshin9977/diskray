@@ -72,7 +72,8 @@ target\release\diskray.exe ::all      # tous les lecteurs locaux (ni amovibles, 
 - **Suppression impossible** : une fenêtre dit pourquoi et ce qu'on risque. Elle donne le
   programme qui garde le fichier ouvert (Restart Manager, sans admin). Elle distingue aussi
   pagefile.sys, swapfile.sys et hiberfil.sys utilisés par ce Windows de ceux laissés par une
-  autre installation : un ancien disque système, par exemple, sans risque à supprimer. Enfin,
+  autre installation : un ancien disque système, par exemple, sans risque à supprimer. De même
+  pour `X:\Windows` ou `X:\Program Files` d'un ancien Windows (fichiers de TrustedInstaller). Enfin,
   elle signale les droits admin et les fichiers de Windows à ne pas forcer. Selon le cas :
   **Réessayer**, **Relancer en admin**, ouvrir les réglages de mémoire virtuelle, ou copier la
   commande (`powercfg /hibernate off`, `takeown` + `icacls`). Pour ces fichiers de Windows, la

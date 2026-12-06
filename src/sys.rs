@@ -540,3 +540,15 @@ pub fn lockers(files: &[String]) -> Vec<(String, u32)> {
     }
     out
 }
+
+/// Lettre qui veut dire « oui » aux questions de takeown, selon la langue de Windows.
+pub fn yes_letter() -> char {
+    use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
+    // Langue principale : les 10 bits de poids faible.
+    match unsafe { GetUserDefaultUILanguage() } & 0x3ff {
+        0x0c => 'O',               // français
+        0x07 | 0x13 => 'J',        // allemand, néerlandais
+        0x0a | 0x10 | 0x16 => 'S', // espagnol, italien, portugais
+        _ => 'Y',
+    }
+}

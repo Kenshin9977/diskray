@@ -756,10 +756,17 @@ impl App {
         };
         let mut done: Vec<Gone> = Vec::new();
         let mut errors = Vec::new();
+        // Suppression définitive d'un dossier arrêtée en route : une partie est déjà effacée.
+        let mut partial = None;
         for (item, r) in d.items.into_iter().zip(res) {
             match r {
                 Ok(()) => done.push(item),
-                Err(e) => errors.push(diskray::blocked::explain(&item.1, &e)),
+                Err(e) => {
+                    if !d.recycle && self.tree().is_some_and(|t| t.kind(item.0) == Kind::Dir) {
+                        partial.get_or_insert(item.0);
+                    }
+                    errors.push(diskray::blocked::explain(&item.1, &e));
+                }
             }
         }
         if let State::Ready { tree, .. } = &mut self.state {
@@ -812,6 +819,9 @@ impl App {
             self.notify(msg, true);
             self.blocked.extend(errors);
             self.blocked_recycle = d.recycle;
+            if let Some(n) = partial {
+                self.start_refresh(n);
+            }
         }
     }
 
