@@ -19,7 +19,7 @@ use diskray::linux::{self, Distro};
 use diskray::paths::{drive_letter, normalize};
 use diskray::scan::{self, Progress, ScanError};
 use diskray::sys::{self, Drive};
-use diskray::tree::{Kind, Method, NONE, Tree};
+use diskray::tree::{Ext, ExtStat, Kind, Method, NONE, Tree};
 use diskray::update::{self, Release};
 use eframe::egui::{self, CornerRadius, Frame, Margin, RichText, Stroke, Vec2};
 use std::collections::HashMap;
@@ -172,6 +172,15 @@ pub struct App {
     upd: Upd,
     /// Vérification des mises à jour au démarrage.
     upd_auto: bool,
+    /// Progression sur l'icône de la barre des tâches (créée à la première image).
+    taskbar: Option<crate::taskbar::Taskbar>,
+    taskbar_at: Option<Instant>,
+    /// Renommage en cours : (nœud, nom saisi, erreur).
+    renaming: Option<(u32, String, Option<String>)>,
+    /// Taille du texte (Ctrl+molette), enregistrée.
+    zoom: f32,
+    /// Types de fichiers du dossier affiché, pour (dossier, epoch).
+    folder_exts: FolderExts,
 }
 
 impl App {
@@ -218,7 +227,13 @@ impl App {
             center_rect: egui::Rect::NOTHING,
             upd: Upd::None,
             upd_auto: update::check_at_startup(),
+            taskbar: None,
+            taskbar_at: None,
+            renaming: None,
+            zoom: load_zoom(),
+            folder_exts: None,
         };
+        cc.egui_ctx.set_zoom_factor(app.zoom);
         update::cleanup();
         if app.upd_auto && std::env::var_os("DISKRAY_BENCH").is_none() {
             app.check_updates(false);
@@ -266,18 +281,29 @@ impl App {
             let _ = tx.send(r);
         });
         let root_str = root.to_string_lossy().into_owned();
+        let all = scan::is_all(&root);
         // Lecteur NTFS entier sans droits admin : la lecture de la MFT irait bien plus vite.
-        let admin_hint = drive_letter(&root_str)
+        let letters: Vec<char> = if all {
+            scan::all_drives()
+                .iter()
+                .filter_map(|r| drive_letter(r))
+                .collect()
+        } else {
+            drive_letter(&root_str).into_iter().collect()
+        };
+        let admin_hint = letters
+            .into_iter()
             .filter(|&l| {
                 self.drives
                     .iter()
                     .any(|d| drive_letter(&d.root) == Some(l) && d.fs == "NTFS")
             })
             .filter(|&l| !diskray::mft::can_read_volume(l))
-            .map(sys::admin_speedup);
+            .map(sys::admin_speedup)
+            .max();
         let wsl_slow =
             (linux::is_vhdx(&root) && linux::is_locked(&root)) || linux::is_wsl_path(&root_str);
-        self.path_input = root_str;
+        self.path_input = if all { String::new() } else { root_str };
         self.state = State::Scanning {
             root,
             prog,
@@ -624,6 +650,23 @@ impl App {
         self.basket.push(n);
     }
 
+    /// Met au panier tout ce qui n'y est pas déjà (directement ou par un dossier parent).
+    fn mark_all(&mut self, nodes: &[u32]) {
+        let State::Ready { tree: t, .. } = &self.state else {
+            return;
+        };
+        let mut added = 0;
+        for &n in nodes {
+            if !t.can_delete(n) || self.basket.iter().any(|&x| t.is_ancestor(x, n)) {
+                continue;
+            }
+            self.basket.retain(|&x| !t.is_ancestor(n, x));
+            self.basket.push(n);
+            added += 1;
+        }
+        self.notify(trf("{} éléments ajoutés au panier", &[&added]), false);
+    }
+
     fn apply_actions(&mut self, ctx: &egui::Context) {
         for a in std::mem::take(&mut self.actions) {
             let Some(t) = self.tree() else { return };
@@ -667,6 +710,13 @@ impl App {
                     self.selected = Some(n);
                     self.preview_last = Some(n);
                     self.preview = true;
+                }
+                Action::Rename(n) => {
+                    if t.can_delete(n) {
+                        let name = t.name(n).to_string();
+                        self.selected = Some(n);
+                        self.renaming = Some((n, name, None));
+                    }
                 }
             }
         }
@@ -901,6 +951,10 @@ impl App {
             self.mask_gen += 1;
             self.filter_key = Some(key);
         }
+        let fk = (self.nav.view, self.epoch);
+        if self.nav.view != 0 && self.folder_exts.as_ref().is_none_or(|f| f.0 != fk) {
+            self.folder_exts = Some((fk, tree.exts_under(self.nav.view)));
+        }
         let tk = (self.epoch, tree.on_disk);
         if self.tips_key != Some(tk) {
             self.tips = filter::tips(tree, now());
@@ -949,7 +1003,8 @@ impl App {
     }
 
     fn handle_shortcuts(&mut self, ctx: &egui::Context) {
-        if self.confirm.is_some() {
+        self.zoom_keys(ctx);
+        if self.confirm.is_some() || self.renaming.is_some() {
             return;
         }
         // Ctrl+F marche même quand un champ a le focus.
@@ -971,6 +1026,7 @@ impl App {
             enter: bool,
             undo: bool,
             refresh: bool,
+            rename: bool,
             escape: bool,
             arrow: Option<Vec2>,
         }
@@ -1005,6 +1061,7 @@ impl App {
                 enter: i.key_pressed(egui::Key::Enter),
                 undo: i.modifiers.command && i.key_pressed(egui::Key::Z),
                 refresh: i.key_pressed(egui::Key::F5),
+                rename: i.key_pressed(egui::Key::F2),
                 escape: i.key_pressed(egui::Key::Escape),
                 arrow,
             }
@@ -1048,6 +1105,11 @@ impl App {
         if k.refresh {
             self.start_refresh(self.nav.view);
         }
+        if k.rename
+            && let Some(n) = self.selected
+        {
+            self.actions.push(Action::Rename(n));
+        }
         if k.escape {
             if self.preview || self.help {
                 self.preview = false;
@@ -1061,6 +1123,46 @@ impl App {
         if let Some(d) = k.arrow {
             self.arrow(d);
         }
+    }
+}
+
+type FolderExts = Option<((u32, u64), Vec<(Ext, ExtStat)>)>;
+
+/// Voir `App::shown_exts`.
+fn folder_types<'a>(
+    cache: &'a FolderExts,
+    view: u32,
+    epoch: u64,
+    t: &'a Tree,
+) -> (&'a [(Ext, ExtStat)], Option<&'a str>) {
+    match cache {
+        Some(((v, e), list)) if view != 0 && *v == view && *e == epoch => {
+            (list, Some(t.name(view)))
+        }
+        _ => (&t.exts, None),
+    }
+}
+
+fn zoom_file() -> Option<PathBuf> {
+    Some(
+        PathBuf::from(std::env::var_os("APPDATA")?)
+            .join("diskray")
+            .join("zoom.txt"),
+    )
+}
+
+fn load_zoom() -> f32 {
+    zoom_file()
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .and_then(|s| s.trim().parse::<f32>().ok())
+        .filter(|z| (0.6..=2.0).contains(z))
+        .unwrap_or(1.0)
+}
+
+fn save_zoom(z: f32) {
+    if let Some(f) = zoom_file() {
+        let _ = std::fs::create_dir_all(f.parent().unwrap());
+        let _ = std::fs::write(f, format!("{z:.2}"));
     }
 }
 
@@ -1116,6 +1218,9 @@ impl eframe::App for App {
             }
         }
 
+        self.dropped_files(&ctx);
+        self.taskbar_progress();
+
         self.top_bar(ui);
         self.update_bar(ui);
         self.status_bar(ui);
@@ -1136,6 +1241,7 @@ impl eframe::App for App {
         });
         self.overlays(ui);
         self.confirm_dialog(&ctx);
+        self.rename_dialog(&ctx);
         if let Some(list) = &self.denied_list
             && !dialogs::denied_window(&ctx, list)
         {
@@ -1146,6 +1252,107 @@ impl eframe::App for App {
 }
 
 impl App {
+    /// Dossier (ou lecteur) glissé sur la fenêtre : on l'analyse. Un fichier : son dossier.
+    fn dropped_files(&mut self, ctx: &egui::Context) {
+        let (dropped, hovering) = ctx.input(|i| {
+            (
+                i.raw
+                    .dropped_files
+                    .iter()
+                    .map(|f| f.path().to_path_buf())
+                    .find(|p| !p.as_os_str().is_empty()),
+                !i.raw.hovered_files.is_empty(),
+            )
+        });
+        if hovering {
+            let area = ctx.content_rect();
+            let p = ctx.layer_painter(egui::LayerId::new(
+                egui::Order::Foreground,
+                egui::Id::unique("depot"),
+            ));
+            p.rect_filled(area, 0, egui::Color32::from_black_alpha(170));
+            p.rect_stroke(
+                area.shrink(14.0),
+                CornerRadius::same(12),
+                Stroke::new(2.0, ACCENT),
+                egui::StrokeKind::Inside,
+            );
+            p.text(
+                area.center(),
+                egui::Align2::CENTER_CENTER,
+                tr("Déposer pour analyser"),
+                egui::FontId::proportional(22.0),
+                TEXT,
+            );
+        }
+        if let Some(p) = dropped {
+            let p = if p.is_file() {
+                p.parent().map(Path::to_path_buf).unwrap_or(p)
+            } else {
+                p
+            };
+            self.start_scan(&p);
+        }
+    }
+
+    /// Scan en cours sur l'icône de la barre des tâches : fraction de l'espace occupé
+    /// pour un lecteur entier, barre qui défile sinon.
+    fn taskbar_progress(&mut self) {
+        use crate::taskbar::{State as Tb, Taskbar};
+        let state = match &self.state {
+            State::Scanning { root, prog, .. } => {
+                let roots: Vec<String> = if scan::is_all(root) {
+                    self.drives
+                        .iter()
+                        .filter(|d| !d.removable && !d.network)
+                        .map(|d| d.root.clone())
+                        .collect()
+                } else {
+                    vec![root.to_string_lossy().into_owned()]
+                };
+                let used = roots
+                    .iter()
+                    .map(|r| {
+                        let l = drive_letter(r)?;
+                        self.drives
+                            .iter()
+                            .find(|d| drive_letter(&d.root) == Some(l))
+                            .map(|d| d.total.saturating_sub(d.free))
+                    })
+                    .sum::<Option<u64>>();
+                match used {
+                    Some(u) if u > 0 => {
+                        let f = prog.bytes.load(Relaxed) as f64 / u as f64;
+                        Tb::Part(((f.min(0.99) * 200.0).round() / 200.0) as f32)
+                    }
+                    _ => Tb::Busy,
+                }
+            }
+            _ if self.refreshing.is_some() => Tb::Busy,
+            _ => Tb::None,
+        };
+        // La fenêtre n'est visible (et son bouton créé) qu'après les premières images :
+        // nouvel essai chaque seconde tant qu'il y a quelque chose à montrer.
+        if self.taskbar.is_none()
+            && state != Tb::None
+            && self
+                .taskbar_at
+                .is_none_or(|t| t.elapsed() > Duration::from_secs(1))
+        {
+            self.taskbar_at = Some(Instant::now());
+            self.taskbar = Taskbar::new();
+        }
+        if let Some(t) = &mut self.taskbar {
+            t.set(state);
+        }
+    }
+
+    /// Types de fichiers à montrer : ceux de toute l'analyse à la racine, sinon ceux du
+    /// dossier affiché (estimation) et son nom.
+    fn shown_exts<'a>(&'a self, t: &'a Tree) -> (&'a [(Ext, ExtStat)], Option<&'a str>) {
+        folder_types(&self.folder_exts, self.nav.view, self.epoch, t)
+    }
+
     /// Aperçu, aide, types de fichiers, annulation.
     fn overlays(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
@@ -1163,7 +1370,8 @@ impl App {
         if self.types_win
             && let Some(t) = self.tree()
         {
-            let (open, pick) = panels::all_types(&ctx, t, self.finder.text.trim());
+            let (exts, folder) = self.shown_exts(t);
+            let (open, pick) = panels::all_types(&ctx, exts, folder, self.finder.text.trim());
             self.types_win = open;
             if let Some(f) = pick {
                 self.finder.text = f;
@@ -1188,6 +1396,78 @@ impl App {
             if panels::undo_toast(ui, area, &text, left) {
                 self.start_undo();
             }
+        }
+    }
+
+    /// Ctrl+molette (et Ctrl+plus, Ctrl+moins, Ctrl+0 d'egui) : taille du texte, enregistrée.
+    fn zoom_keys(&mut self, ctx: &egui::Context) {
+        let d = ctx.input(|i| i.zoom_delta());
+        if d != 1.0 {
+            ctx.set_zoom_factor((ctx.zoom_factor() * d).clamp(0.6, 2.0));
+        }
+        let z = ctx.zoom_factor();
+        if (z - self.zoom).abs() > 0.001 {
+            self.zoom = z;
+            save_zoom(z);
+        }
+    }
+
+    fn rename_dialog(&mut self, ctx: &egui::Context) {
+        let Some(n) = self.renaming.as_ref().map(|r| r.0) else {
+            return;
+        };
+        let Some(old) = self.tree().map(|t| t.path(n)) else {
+            self.renaming = None;
+            return;
+        };
+        let Some((_, name, err)) = &mut self.renaming else {
+            return;
+        };
+        match dialogs::rename(ctx, &old, name, err.as_deref()) {
+            Some(false) => self.renaming = None,
+            Some(true) => {
+                let new = name.trim().to_string();
+                let bad = new.is_empty()
+                    || new == "."
+                    || new == ".."
+                    || new.contains(['\\', '/', ':', '*', '?', '"', '<', '>', '|']);
+                if bad {
+                    *err = Some(tr("Nom invalide : il ne peut contenir aucun de ces caractères \\ / : * ? \" < > |").to_string());
+                    return;
+                }
+                let parent = Path::new(&old)
+                    .parent()
+                    .map(Path::to_path_buf)
+                    .unwrap_or_default();
+                let target = parent.join(&new);
+                if new
+                    == Path::new(&old)
+                        .file_name()
+                        .map(|f| f.to_string_lossy().into_owned())
+                        .unwrap_or_default()
+                {
+                    self.renaming = None;
+                    return;
+                }
+                // Même nom à la casse près : Windows le permet, exists() dirait oui.
+                let same_ci = target.to_string_lossy().to_lowercase() == old.to_lowercase();
+                if target.exists() && !same_ci {
+                    *err = Some(trf("{} existe déjà", &[&new]));
+                    return;
+                }
+                match std::fs::rename(&old, &target) {
+                    Ok(()) => {
+                        self.renaming = None;
+                        if let State::Ready { tree, .. } = &mut self.state {
+                            tree.rename(n, &new);
+                        }
+                        self.tree_changed();
+                        self.notify(trf("Renommé : {}", &[&target.display()]), false);
+                    }
+                    Err(e) => *err = Some(e.to_string()),
+                }
+            }
+            None => {}
         }
     }
 
@@ -1470,6 +1750,9 @@ impl App {
             State::Ready { tree, .. } => Some(tree),
             _ => None,
         };
+        let (exts, exts_folder) = tree.map_or((&[][..], None), |t| {
+            folder_types(&self.folder_exts, self.nav.view, self.epoch, t)
+        });
         let req = Sidebar {
             drives: &self.drives,
             distros: &self.distros,
@@ -1483,6 +1766,8 @@ impl App {
             tips: &self.tips,
             filter: self.finder.text.trim(),
             update_check: self.upd_auto,
+            exts,
+            exts_folder,
         }
         .show(ui);
         if let Some(v) = req.update_check {
@@ -1556,9 +1841,10 @@ impl App {
             }
             State::Scanning { .. } => self.scanning_screen(ui, avail),
             State::Ready { tree, .. } => {
-                let jump =
+                let (jump, to_basket) =
                     self.finder
                         .show(ui, tree, self.mask.as_ref(), self.filter_err.as_deref());
+                let to_basket = to_basket.then(|| self.mask.as_ref().map(|m| m.hits.clone()));
                 ui.add_space(6.0);
                 avail.min.y = ui.cursor().min.y;
                 let (view, sel) = (self.nav.view, self.selected);
@@ -1584,6 +1870,9 @@ impl App {
                 if let Some(n) = jump {
                     self.jump(n);
                 }
+                if let Some(Some(hits)) = to_basket {
+                    self.mark_all(&hits);
+                }
             }
         }
     }
@@ -1604,7 +1893,15 @@ impl App {
         let msg = trf(
             "Analyse de {}\n\n{} dossiers · {} fichiers · {}\n{} s",
             &[
-                &root.display(),
+                &if scan::is_all(root) {
+                    scan::all_drives()
+                        .iter()
+                        .map(|r| &r[..2])
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                } else {
+                    root.display().to_string()
+                },
                 &fmt_count(prog.dirs.load(Relaxed)),
                 &fmt_count(prog.files.load(Relaxed)),
                 &fmt_size(prog.bytes.load(Relaxed)),

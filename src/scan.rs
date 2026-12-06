@@ -98,9 +98,65 @@ pub fn threads(root: &Path) -> usize {
     (std::thread::available_parallelism().map_or(8, std::num::NonZero::get) / 2).clamp(4, 16)
 }
 
+/// Pseudo-chemin « tous les lecteurs » : les lecteurs locaux non amovibles, ensemble.
+pub const ALL_DRIVES: &str = "::all";
+
+pub fn is_all(root: &Path) -> bool {
+    root.as_os_str().eq_ignore_ascii_case(ALL_DRIVES)
+}
+
+/// Lecteurs analysés par « tous les lecteurs » : ni amovibles, ni réseau.
+pub fn all_drives() -> Vec<String> {
+    crate::sys::drives()
+        .into_iter()
+        .filter(|d| !d.removable && !d.network)
+        .map(|d| d.root)
+        .collect()
+}
+
+/// Analyse plusieurs lecteurs en même temps (un disque chacun), réunis sous `name`.
+/// Un lecteur illisible est sauté.
+pub fn scan_many(roots: &[String], name: &str, prog: &Progress) -> Result<Tree, ScanError> {
+    let subs: Vec<Progress> = roots.iter().map(|_| Progress::default()).collect();
+    let results: Vec<Result<Tree, ScanError>> = std::thread::scope(|s| {
+        let handles: Vec<_> = roots
+            .iter()
+            .zip(&subs)
+            .map(|(r, p)| s.spawn(move || scan_with_method(Path::new(r), p)))
+            .collect();
+        // Avancement cumulé, et annulation transmise à chaque lecteur.
+        while !handles.iter().all(|h| h.is_finished()) {
+            let sum = |f: fn(&Progress) -> &AtomicU64| {
+                subs.iter().map(|p| f(p).load(Relaxed)).sum::<u64>()
+            };
+            prog.files.store(sum(|p| &p.files), Relaxed);
+            prog.dirs.store(sum(|p| &p.dirs), Relaxed);
+            prog.bytes.store(sum(|p| &p.bytes), Relaxed);
+            if prog.cancel.load(Relaxed) {
+                for p in &subs {
+                    p.cancel.store(true, Relaxed);
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        handles
+            .into_iter()
+            .map(|h| h.join().unwrap_or(Err(ScanError::Cancelled)))
+            .collect()
+    });
+    if prog.cancel.load(Relaxed) {
+        return Err(ScanError::Cancelled);
+    }
+    let trees: Vec<Tree> = results.into_iter().filter_map(Result::ok).collect();
+    if trees.is_empty() {
+        return Err(ScanError::NotFound(PathBuf::from(ALL_DRIVES)));
+    }
+    Ok(Tree::combine(name, trees))
+}
+
 /// Ce qui peut être scanné : un dossier, ou une image .vhdx.
 pub fn check_target(root: &Path) -> Result<(), ScanError> {
-    if root.is_dir() || linux::is_vhdx(root) {
+    if is_all(root) || root.is_dir() || linux::is_vhdx(root) {
         Ok(())
     } else {
         Err(ScanError::NotFound(root.to_path_buf()))
@@ -111,6 +167,9 @@ pub fn check_target(root: &Path) -> Result<(), ScanError> {
 /// Lecteur entier en admin sur NTFS : lecture de la MFT ; sinon parcours des dossiers.
 pub fn scan_with_method(root: &Path, prog: &Progress) -> Result<Tree, ScanError> {
     check_target(root)?;
+    if is_all(root) {
+        return scan_many(&all_drives(), crate::i18n::tr("Tous les lecteurs"), prog);
+    }
     let threads = threads(root);
     let root_str = root.to_string_lossy();
     if linux::is_vhdx(root) {

@@ -24,6 +24,8 @@ pub enum Action {
     Refresh(u32),
     /// Afficher l'aperçu de cet élément.
     Preview(u32),
+    /// Renommer (F2).
+    Rename(u32),
 }
 
 /// `marked` : l'élément est dans le panier.
@@ -83,6 +85,11 @@ pub fn context_items(ui: &mut egui::Ui, tree: &Tree, n: u32, marked: bool, acts:
         );
     }
     if tree.can_delete(n) {
+        item(
+            ui,
+            egui::Button::new(tr("Renommer")).shortcut_text("F2"),
+            Action::Rename(n),
+        );
         ui.separator();
         let label = if marked {
             tr("Retirer du panier")

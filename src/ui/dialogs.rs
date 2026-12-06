@@ -76,6 +76,89 @@ pub fn confirm_delete(ctx: &egui::Context, path: &str, what: &str, recycle: bool
     answer
 }
 
+/// Fenêtre « Renommer ». Some(true) : valider, Some(false) : annuler, None : en attente.
+pub fn rename(
+    ctx: &egui::Context,
+    old: &str,
+    name: &mut String,
+    error: Option<&str>,
+) -> Option<bool> {
+    let mut answer = None;
+    let m = egui::Modal::new(egui::Id::unique("rename"))
+        .frame(
+            Frame::new()
+                .fill(PANEL)
+                .stroke(Stroke::new(1.0, LINE))
+                .corner_radius(CornerRadius::same(10))
+                .inner_margin(Margin::same(18)),
+        )
+        .show(ctx, |ui| {
+            ui.set_width(460.0);
+            ui.label(RichText::new(tr("Renommer")).size(17.0).strong());
+            ui.add_space(4.0);
+            ui.label(RichText::new(old).color(MUTED).size(12.5));
+            ui.add_space(8.0);
+            let id = egui::Id::unique("rename-field");
+            let first =
+                !ui.memory(|m| m.has_focus(id)) && ui.data(|d| d.get_temp::<bool>(id).is_none());
+            let mut out = egui::TextEdit::singleline(name)
+                .id(id)
+                .desired_width(f32::INFINITY)
+                .show(ui);
+            if first {
+                ui.data_mut(|d| d.insert_temp(id, true));
+                out.response.request_focus();
+                // Nom sélectionné sans l'extension, comme dans l'Explorateur.
+                let end = name.rfind('.').filter(|&i| i > 0).unwrap_or(name.len());
+                let end = name[..end].chars().count();
+                out.state
+                    .cursor
+                    .set_char_range(Some(egui::text::CCursorRange::two(
+                        egui::text::CCursor::new(0),
+                        egui::text::CCursor::new(end),
+                    )));
+                out.state.store(ui.ctx(), id);
+            }
+            if let Some(e) = error {
+                ui.add_space(4.0);
+                ui.label(RichText::new(e).color(DANGER).size(12.5));
+            }
+            ui.add_space(14.0);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui
+                    .add(
+                        egui::Button::new(RichText::new(tr("Renommer")).strong())
+                            .fill(ACCENT.linear_multiply(0.55))
+                            .min_size(Vec2::new(0.0, 30.0)),
+                    )
+                    .clicked()
+                {
+                    answer = Some(true);
+                }
+                if ui
+                    .add(
+                        egui::Button::new(tr("Annuler"))
+                            .fill(BUTTON)
+                            .min_size(Vec2::new(0.0, 30.0)),
+                    )
+                    .clicked()
+                {
+                    answer = answer.or(Some(false));
+                }
+            });
+            if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                answer = Some(true);
+            }
+        });
+    if m.should_close() {
+        answer = answer.or(Some(false));
+    }
+    if answer.is_some() {
+        ctx.data_mut(|d| d.remove::<bool>(egui::Id::unique("rename-field")));
+    }
+    answer
+}
+
 /// Dossiers impossibles à lire (chemin, raison), regroupés par raison. false quand on la ferme.
 pub fn denied_window(ctx: &egui::Context, list: &[(String, String)]) -> bool {
     let mut open = true;

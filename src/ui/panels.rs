@@ -6,7 +6,7 @@ use super::sizes_text;
 use super::style::{ACCENT, MUTED, PANEL, TEXT};
 use super::widgets;
 use diskray::i18n::{fmt_count, fmt_size, fnum, tr, trf};
-use diskray::tree::{Kind, Tree, ext_str};
+use diskray::tree::{Ext, ExtStat, Kind, Tree, ext_str};
 use eframe::egui::{
     self, Align2, CornerRadius, FontId, Frame, Margin, Pos2, Rect, RichText, Sense, Vec2,
 };
@@ -125,7 +125,7 @@ pub fn preview(ctx: &egui::Context, area: Rect, tree: &Tree, n: u32) -> bool {
     open
 }
 
-const KEYS: [(&str, &str); 14] = [
+const KEYS: [(&str, &str); 16] = [
     (
         "Flèches",
         "Case voisine sur la carte (frère ou parent dans les anneaux et bandes)",
@@ -141,6 +141,8 @@ const KEYS: [(&str, &str); 14] = [
     ("Maj+Suppr", "Supprimer définitivement"),
     ("Ctrl+Z", "Annuler l'envoi à la Corbeille"),
     ("F5", "Rafraîchir le dossier affiché"),
+    ("F2", "Renommer"),
+    ("Ctrl+molette", "Taille du texte"),
     ("Double-clic", "Entrer dans le dossier"),
     ("?", "Cette aide"),
 ];
@@ -170,7 +172,12 @@ pub fn help(ctx: &egui::Context) -> bool {
 }
 
 /// Tous les types de fichiers ; renvoie (ouverte, filtre choisi).
-pub fn all_types(ctx: &egui::Context, tree: &Tree, current: &str) -> (bool, Option<String>) {
+pub fn all_types(
+    ctx: &egui::Context,
+    exts: &[(Ext, ExtStat)],
+    folder: Option<&str>,
+    current: &str,
+) -> (bool, Option<String>) {
     let mut open = true;
     let mut pick = None;
     egui::Window::new(tr("Types de fichiers"))
@@ -179,18 +186,22 @@ pub fn all_types(ctx: &egui::Context, tree: &Tree, current: &str) -> (bool, Opti
         .collapsible(false)
         .default_size([380.0, 480.0])
         .show(ctx, |ui| {
-            ui.label(
-                RichText::new(tr(
+            let note = match folder {
+                None => tr(
                     "Sur toute l'analyse. Sur la carte, les petits fichiers d'un dossier sont repérés par leur extension majoritaire.",
-                ))
-                .size(12.0)
-                .color(MUTED),
-            );
+                )
+                .to_string(),
+                Some(f) => trf(
+                    "Dans {}, estimation : les gros fichiers (256 Mo et plus) sont comptés exactement, les petits fichiers d'un dossier comptent pour son extension majoritaire.",
+                    &[&f],
+                ),
+            };
+            ui.label(RichText::new(note).size(12.0).color(MUTED));
             ui.add_space(4.0);
-            let top = tree.exts.first().map_or(1, |e| e.1.size.max(1)) as f64;
+            let top = exts.first().map_or(1, |e| e.1.size.max(1)) as f64;
             egui::ScrollArea::vertical().show(ui, |ui| {
                 egui::Grid::new("types-grille").num_columns(4).striped(true).spacing([12.0, 4.0]).show(ui, |ui| {
-                    for (e, st) in &tree.exts {
+                    for (e, st) in exts {
                         let name = ext_str(e);
                         let f = format!("*.{name}");
                         let label = if name.is_empty() { tr("(sans extension)").to_string() } else { format!(".{name}") };

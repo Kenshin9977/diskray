@@ -3,6 +3,7 @@
 //! du champ (`HELP`) et le README.
 
 use crate::tree::{FILES_BIT, Kind, NONE, Tree, ext_str};
+use std::collections::HashMap;
 
 #[derive(Clone, Debug, PartialEq)]
 enum Pat {
@@ -19,7 +20,27 @@ pub struct Filter {
     /// Âge minimal / maximal en secondes.
     older: Option<u64>,
     newer: Option<u64>,
+    /// `:vides` : dossiers sans aucun fichier.
+    empty: bool,
+    /// `:doublons` : gros fichiers de même nom et même taille.
+    dups: bool,
 }
+
+/// Mots-clés `:…`, dans les quatre langues.
+const EMPTY_WORDS: [&str; 9] = [
+    "vide", "vides", "empty", "vacio", "vacios", "vacío", "vacíos", "leer", "leere",
+];
+const DUP_WORDS: [&str; 9] = [
+    "doublon",
+    "doublons",
+    "dup",
+    "dups",
+    "duplicates",
+    "duplicados",
+    "duplikate",
+    "copies",
+    "copias",
+];
 
 /// `*` et `?` (motif et texte déjà en minuscules).
 fn glob(p: &[char], s: &[char]) -> bool {
@@ -104,6 +125,17 @@ impl Filter {
                 f.names.push(Pat::Exact(t.to_lowercase()));
                 continue;
             }
+            if let Some(k) = t.strip_prefix(':') {
+                let k = k.to_lowercase();
+                if EMPTY_WORDS.contains(&k.as_str()) {
+                    f.empty = true;
+                } else if DUP_WORDS.contains(&k.as_str()) {
+                    f.dups = true;
+                } else {
+                    return Err(t.to_string());
+                }
+                continue;
+            }
             let (op, num) = if let Some(r) = t.strip_prefix(">=").or(t.strip_prefix('>')) {
                 (Some(true), r)
             } else if let Some(r) = t.strip_prefix("<=").or(t.strip_prefix('<')) {
@@ -177,6 +209,10 @@ pub struct Mask {
     /// Nombre et taille des éléments trouvés, sans compter deux fois l'imbriqué.
     pub count: u64,
     pub total: u64,
+    /// Filtre `:doublons` : `count` et `total` comptent les copies en trop.
+    pub dups: bool,
+    /// Filtre `:vides`.
+    pub empty: bool,
 }
 
 const MAX_HITS: usize = 200;
@@ -199,6 +235,52 @@ impl Mask {
     }
 }
 
+/// Nœuds accessibles depuis la racine (un rafraîchissement détache l'ancien contenu).
+fn alive(tree: &Tree) -> Vec<u64> {
+    let len = tree.len() as u32;
+    let mut a = vec![0u64; (len as usize).div_ceil(64).max(1)];
+    set(&mut a, 0);
+    // Dans l'ordre des indices : un parent passe toujours avant ses enfants.
+    for i in 0..len {
+        if get(&a, i) {
+            for c in tree.children(i) {
+                set(&mut a, c);
+            }
+        }
+    }
+    a
+}
+
+/// Gros fichiers en double (même nom, sans la casse, et même taille) : (tous les
+/// exemplaires, copies en trop). L'original gardé est le plus ancien.
+fn duplicates(tree: &Tree, alive: &[u64]) -> (Vec<u64>, Vec<u64>) {
+    let mut groups: HashMap<(String, u64), Vec<u32>> = HashMap::new();
+    for i in 0..tree.len() as u32 {
+        if get(alive, i) && tree.kind(i) == Kind::File && tree.logical(i) > 0 {
+            groups
+                .entry((tree.name(i).to_lowercase(), tree.logical(i)))
+                .or_default()
+                .push(i);
+        }
+    }
+    let mut all = vec![0u64; alive.len()];
+    let mut extra = vec![0u64; alive.len()];
+    for g in groups.values().filter(|g| g.len() > 1) {
+        let date = |i: u32| match tree.mtime(i) {
+            0 => u32::MAX,
+            t => t,
+        };
+        let keep = g.iter().copied().min_by_key(|&i| (date(i), i));
+        for &i in g {
+            set(&mut all, i);
+            if Some(i) != keep {
+                set(&mut extra, i);
+            }
+        }
+    }
+    (all, extra)
+}
+
 /// Applique `f` à tout l'arbre (`now` : date de référence pour l'âge).
 pub fn apply(tree: &Tree, f: &Filter, now: u32) -> Mask {
     let len = tree.len() as u32;
@@ -210,12 +292,27 @@ pub fn apply(tree: &Tree, f: &Filter, now: u32) -> Mask {
         hits: Vec::new(),
         count: 0,
         total: 0,
+        dups: f.dups,
+        empty: f.empty,
     };
     // Le nom du nœud ou d'un dossier parent correspond.
     let mut name_in = vec![0u64; words];
-    // Accessible depuis la racine (un rafraîchissement détache l'ancien contenu).
-    let mut alive = vec![0u64; words];
-    set(&mut alive, 0);
+    let alive = alive(tree);
+    let (dup_all, dup_extra) = if f.dups {
+        duplicates(tree, &alive)
+    } else {
+        (Vec::new(), Vec::new())
+    };
+    // Un dossier illisible n'est pas vide pour autant.
+    let mut denied = vec![0u64; if f.empty { words } else { 0 }];
+    if f.empty {
+        for &(n, _) in &tree.denied {
+            if n < len {
+                set(&mut denied, n);
+            }
+        }
+    }
+    let special = f.empty || f.dups;
     let no_names = f.names.is_empty();
     let mut found: Vec<(u64, u32)> = Vec::new();
     let mut hit = |m: &mut Mask, id: u32, size: u64| {
@@ -228,9 +325,6 @@ pub fn apply(tree: &Tree, f: &Filter, now: u32) -> Mask {
         if !get(&alive, i) {
             continue;
         }
-        for c in tree.children(i) {
-            set(&mut alive, c);
-        }
         let p = tree.parent(i);
         let parent_in = p != NONE && get(&m.inside, p);
         let parent_name = p != NONE && get(&name_in, p);
@@ -240,21 +334,32 @@ pub fn apply(tree: &Tree, f: &Filter, now: u32) -> Mask {
         }
         let kind = tree.kind(i);
         let size = tree.size(i);
-        if size == 0 {
+        if size == 0 && !f.empty {
             continue;
         }
+        let names_ok = no_names || own_name || parent_name;
         let is_hit = match kind {
+            Kind::Dir if f.empty => {
+                i != 0 && tree.files(i) == 0 && !get(&denied, i) && (no_names || own_name)
+            }
+            _ if f.empty => false,
+            Kind::File if f.dups => {
+                get(&dup_all, i) && names_ok && f.bounds_ok(size, tree.mtime(i), now)
+            }
+            _ if f.dups => false,
             // Un dossier n'est trouvé que par son propre nom.
             Kind::Dir => own_name && f.bounds_ok(size, tree.mtime(i), now),
-            _ => (no_names || own_name || parent_name) && f.bounds_ok(size, tree.mtime(i), now),
+            _ => names_ok && f.bounds_ok(size, tree.mtime(i), now),
         };
         if parent_in || is_hit {
             set(&mut m.inside, i);
         }
-        if is_hit && !parent_in {
+        // Doublons : l'original reste net sur la carte, mais seules les copies en trop
+        // sont comptées et listées.
+        if is_hit && !parent_in && (!f.dups || get(&dup_extra, i)) {
             hit(&mut m, i, size);
         }
-        if kind == Kind::Dir && !get(&m.inside, i) {
+        if kind == Kind::Dir && !special && !get(&m.inside, i) {
             let v = i | FILES_BIT;
             let vs = tree.size(v);
             let by_name = || {
@@ -356,6 +461,7 @@ pub fn tips(tree: &Tree, now: u32) -> Vec<Tip> {
     for (label, text) in [
         ("Fichiers de 1 Go et plus", ">1Go"),
         ("Rien de modifié depuis 2 ans", ">2ans"),
+        ("Gros fichiers en double", ":doublons"),
         (
             "Archives et images disque",
             "*.iso|*.zip|*.7z|*.rar|*.msi|*.cab|*.img|*.vhd|*.vhdx",
@@ -429,5 +535,37 @@ mod tests {
 
         let m = apply(&t, &Filter::parse(">100").unwrap(), 200);
         assert_eq!(m.hits, vec![4]);
+    }
+
+    #[test]
+    fn empty_folders_and_duplicates() {
+        // R ─ vide ─ vide2          (aucun fichier : seul « vide » est listé)
+        //   ├ a ─ x.iso (400, date 100)
+        //   ├ b ─ X.ISO (400, date 50)   → original : le plus ancien
+        //   ├ c ─ x.iso (300)            → autre taille : pas un doublon
+        //   └ refus                      (illisible : pas vide pour autant)
+        let mut b = Builder::new("R");
+        let none = None::<(&str, u64, u64, u32)>;
+        b.push_children(0, ["vide", "a", "b", "c", "refus"], none, Own::default());
+        b.push_children(1, ["vide2"], none, Own::default());
+        b.push_children(2, None::<&str>, [("x.iso", 400, 400, 100)], Own::default());
+        b.push_children(3, None::<&str>, [("X.ISO", 400, 400, 50)], Own::default());
+        b.push_children(4, None::<&str>, [("x.iso", 300, 300, 10)], Own::default());
+        b.push_children(5, None::<&str>, none, Own::default());
+        b.push_children(6, None::<&str>, none, Own::default());
+        b.deny(5, 5);
+        let t = b.finish(Method::Walk);
+        let xa = t.find("R\\a\\x.iso").unwrap();
+        let xb = t.find("R\\b\\x.iso").unwrap();
+        let xc = t.find("R\\c\\x.iso").unwrap();
+
+        let m = apply(&t, &Filter::parse(":vides").unwrap(), 200);
+        assert_eq!((m.count, m.hits.clone()), (1, vec![1]));
+        assert!(m.empty && m.lit(1) && m.lit(6) && !m.lit(5));
+
+        let m = apply(&t, &Filter::parse(":doublons").unwrap(), 200);
+        assert_eq!((m.count, m.total, m.hits.clone()), (1, 400, vec![xa]));
+        assert!(m.dups && m.lit(xa) && m.lit(xb) && !m.lit(xc));
+        assert!(Filter::parse(":nimporte").is_err());
     }
 }

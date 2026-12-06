@@ -35,15 +35,17 @@ impl Finder {
         self.focus_next = true;
     }
 
-    /// Dessine la barre ; renvoie l'élément à rejoindre (Entrée ou clic dans la liste).
+    /// Dessine la barre ; renvoie l'élément à rejoindre (Entrée ou clic dans la liste) et
+    /// si l'utilisateur veut mettre tous les résultats au panier.
     pub fn show(
         &mut self,
         ui: &mut egui::Ui,
         tree: &Tree,
         mask: Option<&Mask>,
         error: Option<&str>,
-    ) -> Option<u32> {
+    ) -> (Option<u32>, bool) {
         let mut jump = None;
+        let mut to_basket = false;
         let id = egui::Id::unique("filtre");
         let bar = Frame::new()
             .fill(PANEL)
@@ -101,7 +103,7 @@ impl Finder {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let help = ui.add(egui::Label::new(RichText::new(" ? ").color(MUTED)).sense(Sense::hover()));
                         help.on_hover_text(tr(
-                            "Filtrer ou chercher, termes combinés :\n• steam : nom qui contient « steam »\n• \"Temp\" : nom exact\n• *.mp4|*.mkv : motifs, | pour « ou »\n• >1Go, <500Mo : taille\n• >2ans, <3mois : plus vieux, plus récent que\nCe qui ne correspond pas s'efface. ↑ ↓ puis Entrée : aller à un résultat. Échap : effacer.",
+                            "Filtrer ou chercher, termes combinés :\n• steam : nom qui contient « steam »\n• \"Temp\" : nom exact\n• *.mp4|*.mkv : motifs, | pour « ou »\n• >1Go, <500Mo : taille\n• >2ans, <3mois : plus vieux, plus récent que\n• :vides : dossiers sans aucun fichier\n• :doublons : gros fichiers (256 Mo et plus) de même nom et même taille\nCe qui ne correspond pas s'efface. ↑ ↓ puis Entrée : aller à un résultat. Échap : effacer.",
                         ));
                         if !self.text.is_empty()
                             && ui
@@ -114,8 +116,26 @@ impl Finder {
                         if let Some(e) = error {
                             ui.label(RichText::new(trf("Terme incompris : {}", &[&e])).size(12.5).color(DANGER));
                         } else if let Some(m) = mask {
+                            let deletable = m.hits.iter().any(|&n| tree.can_delete(n));
+                            if m.count > 0
+                                && deletable
+                                && ui
+                                    .add(egui::Button::new(RichText::new(tr("Tout au panier")).size(12.5)).frame(false))
+                                    .on_hover_text(if m.dups {
+                                        tr("Met au panier les copies en trop, pas l'original (le plus ancien)")
+                                    } else {
+                                        tr("Met au panier les éléments trouvés (200 au plus)")
+                                    })
+                                    .clicked()
+                            {
+                                to_basket = true;
+                            }
                             let t = if m.count == 0 {
                                 tr("rien trouvé").to_string()
+                            } else if m.dups {
+                                trf("{} copies en trop · {} récupérables", &[&fmt_count(m.count), &fmt_size(m.total)])
+                            } else if m.empty {
+                                trf("{} dossiers vides", &[&fmt_count(m.count)])
                             } else if m.count == 1 {
                                 trf("1 élément · {}", &[&fmt_size(m.total)])
                             } else {
@@ -212,6 +232,6 @@ impl Finder {
             self.over_list = false;
             ui.memory_mut(|m| m.surrender_focus(id));
         }
-        jump
+        (jump, to_basket)
     }
 }

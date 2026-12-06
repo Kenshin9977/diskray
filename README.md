@@ -11,7 +11,19 @@ consommer peu de RAM. Interface inspirée de rustyfiles. Aucun droit admin requi
 cargo build --release
 target\release\diskray.exe            # choisir un lecteur à gauche
 target\release\diskray.exe C:         # analyser directement un lecteur ou un dossier
+target\release\diskray.exe ::all      # tous les lecteurs locaux (ni amovibles, ni réseau)
 ```
+
+- **Tous les lecteurs** (barre latérale, sous les lecteurs) : les lecteurs locaux sont analysés en
+  même temps, un fil par disque, et réunis sous une seule racine.
+- **Glisser-déposer** un dossier ou un lecteur sur la fenêtre pour l'analyser (un fichier : son
+  dossier). Un diskray lancé en admin ne reçoit pas ce qu'on dépose depuis un Explorateur normal
+  (règle de Windows).
+- **Clic droit dans l'Explorateur** (installeur, case cochée par défaut) : « Analyser avec diskray »
+  sur un dossier, le fond d'un dossier ouvert ou un lecteur. Sous Windows 11, l'entrée est dans
+  « Afficher d'autres options ».
+- **Barre des tâches** : avancement du scan sur l'icône (part de l'espace occupé déjà lue pour un
+  lecteur entier, barre qui défile pour un dossier).
 
 - Treemap à relief discret (coussins à la van Wijk atténués), calculée une fois dans une
   texture : huit teintes de même intensité (une par dossier du premier niveau), un pixel de
@@ -32,12 +44,24 @@ target\release\diskray.exe C:         # analyser directement un lecteur ou un do
   (motifs), `>1Go` / `<500Mo` (taille), `>2ans` / `<3mois` (âge). Un dossier correspond par son
   nom, un fichier par son nom ou celui d'un dossier parent ; les petits fichiers d'un dossier
   (« [fichiers] ») par leur extension majoritaire (`src/filter.rs`).
+  Mots-clés : `:vides` (dossiers sans aucun fichier, sauf ceux qu'on n'a pas pu lire) et
+  `:doublons` (fichiers de 256 Mo et plus de même nom et même taille ; le plus ancien est
+  l'original, les autres sont comptés et listés comme copies en trop). Seuls les fichiers de
+  256 Mo et plus existent un par un dans l'arbre : c'est là qu'est la place à gagner.
+  **Tout au panier** met au panier les résultats (200 au plus ; pour les doublons, les copies
+  seulement).
 - **Pistes de ménage** (barre latérale) : node_modules, caches, Temp, Windows.old, Corbeille,
-  fichiers de 1 Go et plus, rien de modifié depuis 2 ans, archives et images disque ; un clic
-  filtre la carte.
+  fichiers de 1 Go et plus, rien de modifié depuis 2 ans, archives et images disque, gros
+  fichiers en double ; un clic filtre la carte.
 - **Types de fichiers** : extensions classées par taille sur toute l'analyse (tous les fichiers,
   petits compris) ; un clic les montre sur la carte. Mémoire : un octet par dossier (extension
   majoritaire de ses petits fichiers), logé dans le remplissage du nœud (48 octets inchangés).
+  Dans un sous-dossier, la liste porte sur ce dossier : estimation, car les fichiers de 256 Mo
+  et plus y sont comptés exactement mais les petits fichiers d'un dossier comptent tous pour
+  son extension majoritaire.
+- **F2** : renommer (nom sélectionné sans l'extension, comme dans l'Explorateur) ·
+  **Ctrl+molette** (ou Ctrl+plus, Ctrl+moins, Ctrl+0) : taille du texte, gardée dans
+  `%APPDATA%\diskray\zoom.txt`
 - **Espace** : aperçu de l'élément survolé (tailles, fichiers, date, contenu le plus lourd)
 - **Panier** (M ou Ctrl+clic) : on marque plusieurs éléments, la barre latérale donne le total,
   puis une seule confirmation pour tout envoyer à la Corbeille
@@ -213,6 +237,8 @@ Les distributions WSL (lues dans le registre) apparaissent dans la barre latéra
 - Mise à jour en direct (`ReadDirectoryChangesW`, ou journal USN en admin).
 - Rendu logiciel pour descendre sous ~70 Mo à vide.
 - Comparer deux scans : carte colorée selon ce qui a grossi ou maigri (piste UX n° 12, non faite).
+  L'arbre s'écrit tel quel sur le disque (48 octets par nœud) : c'est l'affichage des écarts
+  qui demande du travail.
 
 ## Licence
 

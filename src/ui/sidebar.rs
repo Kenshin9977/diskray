@@ -9,7 +9,7 @@ use diskray::filter::Tip;
 use diskray::i18n::{self, Lang, fmt_count, fmt_size, tr, trf};
 use diskray::linux::Distro;
 use diskray::sys::Drive;
-use diskray::tree::{Tree, ext_str};
+use diskray::tree::{Ext, ExtStat, Tree, ext_str};
 use eframe::egui::{self, CornerRadius, Frame, Margin, Pos2, RichText, Sense, Vec2};
 use std::path::PathBuf;
 
@@ -52,6 +52,10 @@ pub struct Sidebar<'a> {
     pub filter: &'a str,
     /// Vérification des mises à jour au démarrage.
     pub update_check: bool,
+    /// Types de fichiers du dossier affiché, et son nom s'il n'est pas la racine
+    /// (estimation).
+    pub exts: &'a [(Ext, ExtStat)],
+    pub exts_folder: Option<&'a str>,
 }
 
 /// Ligne cliquable : libellé, taille à droite, barre de proportion dessous.
@@ -151,6 +155,29 @@ impl Sidebar<'_> {
                 .clicked()
             {
                 req.scan = Some(PathBuf::from(&d.root));
+            }
+        }
+        let local: Vec<&Drive> = self
+            .drives
+            .iter()
+            .filter(|d| !d.removable && !d.network)
+            .collect();
+        if local.len() > 1 {
+            let all = Drive {
+                root: diskray::scan::ALL_DRIVES.into(),
+                label: tr("Tous les lecteurs").into(),
+                total: local.iter().map(|d| d.total).sum(),
+                free: local.iter().map(|d| d.free).sum(),
+                removable: false,
+                network: false,
+                fs: String::new(),
+            };
+            let names: Vec<&str> = local.iter().map(|d| &d.root[..2]).collect();
+            if widgets::drive_row(ui, &all, self.is_current(&all.root))
+                .on_hover_text(trf("Analyser {} en même temps", &[&names.join(" ")]))
+                .clicked()
+            {
+                req.scan = Some(PathBuf::from(&all.root));
             }
         }
     }
@@ -265,16 +292,21 @@ Clic : filtrer la carte ({})",
         }
     }
 
-    /// Plus gros types de fichiers de l'analyse.
+    /// Plus gros types de fichiers du dossier affiché.
     fn types(&self, ui: &mut egui::Ui, req: &mut Requests) {
-        let Some(t) = self.tree else { return };
-        if t.exts.is_empty() {
+        if self.tree.is_none() || self.exts.is_empty() {
             return;
         }
         ui.add_space(14.0);
         heading(ui, tr("Types de fichiers"));
-        let top = t.exts[0].1.size.max(1) as f64;
-        for (e, st) in t.exts.iter().take(6) {
+        if let Some(f) = self.exts_folder {
+            ui.label(RichText::new(trf("Dans {} · estimation", &[&f])).size(12.0).color(MUTED))
+                .on_hover_text(tr(
+                    "Les gros fichiers (256 Mo et plus) sont comptés exactement. Les petits fichiers d'un dossier comptent pour son extension majoritaire.",
+                ));
+        }
+        let top = self.exts[0].1.size.max(1) as f64;
+        for (e, st) in self.exts.iter().take(6) {
             let name = ext_str(e);
             let (label, filter) = if name.is_empty() {
                 (tr("(sans extension)").to_string(), None)

@@ -1,4 +1,4 @@
-; diskray's Windows installer (Inno Setup 6): diskray.exe and diskray-cli.exe, installed per user
+﻿; diskray's Windows installer (Inno Setup 6): diskray.exe and diskray-cli.exe, installed per user
 ; ({autopf} under PrivilegesRequired=lowest is %LocalAppData%\Programs), no administrator rights.
 ;
 ; Built by .github/workflows/build.yml on a v* tag, after the exes are signed:
@@ -45,8 +45,32 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
+[CustomMessages]
+fr.ScanWith=Analyser avec diskray
+en.ScanWith=Scan with diskray
+es.ScanWith=Analizar con diskray
+de.ScanWith=Mit diskray analysieren
+fr.ExplorerMenu=Ajouter « Analyser avec diskray » au clic droit de l'Explorateur
+en.ExplorerMenu=Add "Scan with diskray" to the Explorer right-click menu
+es.ExplorerMenu=Añadir «Analizar con diskray» al menú contextual del Explorador
+de.ExplorerMenu=„Mit diskray analysieren“ zum Kontextmenü des Explorers hinzufügen
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "explorermenu"; Description: "{cm:ExplorerMenu}"
+
+; Right-click on a folder, on the background of an open folder, and on a drive (per user, no admin).
+; On Windows 11 the entry is under "Show more options". %V is the folder or drive path.
+[Registry]
+Root: HKA; Subkey: "Software\Classes\Directory\shell\diskray"; ValueType: string; ValueName: ""; ValueData: "{cm:ScanWith}"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Directory\shell\diskray"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\diskray.exe"; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Directory\shell\diskray\command"; ValueType: string; ValueName: ""; ValueData: """{app}\diskray.exe"" ""%V"""; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Directory\Background\shell\diskray"; ValueType: string; ValueName: ""; ValueData: "{cm:ScanWith}"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Directory\Background\shell\diskray"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\diskray.exe"; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Directory\Background\shell\diskray\command"; ValueType: string; ValueName: ""; ValueData: """{app}\diskray.exe"" ""%V"""; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Drive\shell\diskray"; ValueType: string; ValueName: ""; ValueData: "{cm:ScanWith}"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Drive\shell\diskray"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\diskray.exe"; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Drive\shell\diskray\command"; ValueType: string; ValueName: ""; ValueData: """{app}\diskray.exe"" ""%V"""; Tasks: explorermenu
 
 [Files]
 Source: "{#SourceDir}\diskray.exe"; DestDir: "{app}"; Flags: ignoreversion

@@ -10,7 +10,7 @@ use windows_sys::Win32::Storage::FileSystem::{
 use windows_sys::Win32::System::IO::DeviceIoControl;
 use windows_sys::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX};
 use windows_sys::Win32::System::Threading::GetCurrentProcess;
-use windows_sys::Win32::System::WindowsProgramming::{DRIVE_CDROM, DRIVE_REMOVABLE};
+use windows_sys::Win32::System::WindowsProgramming::{DRIVE_CDROM, DRIVE_REMOTE, DRIVE_REMOVABLE};
 
 /// Texte terminé par un zéro, pour les fonctions « W » de Windows.
 pub(crate) fn wide(s: &str) -> Vec<u16> {
@@ -80,6 +80,8 @@ pub struct Drive {
     pub total: u64,
     pub free: u64,
     pub removable: bool,
+    /// Lecteur réseau.
+    pub network: bool,
     /// Système de fichiers (« NTFS », « exFAT »…).
     pub fs: String,
 }
@@ -139,6 +141,7 @@ pub fn drives() -> Vec<Drive> {
             total,
             free,
             removable: kind == DRIVE_REMOVABLE || kind == DRIVE_CDROM,
+            network: kind == DRIVE_REMOTE,
             fs: from_wide(&fsbuf),
         });
     }

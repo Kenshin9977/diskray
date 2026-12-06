@@ -487,6 +487,7 @@ impl Builder {
             method,
             exts,
             ext_names,
+            multi: false,
         }
     }
 }
@@ -502,9 +503,36 @@ pub struct Tree {
     /// Totaux par extension sur tout le scan, du plus lourd au plus léger.
     pub exts: Vec<(Ext, ExtStat)>,
     ext_names: Vec<Ext>,
+    /// Plusieurs lecteurs : la racine est un nom d'affichage, absent des chemins.
+    pub multi: bool,
 }
 
 impl Tree {
+    /// Réunit les arbres de plusieurs lecteurs sous une racine `name`.
+    pub fn combine(name: &str, parts: Vec<Tree>) -> Tree {
+        let mut b = Builder::new(name);
+        let names: Vec<String> = parts.iter().map(|t| t.name(0).to_string()).collect();
+        b.push_children(0, names, None::<(&str, u64, u64, u32)>, Own::default());
+        for t in &parts {
+            for &(e, st) in &t.exts {
+                b.add_ext(e, st);
+            }
+        }
+        let method = if parts.iter().all(|t| t.method == Method::Mft) {
+            Method::Mft
+        } else if parts.iter().any(|t| t.method == Method::WalkNoAdmin) {
+            Method::WalkNoAdmin
+        } else {
+            Method::Walk
+        };
+        let mut tree = b.finish(method);
+        tree.multi = true;
+        for (i, t) in parts.into_iter().enumerate() {
+            tree.graft(1 + i as u32, t);
+        }
+        tree
+    }
+
     /// Nombre de nœuds réels (dossiers et gros fichiers), y compris ceux détachés
     /// par un rafraîchissement.
     pub fn len(&self) -> usize {
@@ -758,7 +786,7 @@ impl Tree {
     pub fn path(&self, id: u32) -> String {
         let mut i = id & !FILES_BIT;
         let mut parts = Vec::new();
-        while i != NONE {
+        while i != NONE && !(i == 0 && self.multi) {
             parts.push(self.name(i));
             i = self.n(i).parent;
         }
@@ -809,6 +837,57 @@ impl Tree {
         }
     }
 
+    /// Types de fichiers sous `id`, du plus lourd au plus léger. Les gros fichiers sont
+    /// comptés exactement ; les petits fichiers d'un dossier comptent tous pour son
+    /// extension majoritaire (l'arbre ne garde pas le détail) : c'est une estimation.
+    pub fn exts_under(&self, id: u32) -> Vec<(Ext, ExtStat)> {
+        let mut acc: HashMap<Ext, ExtStat> = HashMap::new();
+        let mut add = |e: Option<Ext>, size: u64, alloc: u64, files: u64| {
+            if files == 0 {
+                return;
+            }
+            let x = acc.entry(e.unwrap_or(NO_EXT)).or_default();
+            x.size += size;
+            x.alloc += alloc;
+            x.files += files;
+        };
+        match self.kind(id) {
+            Kind::File => add(self.ext(id), self.logical(id), self.alloc_size(id), 1),
+            Kind::Files => {
+                let (s, a, f) = self.own(id & !FILES_BIT);
+                add(self.ext(id), s, a, f);
+            }
+            Kind::Dir => {
+                let mut stack = vec![id];
+                while let Some(d) = stack.pop() {
+                    let (s, a, f) = self.own(d);
+                    add(self.ext(d | FILES_BIT), s, a, f);
+                    for c in self.children(d) {
+                        if self.n(c).is_file {
+                            add(self.ext(c), self.logical(c), self.alloc_size(c), 1);
+                        } else {
+                            stack.push(c);
+                        }
+                    }
+                }
+            }
+        }
+        let mut v: Vec<(Ext, ExtStat)> = acc.into_iter().collect();
+        v.sort_unstable_by_key(|e| std::cmp::Reverse(e.1.size));
+        v
+    }
+
+    /// Nouveau nom d'un dossier ou d'un gros fichier (renommé sur le disque).
+    pub fn rename(&mut self, id: u32, name: &str) {
+        if Self::is_virtual(id) || id == 0 {
+            return;
+        }
+        let nm = self.store.push_name(name);
+        let n = self.store.get_mut(id);
+        n.name_off = nm.0;
+        n.name_len = nm.1;
+    }
+
     /// Tous les enfants réels (dossiers et gros fichiers), même vides, sans « [fichiers] ».
     pub fn children(&self, id: u32) -> Range<u32> {
         if Self::is_virtual(id) {
@@ -820,13 +899,20 @@ impl Tree {
 
     /// Nœud d'un chemin, sans tenir compte de la casse. `None` s'il n'est pas sous la racine.
     pub fn find(&self, path: &str) -> Option<u32> {
+        if self.multi {
+            return self.children(0).find_map(|c| self.find_under(c, path));
+        }
+        self.find_under(0, path)
+    }
+
+    fn find_under(&self, top: u32, path: &str) -> Option<u32> {
         let key = |s: &str| crate::paths::normalize(s).to_lowercase();
-        let (root, p) = (key(self.name(0)), key(path));
+        let (root, p) = (key(self.name(top)), key(path));
         let rest = p.strip_prefix(root.trim_end_matches('\\'))?;
         if !rest.is_empty() && !rest.starts_with('\\') {
             return None; // « C:\abc » n'est pas sous « C:\ab »
         }
-        let mut cur = 0u32;
+        let mut cur = top;
         for part in rest.split('\\').filter(|s| !s.is_empty()) {
             cur = self
                 .children(cur)
@@ -1023,5 +1109,57 @@ mod tests {
         assert_eq!(t.logical(0), 8);
         t.restore(kids[0], keep);
         assert_eq!(t.logical(0), 108);
+    }
+
+    #[test]
+    fn several_drives_and_folder_types() {
+        let none = None::<(&str, u64, u64, u32)>;
+        let own = |size: u64, ext: &[u8]| {
+            let mut o = Own::default();
+            o.add(size, size, 10, ext_key_bytes(ext));
+            o
+        };
+        // C:\ ─ jeux ─ film.mkv (gros, 500) + 20 de petits .png ; 3 de petits .txt à la racine
+        let mut c = Builder::new("C:\\");
+        c.push_children(0, ["jeux"], none, own(3, b"a.txt"));
+        c.push_children(
+            1,
+            None::<&str>,
+            [("film.mkv", 500, 500, 10)],
+            own(20, b"b.png"),
+        );
+        let st = ExtStat {
+            size: 500,
+            alloc: 500,
+            files: 1,
+        };
+        c.add_ext(ext_key_bytes(b"x.mkv"), st);
+        let c = c.finish(Method::Walk);
+        let mut d = Builder::new("D:\\");
+        d.push_children(0, ["photos"], none, Own::default());
+        d.push_children(1, None::<&str>, none, own(40, b"c.jpg"));
+        let d = d.finish(Method::Walk);
+
+        let t = Tree::combine("Tous les lecteurs", vec![c, d]);
+        assert!(t.multi);
+        assert_eq!(t.logical(0), 563);
+        assert_eq!(t.files(0), 4);
+        let film = t.find("C:\\jeux\\film.mkv").unwrap();
+        assert_eq!(t.path(film), "C:\\jeux\\film.mkv");
+        assert_eq!(
+            t.find("d:\\photos").map(|n| t.path(n)),
+            Some("D:\\photos".into())
+        );
+        assert_eq!(t.path(0), "");
+        assert_eq!(ext_str(&t.exts[0].0), "mkv");
+
+        // Types sous C:\jeux : le gros fichier exact, les petits par extension majoritaire.
+        let jeux = t.find("C:\\jeux").unwrap();
+        let x = t.exts_under(jeux);
+        let got: Vec<(&str, u64, u64)> = x
+            .iter()
+            .map(|(e, s)| (ext_str(e), s.size, s.files))
+            .collect();
+        assert_eq!(got, vec![("mkv", 500, 1), ("png", 20, 1)]);
     }
 }

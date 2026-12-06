@@ -3,6 +3,7 @@
 use eframe::egui;
 
 mod app;
+mod taskbar;
 mod treemap;
 mod ui;
 

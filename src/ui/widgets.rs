@@ -160,7 +160,11 @@ pub fn drive_row(ui: &mut egui::Ui, d: &Drive, active: bool) -> egui::Response {
         1.3,
         if d.removable { MUTED } else { ACCENT },
     );
-    let title = format!("{} ({})", d.label, &d.root[..2]);
+    let title = if d.root.starts_with("::") {
+        d.label.clone()
+    } else {
+        format!("{} ({})", d.label, &d.root[..2])
+    };
     two_lines(
         p,
         o,
