@@ -136,7 +136,7 @@ const KEYS: [(&str, &str); 16] = [
     ("Espace", "Aperçu de l'élément survolé ou choisi"),
     ("Ctrl+F", "Filtrer ou chercher"),
     ("Échap", "Effacer le filtre, fermer"),
-    ("M ou Ctrl+clic", "Ajouter au panier, ou retirer"),
+    ("M ou Ctrl+clic", "Ajouter à la sélection, ou retirer"),
     ("Suppr", "Envoyer à la Corbeille"),
     ("Maj+Suppr", "Supprimer définitivement"),
     ("Ctrl+Z", "Annuler l'envoi à la Corbeille"),

@@ -36,7 +36,7 @@ impl Finder {
     }
 
     /// Dessine la barre ; renvoie l'élément à rejoindre (Entrée ou clic dans la liste) et
-    /// si l'utilisateur veut mettre tous les résultats au panier.
+    /// si l'utilisateur veut mettre tous les résultats dans la sélection.
     pub fn show(
         &mut self,
         ui: &mut egui::Ui,
@@ -120,11 +120,11 @@ impl Finder {
                             if m.count > 0
                                 && deletable
                                 && ui
-                                    .add(egui::Button::new(RichText::new(tr("Tout au panier")).size(12.5)).frame(false))
+                                    .add(egui::Button::new(RichText::new(tr("Tout sélectionner")).size(12.5)).frame(false))
                                     .on_hover_text(if m.dups {
-                                        tr("Met au panier les copies en trop, pas l'original (le plus ancien)")
+                                        tr("Ajoute à la sélection les copies en trop, pas l'original (le plus ancien)")
                                     } else {
-                                        tr("Met au panier les éléments trouvés (200 au plus)")
+                                        tr("Ajoute à la sélection les éléments trouvés (200 au plus)")
                                     })
                                     .clicked()
                             {
@@ -132,8 +132,12 @@ impl Finder {
                             }
                             let t = if m.count == 0 {
                                 tr("rien trouvé").to_string()
+                            } else if m.dups && m.count == 1 {
+                                trf("1 copie en trop · {} récupérables", &[&fmt_size(m.total)])
                             } else if m.dups {
                                 trf("{} copies en trop · {} récupérables", &[&fmt_count(m.count), &fmt_size(m.total)])
+                            } else if m.empty && m.count == 1 {
+                                tr("1 dossier vide").to_string()
                             } else if m.empty {
                                 trf("{} dossiers vides", &[&fmt_count(m.count)])
                             } else if m.count == 1 {

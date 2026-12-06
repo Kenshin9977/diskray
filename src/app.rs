@@ -622,7 +622,7 @@ impl App {
         self.notice = Some((msg, err, Instant::now()));
     }
 
-    /// Ajoute `n` au panier, ou l'en retire. Pas de doublon imbriqué.
+    /// Ajoute `n` à la sélection, ou l'en retire. Pas de doublon imbriqué.
     fn toggle_mark(&mut self, n: u32) {
         let State::Ready { tree: t, .. } = &self.state else {
             return;
@@ -636,7 +636,7 @@ impl App {
         }
         if let Some(&a) = self.basket.iter().find(|&&x| t.is_ancestor(x, n)) {
             self.notice = Some((
-                trf("Déjà dans le panier avec {}", &[&t.name(a)]),
+                trf("Déjà dans la sélection avec {}", &[&t.name(a)]),
                 false,
                 Instant::now(),
             ));
@@ -650,7 +650,7 @@ impl App {
         self.basket.push(n);
     }
 
-    /// Met au panier tout ce qui n'y est pas déjà (directement ou par un dossier parent).
+    /// Met dans la sélection tout ce qui n'y est pas déjà (directement ou par un dossier parent).
     fn mark_all(&mut self, nodes: &[u32]) {
         let State::Ready { tree: t, .. } = &self.state else {
             return;
@@ -664,7 +664,12 @@ impl App {
             self.basket.push(n);
             added += 1;
         }
-        self.notify(trf("{} éléments ajoutés au panier", &[&added]), false);
+        let msg = if added == 1 {
+            tr("1 élément ajouté à la sélection").to_string()
+        } else {
+            trf("{} éléments ajoutés à la sélection", &[&added])
+        };
+        self.notify(msg, false);
     }
 
     fn apply_actions(&mut self, ctx: &egui::Context) {

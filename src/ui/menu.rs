@@ -18,7 +18,7 @@ pub enum Action {
     AskDelete(u32, bool),
     /// Analyser le contenu d'une image disque (.vhdx).
     ScanInside(u32),
-    /// Ajouter au panier, ou l'en retirer.
+    /// Ajouter à la sélection, ou l'en retirer.
     Mark(u32),
     /// Rescanner ce dossier seulement.
     Refresh(u32),
@@ -28,7 +28,7 @@ pub enum Action {
     Rename(u32),
 }
 
-/// `marked` : l'élément est dans le panier.
+/// `marked` : l'élément est dans la sélection.
 pub fn context_items(ui: &mut egui::Ui, tree: &Tree, n: u32, marked: bool, acts: &mut Vec<Action>) {
     let kind = tree.kind(n);
     let mut item = |ui: &mut egui::Ui, button: egui::Button, act: Action| {
@@ -92,9 +92,9 @@ pub fn context_items(ui: &mut egui::Ui, tree: &Tree, n: u32, marked: bool, acts:
         );
         ui.separator();
         let label = if marked {
-            tr("Retirer du panier")
+            tr("Retirer de la sélection")
         } else {
-            tr("Ajouter au panier")
+            tr("Ajouter à la sélection")
         };
         item(
             ui,

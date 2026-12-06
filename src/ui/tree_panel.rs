@@ -29,7 +29,7 @@ struct RowCtx<'a> {
     expanded: &'a HashSet<u32>,
     pal_view: Ranks,
     pal_root: Ranks,
-    /// Panier.
+    /// Sélection.
     marked: &'a [u32],
 }
 

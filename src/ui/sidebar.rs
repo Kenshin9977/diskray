@@ -1,4 +1,4 @@
-//! Barre latérale : lecteurs, distributions WSL, dossier à analyser, panier, pistes
+//! Barre latérale : lecteurs, distributions WSL, dossier à analyser, sélection, pistes
 //! de ménage, types de fichiers, vue, couleurs, mode de taille, langue, mises à jour.
 
 use super::palette::{ColorBy, age_ramp};
@@ -27,7 +27,7 @@ pub struct Requests {
     pub unmark: Option<u32>,
     pub clear_basket: bool,
     pub delete_basket: bool,
-    /// Aller à cet élément (clic dans le panier).
+    /// Aller à cet élément (clic dans la sélection).
     pub goto: Option<u32>,
     pub all_types: bool,
     /// Nouvelle valeur de « Vérifier au démarrage ».
@@ -216,7 +216,7 @@ impl Sidebar<'_> {
         }
     }
 
-    /// Panier : éléments marqués pour une seule suppression.
+    /// Sélection : éléments marqués pour une seule suppression.
     fn basket(&self, ui: &mut egui::Ui, req: &mut Requests) {
         let Some(t) = self.tree else { return };
         if self.basket.is_empty() {
@@ -224,11 +224,11 @@ impl Sidebar<'_> {
         }
         let total: u64 = self.basket.iter().map(|&n| t.size(n)).sum();
         ui.add_space(14.0);
-        heading(ui, &trf("Panier · {}", &[&fmt_size(total)]));
+        heading(ui, &trf("Sélection · {}", &[&fmt_size(total)]));
         for &n in self.basket {
             ui.horizontal(|ui| {
                 let x = ui.add(egui::Button::new(RichText::new("×").color(MUTED)).frame(false));
-                if x.on_hover_text(tr("Retirer du panier")).clicked() {
+                if x.on_hover_text(tr("Retirer de la sélection")).clicked() {
                     req.unmark = Some(n);
                 }
                 let r = stat_row(

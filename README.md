@@ -37,7 +37,7 @@ target\release\diskray.exe ::all      # tous les lecteurs locaux (ni amovibles, 
 - Clic : sélectionner · double-clic : entrer dans le dossier (zoom animé de 0,18 s, coupé si
   Windows a désactivé les animations ; instantané au clavier)
 - Clic droit : zoomer, ouvrir dans l'Explorateur (ou le gestionnaire de fichiers choisi par défaut),
-  afficher dans l'Explorateur, copier le chemin, aperçu, rafraîchir ce dossier, panier, supprimer
+  afficher dans l'Explorateur, copier le chemin, aperçu, rafraîchir ce dossier, sélection, supprimer
 - **Filtrer ou chercher** (Ctrl+F, barre au-dessus de la carte) : ce qui ne correspond pas s'efface
   sans que la carte bouge, et la liste des éléments trouvés mène à chacun (↑ ↓ Entrée, contour
   clignotant). Termes combinés : `steam` (nom qui contient), `"Temp"` (nom exact), `*.mp4|*.mkv`
@@ -48,7 +48,7 @@ target\release\diskray.exe ::all      # tous les lecteurs locaux (ni amovibles, 
   `:doublons` (fichiers de 256 Mo et plus de même nom et même taille ; le plus ancien est
   l'original, les autres sont comptés et listés comme copies en trop). Seuls les fichiers de
   256 Mo et plus existent un par un dans l'arbre : c'est là qu'est la place à gagner.
-  **Tout au panier** met au panier les résultats (200 au plus ; pour les doublons, les copies
+  **Tout sélectionner** met les résultats dans la sélection (200 au plus ; pour les doublons, les copies
   seulement).
 - **Pistes de ménage** (barre latérale) : node_modules, caches, Temp, Windows.old, Corbeille,
   fichiers de 1 Go et plus, rien de modifié depuis 2 ans, archives et images disque, gros
@@ -63,7 +63,7 @@ target\release\diskray.exe ::all      # tous les lecteurs locaux (ni amovibles, 
   **Ctrl+molette** (ou Ctrl+plus, Ctrl+moins, Ctrl+0) : taille du texte, gardée dans
   `%APPDATA%\diskray\zoom.txt`
 - **Espace** : aperçu de l'élément survolé (tailles, fichiers, date, contenu le plus lourd)
-- **Panier** (M ou Ctrl+clic) : on marque plusieurs éléments, la barre latérale donne le total,
+- **Sélection** (M ou Ctrl+clic) : on marque plusieurs éléments, la barre latérale donne le total,
   puis une seule confirmation pour tout envoyer à la Corbeille
 - **Suppr** : envoyer à la Corbeille · **Maj+Suppr** : supprimer définitivement (avec confirmation) ;
   l'arbre et la treemap se mettent à jour sans rescanner. Après la Corbeille, **Annuler** (ou

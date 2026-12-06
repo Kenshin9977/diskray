@@ -1,6 +1,6 @@
 //! La carte à l'écran : image recalculée seulement quand la vue change, noms,
 //! survol (la branche reste nette, le reste s'efface), sélection, menu contextuel,
-//! zoom animé, contours du panier et de l'élément trouvé.
+//! zoom animé, contours de la sélection et de l'élément trouvé.
 
 use super::menu::{Action, context_items};
 use super::palette::{ColorBy, Colorer, age_text, luminance};
@@ -16,7 +16,7 @@ use eframe::egui::{
 };
 use std::time::Instant;
 
-/// Ce qui se superpose aux vues : filtre, panier, élément trouvé.
+/// Ce qui se superpose aux vues : filtre, sélection, élément trouvé.
 #[derive(Clone, Copy)]
 pub struct Decor<'a> {
     pub mask: Option<&'a Mask>,
@@ -409,7 +409,7 @@ impl MapView {
                 StrokeKind::Inside,
             );
         }
-        // Panier : contour pointillé corail.
+        // Sélection : contour pointillé corail.
         for it in self.layout.iter().filter(|it| d.marked.contains(&it.node)) {
             let r = rect(it.r).shrink(1.5);
             let s = Stroke::new(2.0, ACCENT);
@@ -529,7 +529,7 @@ pub fn tooltip(ui: &mut egui::Ui, tree: &Tree, n: u32) {
     }
     ui.label(
         RichText::new(tr(
-            "Double-clic : entrer · Espace : aperçu · Ctrl+clic : panier · ? : raccourcis",
+            "Double-clic : entrer · Espace : aperçu · Ctrl+clic : sélection · ? : raccourcis",
         ))
         .size(11.5)
         .color(MUTED),
