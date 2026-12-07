@@ -18,6 +18,8 @@ const MAX_FILE: u64 = 1 << 30;
 /// Analyse relue depuis le disque.
 pub struct Saved {
     pub tree: Tree,
+    /// Le même arbre compressé (pour le garder sans le recompresser).
+    pub frozen: Frozen,
     pub mark: Mark,
     pub took: Duration,
     pub admin_hint: Option<u32>,
@@ -160,9 +162,11 @@ fn load_from(f: &std::path::Path, root: &str) -> Option<Saved> {
     let took = Duration::from_millis(u64::from_le_bytes(t.try_into().ok()?));
     let hint = u32::from_le_bytes(h.try_into().ok()?);
     let at = u64::from_le_bytes(s.try_into().ok()?);
-    let tree = Frozen::from_bytes(rest.to_vec()).thaw()?;
+    let frozen = Frozen::from_bytes(rest.to_vec());
+    let tree = frozen.thaw()?;
     Some(Saved {
         tree,
+        frozen,
         mark,
         took,
         admin_hint: (hint != 0).then_some(hint),

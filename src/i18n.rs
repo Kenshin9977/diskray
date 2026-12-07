@@ -349,6 +349,7 @@ fn table() -> &'static HashMap<&'static str, [&'static str; 3]> {
             ("Installé : {}. Les diskray et serveurs MCP déjà ouverts passeront à {} à leur redémarrage.", ["Installed: {}. diskray windows and MCP servers already open will switch to {} when they restart.", "Instalado: {}. Las ventanas de diskray y los servidores MCP ya abiertos pasarán a {} al reiniciarse.", "Installiert: {}. Bereits offene diskray-Fenster und MCP-Server wechseln beim Neustart auf {}."]),
             ("Mises à jour", ["Updates", "Actualizaciones", "Updates"]),
             ("Analyses", ["Scans", "Análisis", "Analysen"]),
+            ("Ouverture de {}…", ["Opening {}…", "Abriendo {}…", "{} wird geöffnet…"]),
             ("Garder entre deux lancements", ["Keep between launches", "Conservar entre sesiones", "Zwischen Starts behalten"]),
             ("Effacer les analyses enregistrées", ["Delete saved scans", "Borrar los análisis guardados", "Gespeicherte Analysen löschen"]),
             ("Analyses enregistrées effacées", ["Saved scans deleted", "Análisis guardados borrados", "Gespeicherte Analysen gelöscht"]),

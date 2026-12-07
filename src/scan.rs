@@ -18,6 +18,7 @@ use crate::mft::{self, MftError};
 use crate::paths::drive_letter;
 use crate::sys;
 use crate::tree::{Builder, Method, Own, Tally, Tree, ext_key, unix_time};
+use crate::usn::Mark;
 use rayon::prelude::*;
 use std::cell::RefCell;
 use std::os::windows::io::OwnedHandle;
@@ -117,12 +118,35 @@ pub fn all_drives() -> Vec<String> {
 /// Analyse plusieurs lecteurs en même temps (un disque chacun), réunis sous `name`.
 /// Un lecteur illisible est sauté.
 pub fn scan_many(roots: &[String], name: &str, prog: &Progress) -> Result<Tree, ScanError> {
-    let subs: Vec<Progress> = roots.iter().map(|_| Progress::default()).collect();
-    let results: Vec<Result<Tree, ScanError>> = std::thread::scope(|s| {
-        let handles: Vec<_> = roots
-            .iter()
+    let parts = roots.iter().map(|r| (r.clone(), None)).collect();
+    scan_parts(parts, name, prog).map(|(t, _)| t)
+}
+
+/// Arbre d'un lecteur déjà connu (gardé en mémoire ou enregistré), avec sa position dans
+/// le journal NTFS ; `None` : à analyser.
+pub type Known = Box<dyn FnOnce() -> Option<(Tree, Option<Mark>)> + Send>;
+
+/// Comme `scan_many`, mais les lecteurs déjà connus ne sont pas analysés de nouveau.
+/// Renvoie aussi la position du journal de chaque lecteur (prise avant son analyse).
+pub fn scan_parts(
+    parts: Vec<(String, Option<Known>)>,
+    name: &str,
+    prog: &Progress,
+) -> Result<(Tree, Vec<Mark>), ScanError> {
+    let subs: Vec<Progress> = parts.iter().map(|_| Progress::default()).collect();
+    let results: Vec<Result<(Tree, Option<Mark>), ScanError>> = std::thread::scope(|s| {
+        let handles: Vec<_> = parts
+            .into_iter()
             .zip(&subs)
-            .map(|(r, p)| s.spawn(move || scan_with_method(Path::new(r), p)))
+            .map(|((r, known), p)| {
+                s.spawn(move || {
+                    if let Some(k) = known.and_then(|k| k()) {
+                        return Ok(k);
+                    }
+                    let mark = crate::usn::mark(&r);
+                    scan_with_method(Path::new(&r), p).map(|t| (t, mark))
+                })
+            })
             .collect();
         // Avancement cumulé, et annulation transmise à chaque lecteur.
         while !handles.iter().all(|h| h.is_finished()) {
@@ -147,11 +171,15 @@ pub fn scan_many(roots: &[String], name: &str, prog: &Progress) -> Result<Tree, 
     if prog.cancel.load(Relaxed) {
         return Err(ScanError::Cancelled);
     }
-    let trees: Vec<Tree> = results.into_iter().filter_map(Result::ok).collect();
+    let (trees, marks): (Vec<Tree>, Vec<Option<Mark>>) =
+        results.into_iter().filter_map(Result::ok).unzip();
     if trees.is_empty() {
         return Err(ScanError::NotFound(PathBuf::from(ALL_DRIVES)));
     }
-    Ok(Tree::combine(name, trees))
+    Ok((
+        Tree::combine(name, trees),
+        marks.into_iter().flatten().collect(),
+    ))
 }
 
 /// Ce qui peut être scanné : un dossier, ou une image .vhdx.

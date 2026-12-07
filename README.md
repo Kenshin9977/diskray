@@ -15,7 +15,10 @@ target\release\diskray.exe ::all      # tous les lecteurs locaux (ni amovibles, 
 ```
 
 - **Tous les lecteurs** (barre latérale, sous les lecteurs) : les lecteurs locaux sont analysés en
-  même temps, un fil par disque, et réunis sous une seule racine.
+  même temps, un fil par disque, et réunis sous une seule racine. Les lecteurs déjà analysés
+  (gardés en mémoire ou enregistrés) sont repris tels quels puis vérifiés par le journal NTFS :
+  seuls les autres sont analysés (C: et K: déjà connus : 17 s au lieu de 42 s). Rescanner
+  analyse de nouveau tous les lecteurs.
 - **Glisser-déposer** un dossier ou un lecteur sur la fenêtre pour l'analyser (un fichier : son
   dossier). Un diskray lancé en admin ne reçoit pas ce qu'on dépose depuis un Explorateur normal
   (règle de Windows).
@@ -95,6 +98,9 @@ target\release\diskray.exe ::all      # tous les lecteurs locaux (ni amovibles, 
   (`%LOCALAPPDATA%\diskray\scans`) pour rouvrir un lecteur sans attendre au lancement suivant :
   réglage « Garder entre deux lancements » (activé par défaut) et bouton pour les effacer. Les
   analyses faites en admin ne sont ni enregistrées ni rechargées ; un fichier abîmé est ignoré.
+  Ce qui prend du temps (décompression, lecture sur le disque, pistes de ménage, compression)
+  se fait en arrière-plan : passer vite d'un lecteur à l'autre ne fige pas l'interface. Un arbre
+  rouvert n'est vérifié qu'après 0,4 s d'affichage, et au plus une fois toutes les 5 s.
 - **Flèches** : case voisine sur la carte (frère, parent, enfant dans les anneaux et bandes) ·
   **Entrée** : entrer · **?** : liste des raccourcis
 - En mode **Par âge**, l'âge est aussi écrit dans les grandes cases (pas seulement la couleur)

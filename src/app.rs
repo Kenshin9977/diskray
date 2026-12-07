@@ -37,22 +37,30 @@ enum State {
     Scanning {
         root: PathBuf,
         prog: Arc<Progress>,
-        rx: Receiver<Result<Tree, ScanError>>,
+        rx: Receiver<Result<Opened, ScanError>>,
         started: Instant,
         /// Lecteur NTFS entier analysé sans droits admin : gain attendu en admin (×N).
         admin_hint: Option<u32>,
         /// Le scan passe par le partage réseau de WSL (disque verrouillé).
         wsl_slow: bool,
-        /// Position du journal NTFS juste avant l'analyse.
-        mark: Option<Mark>,
+        /// Position du journal NTFS de chaque lecteur juste avant l'analyse.
+        marks: Vec<Mark>,
+        /// Ouverture d'un arbre déjà analysé (décompression, lecture sur le disque).
+        opening: bool,
+        /// Vue à remettre une fois l'arbre ouvert.
+        restore: Option<Box<View>>,
     },
     Ready {
-        tree: Tree,
+        /// Partagé avec les calculs en arrière-plan (pistes, compression, « tous les
+        /// lecteurs ») ; une modification le recopie s'il est en cours de lecture.
+        tree: Arc<Tree>,
+        /// Le même arbre compressé, tant qu'il n'a pas changé : le garder ne coûte rien.
+        frozen: Fz,
         root: PathBuf,
         took: Duration,
         admin_hint: Option<u32>,
-        /// Position du journal NTFS à laquelle l'arbre correspond.
-        mark: Option<Mark>,
+        /// Position du journal NTFS (un par lecteur) à laquelle l'arbre correspond.
+        marks: Vec<Mark>,
         /// Fin de l'analyse ou de la dernière vérification.
         at: Instant,
     },
@@ -73,14 +81,11 @@ impl State {
     }
 }
 
-/// Arbre déjà analysé d'un autre lecteur ou dossier, gardé avec sa vue pour y revenir
-/// sans attendre.
-struct Kept {
-    root: PathBuf,
-    tree: Shelf,
+/// Vue d'un arbre gardé, remise à son retour.
+struct View {
     took: Duration,
     admin_hint: Option<u32>,
-    mark: Option<Mark>,
+    marks: Vec<Mark>,
     at: Instant,
     nav: History,
     selected: Option<u32>,
@@ -88,13 +93,68 @@ struct Kept {
     basket: Vec<u32>,
 }
 
+/// Arbre déjà analysé d'un autre lecteur ou dossier, gardé avec sa vue pour y revenir
+/// sans attendre : tel quel le temps de le compresser, puis compressé seulement.
+struct Kept {
+    root: PathBuf,
+    tree: Option<Arc<Tree>>,
+    frozen: Fz,
+    view: View,
+}
+
 /// Arbres gardés en plus de celui affiché (compressés : une douzaine de Mo pour C:).
 const KEEP: usize = 6;
 
-/// Arbre gardé : tel quel le temps de le compresser (en arrière-plan), puis compressé.
-enum Shelf {
-    Warm(Arc<Tree>, Option<std::thread::JoinHandle<Option<Frozen>>>),
-    Cold(Frozen),
+/// Délai avant de vérifier un arbre rouvert (on passe peut-être juste dessus), et écart
+/// minimal entre deux vérifications du même arbre.
+const CHECK_DEBOUNCE: Duration = Duration::from_millis(400);
+const CHECK_COOLDOWN: Duration = Duration::from_secs(5);
+
+/// Version compressée d'un arbre.
+enum Fz {
+    None,
+    Pending(std::thread::JoinHandle<Option<Arc<Frozen>>>),
+    Done(Arc<Frozen>),
+}
+
+impl Fz {
+    /// Compresse en arrière-plan, puis enregistre sur le disque si `save`.
+    fn start(tree: Arc<Tree>, save: Option<ToSave>) -> Fz {
+        std::thread::Builder::new()
+            .name("freeze".into())
+            .spawn(move || {
+                let f = tree.freeze().map(Arc::new);
+                if let (Some(f), Some(s)) = (&f, &save) {
+                    s.write(f);
+                }
+                f
+            })
+            .map_or(Fz::None, Fz::Pending)
+    }
+
+    /// Passe à `Done` si la compression est finie.
+    fn settle(&mut self) {
+        if let Fz::Pending(h) = self
+            && h.is_finished()
+            && let Fz::Pending(h) = std::mem::replace(self, Fz::None)
+        {
+            *self = h.join().ok().flatten().map_or(Fz::None, Fz::Done);
+        }
+    }
+
+    /// Attend la fin de la compression (et de l'enregistrement).
+    fn wait(&mut self) {
+        if let Fz::Pending(h) = std::mem::replace(self, Fz::None) {
+            *self = h.join().ok().flatten().map_or(Fz::None, Fz::Done);
+        }
+    }
+
+    fn done(&self) -> Option<&Arc<Frozen>> {
+        match self {
+            Fz::Done(f) => Some(f),
+            _ => None,
+        }
+    }
 }
 
 /// De quoi enregistrer un arbre sur le disque.
@@ -119,63 +179,55 @@ impl ToSave {
     }
 }
 
-impl Shelf {
-    /// Compresse l'arbre en arrière-plan, puis l'enregistre sur le disque si `save`.
-    fn new(tree: Tree, save: Option<ToSave>) -> Shelf {
-        let t = Arc::new(tree);
-        let t2 = Arc::clone(&t);
-        let h = std::thread::Builder::new()
-            .name("freeze".into())
-            .spawn(move || {
-                let f = t2.freeze();
-                if let (Some(f), Some(s)) = (&f, &save) {
-                    s.write(f);
-                }
-                f
-            })
-            .ok();
-        Shelf::Warm(t, h)
-    }
+/// Résultat d'une analyse ou de l'ouverture d'un arbre déjà analysé.
+struct Opened {
+    tree: Tree,
+    /// Arbre décompressé : sa version compressée (et la vue peut être remise).
+    frozen: Option<Arc<Frozen>>,
+    /// Positions du journal connues seulement à la fin (lecture sur le disque, « tous les
+    /// lecteurs »).
+    marks: Option<Vec<Mark>>,
+    /// Enregistré lors d'un lancement précédent : durée de l'analyse, gain en admin, âge.
+    saved: Option<(Duration, Option<u32>, Duration)>,
+    /// Fait (en partie) d'arbres déjà analysés : à vérifier par le journal.
+    verify: bool,
+}
 
-    /// Attend la fin de la compression (et de l'enregistrement).
-    fn wait(&mut self) {
-        if let Shelf::Warm(_, h) = self
-            && let Some(h) = h.take()
-        {
-            let _ = h.join();
+impl Opened {
+    fn scanned(tree: Tree) -> Opened {
+        Opened {
+            tree,
+            frozen: None,
+            marks: None,
+            saved: None,
+            verify: false,
         }
     }
+}
 
-    /// Passe à la version compressée si elle est prête.
-    fn settle(&mut self) {
-        if let Shelf::Warm(_, h @ Some(_)) = self
-            && h.as_ref().is_some_and(|h| h.is_finished())
-            && let Some(Ok(Some(f))) = h.take().map(|h| h.join())
-        {
-            *self = Shelf::Cold(f);
-        }
-    }
+/// Pistes de ménage en cours de calcul : (époque, taille sur disque), résultat.
+type TipsJob = ((u64, bool), Receiver<Vec<Tip>>);
 
-    /// L'arbre, prêt à afficher ; `None` si la décompression échoue.
-    fn take(self) -> Option<Tree> {
-        match self {
-            Shelf::Warm(t, h) => {
-                if let Some(h) = h {
-                    let _ = h.join();
-                }
-                Arc::try_unwrap(t).ok()
-            }
-            Shelf::Cold(f) => f.thaw(),
-        }
-    }
+type Job = Box<dyn FnOnce(&Progress) -> Result<Opened, ScanError> + Send>;
+
+/// Analyse de `root`, avec la position du journal prise juste avant.
+fn scan_job(root: PathBuf) -> Job {
+    Box::new(move |p| {
+        let m = usn::mark(&root.to_string_lossy());
+        scan::scan_with_method(&root, p).map(|t| Opened {
+            marks: Some(m.into_iter().collect()),
+            ..Opened::scanned(t)
+        })
+    })
 }
 
 /// Résultat de la vérification de l'arbre affiché.
 enum Checked {
     /// Rien n'a changé.
     Same,
-    /// Contenu direct des dossiers modifiés (`scan::scan_shallow`), dossiers illisibles exclus.
-    Dirs(Vec<(String, Tree)>),
+    /// Contenu direct des dossiers modifiés (`scan::scan_shallow`), dossiers illisibles
+    /// exclus ; et lecteurs de « tous les lecteurs » analysés de nouveau (journal dépassé).
+    Dirs(Vec<(String, Tree)>, Vec<(String, Tree)>),
     /// Dossiers créés depuis l'analyse, analysés en entier.
     Deep(Vec<(String, Tree)>),
     /// Nouvelle analyse complète (pas de journal, ou journal dépassé).
@@ -184,7 +236,7 @@ enum Checked {
 }
 
 struct Check {
-    rx: Receiver<(Checked, Option<Mark>)>,
+    rx: Receiver<(Checked, Vec<Mark>)>,
     prog: Arc<Progress>,
     /// `epoch` au départ : si l'arbre a changé entre-temps, la vérification est à refaire.
     epoch: u64,
@@ -324,6 +376,10 @@ pub struct App {
     refreshing: Option<Refresh>,
     /// Arbres des autres lecteurs et dossiers déjà analysés, le plus récent d'abord.
     kept: Vec<Kept>,
+    /// Vérification de l'arbre affiché à lancer à cette heure (voir `CHECK_DEBOUNCE`).
+    check_due: Option<Instant>,
+    /// Pistes de ménage en cours de calcul (en arrière-plan) pour cette clé.
+    tips_job: Option<TipsJob>,
     /// Vérification de l'arbre affiché (au retour sur un lecteur déjà analysé).
     checking: Option<Check>,
     /// Animations permises par Windows.
@@ -391,6 +447,8 @@ impl App {
             undo: None,
             refreshing: None,
             kept: Vec::new(),
+            check_due: None,
+            tips_job: None,
             checking: None,
             motion: sys::animations_enabled(),
             center_rect: egui::Rect::NOTHING,
@@ -416,13 +474,23 @@ impl App {
     }
 
     fn start_scan(&mut self, root: &Path) {
+        let root = PathBuf::from(normalize(&root.to_string_lossy()));
+        if scan::is_all(&root) {
+            self.start_all(&root, false);
+            return;
+        }
+        self.start_job(&root, scan_job(root.clone()), false, None);
+    }
+
+    /// Lance `job` en arrière-plan pour `root` : analyse, ou ouverture d'un arbre déjà
+    /// analysé (`opening`, vue `restore` remise à l'arrivée). L'arbre affiché est gardé.
+    fn start_job(&mut self, root: &Path, job: Job, opening: bool, restore: Option<Box<View>>) {
         // Tolère les guillemets et « C: » sans barre finale.
         let root = PathBuf::from(normalize(&root.to_string_lossy()));
         if let Err(e) = scan::check_target(&root) {
             self.error = Some(e.to_string());
             return;
         }
-        self.error = None;
         self.state.cancel();
         if let Some(r) = self.refreshing.take() {
             r.prog.cancel.store(true, Relaxed);
@@ -436,29 +504,16 @@ impl App {
         self.kept.retain(|k| !same_root(&k.root, &root));
         // Libère l'arbre précédent avant de rescanner.
         self.state = State::Idle;
-        self.map.clear();
-        self.part.clear();
-        self.denied_list = None;
-        self.basket.clear();
-        self.undo = None;
-        self.mask = None;
-        self.filter_key = None;
-        self.tips.clear();
-        self.tips_key = None;
-        self.flash = None;
-        self.epoch += 1;
+        self.reset_view();
         let prog = Arc::new(Progress::default());
         let (tx, rx) = channel();
-        let (p2, r2) = (prog.clone(), root.clone());
-        // Position du journal NTFS avant l'analyse : au retour, il dira ce qui a changé depuis.
-        let root_s = root.to_string_lossy();
-        let mark = (!scan::is_all(&root) && !linux::is_vhdx(&root) && !linux::is_wsl_path(&root_s))
-            .then(|| usn::mark(&root_s))
-            .flatten();
+        let p2 = prog.clone();
         std::thread::spawn(move || {
-            let r = scan::scan_with_method(&r2, &p2).map(|mut t| {
-                t.on_disk = on_disk;
-                t
+            let r = job(&p2).map(|mut o| {
+                if o.frozen.is_none() {
+                    o.tree.on_disk = on_disk;
+                }
+                o
             });
             let _ = tx.send(r);
         });
@@ -466,7 +521,7 @@ impl App {
         let all = scan::is_all(&root);
         // Lecteur NTFS entier sans droits admin : la lecture de la MFT irait bien plus vite.
         let letters: Vec<char> = if all {
-            scan::all_drives()
+            self.all_roots()
                 .iter()
                 .filter_map(|r| drive_letter(r))
                 .collect()
@@ -493,149 +548,266 @@ impl App {
             started: Instant::now(),
             admin_hint,
             wsl_slow,
-            mark,
+            marks: Vec::new(),
+            opening,
+            restore,
         };
-        self.nav.reset();
-        self.selected = None;
-        self.tree_panel.reset();
     }
 
-    /// Ouvre un lecteur ou un dossier : l'arbre gardé s'il y en a un (vérifié aussitôt par
-    /// le journal NTFS, ou par une analyse en arrière-plan), sinon une analyse.
-    fn open(&mut self, root: &Path) {
-        let root = PathBuf::from(normalize(&root.to_string_lossy()));
-        if matches!(&self.state, State::Ready { root: r, .. } if same_root(r, &root)) {
-            if self.checking.is_none() {
-                self.start_check();
-            }
-            return;
-        }
-        // En admin, on veut une analyse complète, pas celle enregistrée sans admin.
-        if self.keep_scans && !self.elevated && !self.kept.iter().any(|k| same_root(&k.root, &root))
-        {
-            self.load_saved(&root);
-        }
-        let Some(i) = self.kept.iter().position(|k| same_root(&k.root, &root)) else {
-            self.start_scan(&root);
-            return;
-        };
-        self.state.cancel();
-        if let Some(r) = self.refreshing.take() {
-            r.prog.cancel.store(true, Relaxed);
-        }
-        let k = self.kept.remove(i);
-        let Some(tree) = k.tree.take() else {
-            self.start_scan(&root);
-            return;
-        };
-        self.stash();
+    /// Tout ce qui dépend de l'arbre affiché, remis à zéro avant d'en afficher un autre.
+    fn reset_view(&mut self) {
         self.error = None;
         self.map.clear();
         self.part.clear();
         self.denied_list = None;
+        self.basket.clear();
         self.undo = None;
         self.mask = None;
         self.filter_key = None;
         self.tips.clear();
         self.tips_key = None;
+        self.tips_job = None;
         self.flash = None;
         self.preview_last = None;
         self.confirm = None;
+        self.check_due = None;
         self.epoch += 1;
-        self.path_input = if scan::is_all(&k.root) {
-            String::new()
-        } else {
-            k.root.to_string_lossy().into_owned()
-        };
-        self.nav = k.nav;
-        self.selected = k.selected;
-        self.tree_panel.set_expanded(k.expanded);
-        self.basket = k.basket;
-        self.state = State::Ready {
-            tree,
-            root: k.root,
-            took: k.took,
-            admin_hint: k.admin_hint,
-            mark: k.mark,
-            at: k.at,
-        };
-        self.start_check();
+        self.nav.reset();
+        self.selected = None;
+        self.tree_panel.reset();
     }
 
-    /// Analyse de `root` enregistrée lors d'un lancement précédent, mise avec les arbres
-    /// gardés (vérifiée ensuite par le journal comme eux).
-    fn load_saved(&mut self, root: &Path) {
-        let Some(s) = saved::load(&root.to_string_lossy()) else {
+    /// Lecteurs de « tous les lecteurs » : ni amovibles, ni réseau.
+    fn all_roots(&self) -> Vec<String> {
+        self.drives
+            .iter()
+            .filter(|d| !d.removable && !d.network)
+            .map(|d| d.root.clone())
+            .collect()
+    }
+
+    /// Enregistrer et relire les analyses sur le disque : réglage, et jamais en admin
+    /// (en admin, on veut une analyse complète, pas celle faite sans admin).
+    fn use_saved(&self) -> bool {
+        self.keep_scans && !self.elevated
+    }
+
+    /// « Tous les lecteurs » : les lecteurs déjà analysés (gardés en mémoire, ou enregistrés)
+    /// sont repris tels quels, puis vérifiés par le journal ; seuls les autres sont analysés.
+    /// `reuse` faux : nouvelle analyse de tous les lecteurs (bouton Rescanner).
+    fn start_all(&mut self, root: &Path, reuse: bool) {
+        if !matches!(&self.state, State::Ready { root: r, .. } if scan::is_all(r)) {
+            self.stash();
+        }
+        let use_saved = reuse && self.use_saved();
+        let (mut reused, mut all_known) = (false, true);
+        let parts: Vec<(String, Option<scan::Known>)> = self
+            .all_roots()
+            .into_iter()
+            .map(|r| {
+                let k = self.kept.iter().find(|k| same_root(&k.root, Path::new(&r)));
+                let mark = k.and_then(|k| (k.view.marks.len() == 1).then(|| k.view.marks[0]));
+                let known: Option<scan::Known> = match k.filter(|_| reuse) {
+                    Some(Kept { tree: Some(t), .. }) => {
+                        let t = Arc::clone(t);
+                        Some(Box::new(move || Some((Arc::unwrap_or_clone(t), mark))))
+                    }
+                    Some(Kept {
+                        frozen: Fz::Done(f),
+                        ..
+                    }) => {
+                        let f = Arc::clone(f);
+                        Some(Box::new(move || f.thaw().map(|t| (t, mark))))
+                    }
+                    _ if use_saved => {
+                        let r2 = r.clone();
+                        Some(Box::new(move || {
+                            saved::load(&r2).map(|s| (s.tree, Some(s.mark)))
+                        }))
+                    }
+                    _ => None,
+                };
+                reused |= known.is_some();
+                all_known &= known.is_some();
+                (r, known)
+            })
+            .collect();
+        let job: Job = Box::new(move |p| {
+            scan::scan_parts(parts, tr("Tous les lecteurs"), p).map(|(tree, marks)| Opened {
+                marks: Some(marks),
+                verify: reused,
+                ..Opened::scanned(tree)
+            })
+        });
+        // « Ouverture » seulement si aucun lecteur n'est à analyser.
+        self.start_job(root, job, all_known, None);
+    }
+
+    /// Vérification de l'arbre affiché, après un court délai (on ne fait peut-être que
+    /// passer) et pas plus d'une fois par `CHECK_COOLDOWN`.
+    fn schedule_check(&mut self) {
+        let State::Ready { at, .. } = &self.state else {
             return;
         };
-        self.kept.push(Kept {
-            root: root.to_path_buf(),
-            tree: Shelf::Warm(Arc::new(s.tree), None),
-            took: s.took,
-            admin_hint: s.admin_hint,
-            mark: Some(s.mark),
-            at: Instant::now()
-                .checked_sub(s.age)
-                .unwrap_or_else(Instant::now),
-            nav: History::default(),
-            selected: None,
-            expanded: std::collections::HashSet::new(),
-            basket: Vec::new(),
-        });
+        self.check_due = Some((Instant::now() + CHECK_DEBOUNCE).max(*at + CHECK_COOLDOWN));
+    }
+
+    /// Ouvre un lecteur ou un dossier : l'arbre gardé s'il y en a un (vérifié ensuite par
+    /// le journal NTFS, ou par une analyse en arrière-plan), sinon celui enregistré sur le
+    /// disque, sinon une analyse. Ce qui prend du temps se fait en arrière-plan.
+    fn open(&mut self, root: &Path) {
+        let root = PathBuf::from(normalize(&root.to_string_lossy()));
+        if matches!(&self.state, State::Ready { root: r, .. } if same_root(r, &root)) {
+            if self.checking.is_none() && self.check_due.is_none() {
+                self.schedule_check();
+            }
+            return;
+        }
+        if matches!(&self.state, State::Scanning { root: r, .. } if same_root(r, &root)) {
+            return; // déjà en cours
+        }
+        let Some(i) = self.kept.iter().position(|k| same_root(&k.root, &root)) else {
+            if scan::is_all(&root) {
+                self.start_all(&root, true);
+            } else if self.use_saved() {
+                let r = root.clone();
+                let job: Job = Box::new(move |p| match saved::load(&r.to_string_lossy()) {
+                    Some(s) => Ok(Opened {
+                        tree: s.tree,
+                        frozen: Some(Arc::new(s.frozen)),
+                        marks: Some(vec![s.mark]),
+                        saved: Some((s.took, s.admin_hint, s.age)),
+                        verify: true,
+                    }),
+                    None => scan_job(r)(p),
+                });
+                self.start_job(&root, job, true, None);
+            } else {
+                self.start_scan(&root);
+            }
+            return;
+        };
+        let k = self.kept.remove(i);
+        match (k.tree, k.frozen) {
+            (Some(tree), frozen) => {
+                self.state.cancel();
+                if let Some(r) = self.refreshing.take() {
+                    r.prog.cancel.store(true, Relaxed);
+                }
+                self.stash();
+                self.reset_view();
+                self.path_input = if scan::is_all(&k.root) {
+                    String::new()
+                } else {
+                    k.root.to_string_lossy().into_owned()
+                };
+                let v = k.view;
+                self.nav = v.nav;
+                self.selected = v.selected;
+                self.tree_panel.set_expanded(v.expanded);
+                self.basket = v.basket;
+                self.state = State::Ready {
+                    tree,
+                    frozen,
+                    root: k.root,
+                    took: v.took,
+                    admin_hint: v.admin_hint,
+                    marks: v.marks,
+                    at: v.at,
+                };
+                self.schedule_check();
+            }
+            (None, Fz::Done(f)) => {
+                // Décompression en arrière-plan ; si elle échoue, nouvelle analyse.
+                let r = k.root.clone();
+                let job: Job = Box::new(move |p| match f.thaw() {
+                    Some(tree) => Ok(Opened {
+                        tree,
+                        frozen: Some(f),
+                        marks: None,
+                        saved: None,
+                        verify: true,
+                    }),
+                    None => scan_job(r)(p),
+                });
+                self.start_job(&root, job, true, Some(Box::new(k.view)));
+            }
+            _ => self.start_scan(&root),
+        }
     }
 
     /// De quoi enregistrer cet arbre, si le réglage le permet : analyse sans admin d'un
-    /// lecteur à journal NTFS (sinon rien ne dirait au lancement suivant s'il est à jour).
+    /// seul lecteur ou dossier, à journal NTFS (sinon rien ne dirait au lancement suivant
+    /// s'il est à jour).
     fn to_save(
         &self,
         root: &Path,
-        mark: Option<Mark>,
+        marks: &[Mark],
         took: Duration,
         admin_hint: Option<u32>,
         at: Instant,
     ) -> Option<ToSave> {
-        (self.keep_scans && !self.elevated).then_some(())?;
-        Some(ToSave {
+        let &[mark] = marks else { return None };
+        (self.use_saved() && !scan::is_all(root)).then(|| ToSave {
             root: root.to_string_lossy().into_owned(),
-            mark: mark?,
+            mark,
             took,
             admin_hint,
             at,
         })
     }
 
-    /// Garde l'arbre affiché, avec sa vue, pour y revenir plus tard.
+    /// Garde l'arbre affiché, avec sa vue, pour y revenir plus tard. Il est compressé en
+    /// arrière-plan, sauf s'il l'est déjà (arbre rouvert et inchangé).
     fn stash(&mut self) {
         self.cancel_check();
+        self.check_due = None;
         if !matches!(self.state, State::Ready { .. }) {
             return;
         }
         let State::Ready {
             tree,
+            frozen,
             root,
             took,
             admin_hint,
-            mark,
+            marks,
             at,
         } = std::mem::replace(&mut self.state, State::Idle)
         else {
             return;
         };
         self.kept.retain(|k| !same_root(&k.root, &root));
-        let save = self.to_save(&root, mark, took, admin_hint, at);
+        let save = self.to_save(&root, &marks, took, admin_hint, at);
+        let frozen = match frozen {
+            Fz::Done(f) => {
+                // Déjà compressé : seulement réenregistré (position du journal à jour).
+                if let Some(s) = save {
+                    let f2 = Arc::clone(&f);
+                    std::thread::spawn(move || s.write(&f2));
+                }
+                Fz::Done(f)
+            }
+            Fz::Pending(h) => Fz::Pending(h),
+            Fz::None => Fz::start(Arc::clone(&tree), save),
+        };
+        let tree = frozen.done().is_none().then_some(tree);
         self.kept.insert(
             0,
             Kept {
                 root,
-                tree: Shelf::new(tree, save),
-                took,
-                admin_hint,
-                mark,
-                at,
-                nav: std::mem::take(&mut self.nav),
-                selected: self.selected.take(),
-                expanded: self.tree_panel.take_expanded(),
-                basket: std::mem::take(&mut self.basket),
+                tree,
+                frozen,
+                view: View {
+                    took,
+                    admin_hint,
+                    marks,
+                    at,
+                    nav: std::mem::take(&mut self.nav),
+                    selected: self.selected.take(),
+                    expanded: self.tree_panel.take_expanded(),
+                    basket: std::mem::take(&mut self.basket),
+                },
             },
         );
         self.kept.truncate(KEEP);
@@ -654,47 +826,87 @@ impl App {
         let State::Ready {
             tree,
             root,
-            mark,
+            marks,
             at,
             ..
         } = &self.state
         else {
             return;
         };
-        let (mark, root, method, on_disk, since) =
-            (*mark, root.clone(), tree.method, tree.on_disk, *at);
+        let (marks, root, method, on_disk, since) =
+            (marks.clone(), root.clone(), tree.method, tree.on_disk, *at);
+        // « Tous les lecteurs » : chaque lecteur est vérifié à part.
+        let drives: Vec<String> = if tree.multi {
+            tree.children(0).map(|c| tree.name(c).to_string()).collect()
+        } else {
+            Vec::new()
+        };
         let prog = Arc::new(Progress::default());
         let (tx, rx) = channel();
         let p2 = prog.clone();
         std::thread::spawn(move || {
-            let full = |mark: Option<Mark>| {
-                let r = match scan::scan_with_method(&root, &p2) {
+            let cancelled = || p2.cancel.load(Relaxed);
+            let shallow = |dirs: Vec<String>, top: Option<String>| -> Vec<(String, Tree)> {
+                let under = |d: &str| {
+                    let Some(top) = &top else { return true };
+                    let d = d.to_lowercase();
+                    d.trim_end_matches('\\') == top || d.starts_with(&format!("{top}\\"))
+                };
+                dirs.into_iter()
+                    .filter(|d| under(d))
+                    .take_while(|_| !cancelled())
+                    .filter_map(|d| scan::scan_shallow(&d, method).ok().map(|t| (d, t)))
+                    .collect()
+            };
+            let res = if drives.is_empty() {
+                let full = |now: Vec<Mark>| match scan::scan_with_method(&root, &p2) {
                     Ok(mut t) => {
                         t.on_disk = on_disk;
-                        Checked::Full(t)
+                        (Checked::Full(t), now)
                     }
-                    Err(e) => Checked::Failed(e.to_string()),
+                    Err(e) => (Checked::Failed(e.to_string()), now),
                 };
-                (r, mark)
-            };
-            let res = match mark.map(|m| usn::changes(&m)) {
-                Some((Changes::None, now)) => (Checked::Same, now),
-                Some((Changes::Dirs(dirs), now)) => {
-                    let top = root.to_string_lossy().trim_end_matches('\\').to_lowercase();
-                    let under = |d: &str| {
-                        let d = d.to_lowercase();
-                        d.trim_end_matches('\\') == top || d.starts_with(&format!("{top}\\"))
-                    };
-                    let list = dirs
-                        .into_iter()
-                        .filter(|d| under(d))
-                        .filter_map(|d| scan::scan_shallow(&d, method).ok().map(|t| (d, t)))
-                        .collect();
-                    (Checked::Dirs(list), now)
+                match marks.first().map(usn::changes) {
+                    Some((Changes::None, now)) => (Checked::Same, now.into_iter().collect()),
+                    Some((Changes::Dirs(dirs), now)) => {
+                        let top = root.to_string_lossy().trim_end_matches('\\').to_lowercase();
+                        (
+                            Checked::Dirs(shallow(dirs, Some(top)), Vec::new()),
+                            now.into_iter().collect(),
+                        )
+                    }
+                    // Journal recréé ou dépassé : la nouvelle position est prise avant l'analyse.
+                    Some((Changes::Unknown, now)) => full(now.into_iter().collect()),
+                    None => full(Vec::new()),
                 }
-                // Journal recréé ou dépassé : la nouvelle position est prise avant l'analyse.
-                Some((Changes::Unknown, now)) => full(now),
-                None => full(None),
+            } else {
+                let (mut now, mut dirs, mut redo) = (Vec::new(), Vec::new(), Vec::new());
+                for d in drives {
+                    let m = marks.iter().find(|m| drive_letter(&d) == Some(m.letter));
+                    match m.map(usn::changes) {
+                        Some((Changes::None, Some(n))) => now.push(n),
+                        Some((Changes::Dirs(v), Some(n))) => {
+                            dirs.extend(v);
+                            now.push(n);
+                        }
+                        // Journal dépassé, ou lecteur sans journal : analysé de nouveau.
+                        _ => redo.push(d),
+                    }
+                }
+                let list = shallow(dirs, None);
+                let mut drives = Vec::new();
+                for d in redo {
+                    if cancelled() {
+                        break;
+                    }
+                    let m = usn::mark(&d);
+                    if let Ok(mut t) = scan::scan_with_method(Path::new(&d), &p2) {
+                        t.on_disk = on_disk;
+                        now.extend(m);
+                        drives.push((d, t));
+                    }
+                }
+                (Checked::Dirs(list, drives), now)
             };
             let _ = tx.send(res);
         });
@@ -707,7 +919,7 @@ impl App {
     }
 
     /// Analyse en entier les dossiers créés depuis l'analyse.
-    fn start_deep(&mut self, dirs: Vec<String>, now: Option<Mark>, since: Instant) {
+    fn start_deep(&mut self, dirs: Vec<String>, now: Vec<Mark>, since: Instant) {
         let on_disk = self.tree().is_some_and(|t| t.on_disk);
         let prog = Arc::new(Progress::default());
         let (tx, rx) = channel();
@@ -752,7 +964,7 @@ impl App {
         }
         let mut deep = Vec::new();
         let res = match res {
-            Checked::Dirs(l) if l.is_empty() => Checked::Same,
+            Checked::Dirs(l, d) if l.is_empty() && d.is_empty() => Checked::Same,
             r => r,
         };
         match res {
@@ -765,10 +977,14 @@ impl App {
                     false,
                 );
             }
-            Checked::Dirs(list) => {
+            Checked::Dirs(list, drives) => {
                 let n = list.len();
+                let redone = !drives.is_empty();
+                self.regraft(drives);
                 deep = self.apply_shallow(list);
-                let msg = if n == 1 {
+                let msg = if n == 0 && redone {
+                    tr("Mis à jour : nouvelle analyse terminée").to_string()
+                } else if n == 1 {
                     tr("Mis à jour : 1 dossier modifié depuis l'analyse").to_string()
                 } else {
                     trf(
@@ -779,7 +995,9 @@ impl App {
                 self.notify(msg, false);
             }
             Checked::Deep(list) => {
-                if let State::Ready { tree, .. } = &mut self.state {
+                if let State::Ready { tree, frozen, .. } = &mut self.state {
+                    *frozen = Fz::None;
+                    let tree = Arc::make_mut(tree);
                     for (p, sub) in list {
                         if let Some(at) = tree.find(&p) {
                             tree.graft(at, sub);
@@ -797,8 +1015,8 @@ impl App {
                 return;
             }
         }
-        if let State::Ready { mark, at, .. } = &mut self.state {
-            *mark = now;
+        if let State::Ready { marks, at, .. } = &mut self.state {
+            marks.clone_from(&now);
             *at = Instant::now();
         }
         if !deep.is_empty() {
@@ -809,19 +1027,45 @@ impl App {
     /// Arbre sorti de l'état le temps d'une mise à jour (pour remettre les numéros à jour
     /// dans la vue pendant qu'on le lit).
     fn take_tree(&mut self) -> Option<Tree> {
-        let State::Ready { tree, .. } = &mut self.state else {
+        let State::Ready { tree, frozen, .. } = &mut self.state else {
             return None;
         };
-        Some(std::mem::replace(
-            tree,
-            Builder::new("").finish(Method::Walk),
-        ))
+        *frozen = Fz::None;
+        let t = std::mem::replace(tree, Arc::new(Builder::new("").finish(Method::Walk)));
+        Some(Arc::unwrap_or_clone(t))
     }
 
     fn put_tree(&mut self, t: Tree) {
-        if let State::Ready { tree, .. } = &mut self.state {
-            *tree = t;
+        if let State::Ready { tree: slot, .. } = &mut self.state {
+            *slot = Arc::new(t);
         }
+    }
+
+    /// Remplace des lecteurs entiers de « tous les lecteurs » par leur nouvelle analyse,
+    /// en gardant la vue (par les chemins).
+    fn regraft(&mut self, drives: Vec<(String, Tree)>) {
+        if drives.is_empty() {
+            return;
+        }
+        let Some(mut t) = self.take_tree() else {
+            return;
+        };
+        for (p, sub) in drives {
+            if let Some(at) = t.find(&p) {
+                t.graft(at, sub);
+            }
+        }
+        // Les anciens nœuds restent rattachés à leurs anciens parents : leur chemin se lit
+        // encore, et désigne le nouveau nœud.
+        self.remap(&|x| {
+            let b = x & !FILES_BIT;
+            if t.is_alive(b) {
+                return Some(x);
+            }
+            t.find(&t.path(b)).map(|n| n | (x & FILES_BIT))
+        });
+        self.put_tree(t);
+        self.tree_changed();
     }
 
     /// Nouveaux numéros des nœuds référencés par la vue (`None` : disparu).
@@ -896,9 +1140,10 @@ impl App {
             root,
             started,
             admin_hint,
-            mark,
+            marks,
+            restore,
             ..
-        } = &self.state
+        } = &mut self.state
         else {
             return;
         };
@@ -906,9 +1151,15 @@ impl App {
             ctx.request_repaint_after(Duration::from_millis(100));
             return;
         };
-        let (took, root, admin_hint, mark) = (started.elapsed(), root.clone(), *admin_hint, *mark);
-        let tree = match res {
-            Ok(t) => t,
+        let (took, root, admin_hint, marks, restore) = (
+            started.elapsed(),
+            root.clone(),
+            *admin_hint,
+            std::mem::take(marks),
+            restore.take(),
+        );
+        let o = match res {
+            Ok(o) => o,
             Err(e) => {
                 self.error = (!matches!(e, ScanError::Cancelled)).then(|| e.to_string());
                 self.state = State::Idle;
@@ -916,30 +1167,52 @@ impl App {
             }
         };
         if let Some(out) = std::env::var_os("DISKRAY_BENCH") {
-            write_bench(&out, &tree, took);
+            write_bench(&out, &o.tree, took);
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
+        // La vue n'est remise que sur l'arbre décompressé (pas sur une nouvelle analyse).
+        let restore = restore.filter(|_| o.frozen.is_some());
+        let now = Instant::now();
+        let (took, admin_hint, at, marks) = match (&restore, o.saved) {
+            (Some(v), _) => (v.took, v.admin_hint, v.at, v.marks.clone()),
+            (None, Some((t, h, age))) => (t, h, now.checked_sub(age).unwrap_or(now), Vec::new()),
+            (None, None) => (took, admin_hint, now, marks),
+        };
+        let marks = o.marks.unwrap_or(marks);
         self.state = State::Ready {
-            tree,
+            tree: Arc::new(o.tree),
+            frozen: o.frozen.map_or(Fz::None, Fz::Done),
             root,
             took,
             admin_hint,
-            mark,
-            at: Instant::now(),
+            marks,
+            at,
         };
+        if let Some(v) = restore {
+            self.nav = v.nav;
+            self.selected = v.selected;
+            self.tree_panel.set_expanded(v.expanded);
+            self.basket = v.basket;
+        }
+        if o.verify {
+            self.schedule_check();
+        }
         self.drives = sys::drives();
         self.distros = linux::distros();
     }
 
     fn tree(&self) -> Option<&Tree> {
         match &self.state {
-            State::Ready { tree, .. } => Some(tree),
+            State::Ready { tree, .. } => Some(&**tree),
             _ => None,
         }
     }
 
     /// L'arbre a changé : images, filtre et pistes à recalculer.
     fn tree_changed(&mut self) {
+        if let State::Ready { frozen, .. } = &mut self.state {
+            *frozen = Fz::None;
+        }
         self.epoch += 1;
         self.map.invalidate();
         self.part.invalidate();
@@ -1377,7 +1650,9 @@ impl App {
                 }
             }
         }
-        if let State::Ready { tree, .. } = &mut self.state {
+        if let State::Ready { tree, frozen, .. } = &mut self.state {
+            *frozen = Fz::None;
+            let tree = Arc::make_mut(tree);
             for g in &done {
                 tree.remove(g.0);
                 if tree.is_ancestor(g.0, self.nav.view) {
@@ -1460,7 +1735,9 @@ impl App {
         let Some(u) = self.undo.take() else { return };
         let mut back = 0;
         let mut errors = Vec::new();
-        if let State::Ready { tree, .. } = &mut self.state {
+        if let State::Ready { tree, frozen, .. } = &mut self.state {
+            *frozen = Fz::None;
+            let tree = Arc::make_mut(tree);
             for (g, r) in u.items.iter().zip(res) {
                 match r {
                     Ok(()) => {
@@ -1537,9 +1814,11 @@ impl App {
                 return;
             }
         };
-        let State::Ready { tree, .. } = &mut self.state else {
+        let State::Ready { tree, frozen, .. } = &mut self.state else {
             return;
         };
+        *frozen = Fz::None;
+        let tree = Arc::make_mut(tree);
         let at = r.node;
         tree.graft(at, sub);
         let t = &*tree;
@@ -1591,10 +1870,22 @@ impl App {
         if self.nav.view != 0 && self.folder_exts.as_ref().is_none_or(|f| f.0 != fk) {
             self.folder_exts = Some((fk, tree.exts_under(self.nav.view)));
         }
+        // Pistes de ménage : un parcours complet de l'arbre (centaines de ms sur un grand
+        // lecteur), en arrière-plan.
         let tk = (self.epoch, tree.on_disk);
-        if self.tips_key != Some(tk) {
-            self.tips = filter::tips(tree, now());
-            self.tips_key = Some(tk);
+        if self.tips_key != Some(tk) && self.tips_job.as_ref().is_none_or(|j| j.0 != tk) {
+            let (t, (tx, rx), at) = (Arc::clone(tree), channel(), now());
+            std::thread::spawn(move || {
+                let _ = tx.send(filter::tips(&t, at));
+            });
+            self.tips_job = Some((tk, rx));
+        }
+        if let Some((k, rx)) = &self.tips_job
+            && let Ok(v) = rx.try_recv()
+        {
+            self.tips = v;
+            self.tips_key = Some(*k);
+            self.tips_job = None;
         }
     }
 
@@ -1837,36 +2128,88 @@ impl eframe::App for App {
     /// Enregistre l'arbre affiché et attend ceux en cours d'enregistrement.
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         self.cancel_check();
-        if let State::Ready {
-            tree,
-            root,
-            took,
-            admin_hint,
-            mark,
-            at,
-        } = &self.state
-            && let Some(s) = self.to_save(root, *mark, *took, *admin_hint, *at)
-            && let Some(f) = tree.freeze()
+        let save = match &self.state {
+            State::Ready {
+                root,
+                took,
+                admin_hint,
+                marks,
+                at,
+                ..
+            } => self.to_save(root, marks, *took, *admin_hint, *at),
+            _ => None,
+        };
+        if let State::Ready { tree, frozen, .. } = &mut self.state
+            && let Some(s) = save
         {
-            s.write(&f);
+            frozen.wait();
+            if let Some(f) = frozen
+                .done()
+                .cloned()
+                .or_else(|| tree.freeze().map(Arc::new))
+            {
+                s.write(&f);
+            }
         }
         for k in &mut self.kept {
-            k.tree.wait();
+            k.frozen.wait();
         }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let t0 = Instant::now();
+        self.draw(ui);
+        slow_frame(t0);
+    }
+}
+
+/// DISKRAY_SLOW_FRAMES=fichier : note les images de plus de 30 ms (interface figée).
+fn slow_frame(t0: Instant) {
+    use std::io::Write;
+    static FILE: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    let took = t0.elapsed();
+    if took < Duration::from_millis(30) {
+        return;
+    }
+    if let Some(p) = FILE.get_or_init(|| std::env::var_os("DISKRAY_SLOW_FRAMES").map(PathBuf::from))
+        && let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(p)
+    {
+        let at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_millis());
+        let _ = writeln!(f, "{at} {} ms", took.as_millis());
+    }
+}
+
+impl App {
+    fn draw(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         self.poll_scan(&ctx);
         self.poll_check(&ctx);
-        self.kept.iter_mut().for_each(|k| k.tree.settle());
-        if self
-            .kept
-            .iter()
-            .any(|k| matches!(k.tree, Shelf::Warm(_, Some(_))))
-        {
-            // Pour libérer l'arbre non compressé même si rien ne bouge à l'écran.
-            ctx.request_repaint_after(Duration::from_millis(250));
+        for k in &mut self.kept {
+            k.frozen.settle();
+            if k.frozen.done().is_some() {
+                k.tree = None; // la version compressée suffit
+            }
+        }
+        if let State::Ready { frozen, .. } = &mut self.state {
+            frozen.settle();
+        }
+        if self.kept.iter().any(|k| matches!(k.frozen, Fz::Pending(_))) || self.tips_job.is_some() {
+            // Pour libérer l'arbre non compressé et afficher les pistes même si rien ne bouge.
+            ctx.request_repaint_after(Duration::from_millis(100));
+        }
+        if let Some(due) = self.check_due {
+            let now = Instant::now();
+            if now < due {
+                ctx.request_repaint_after(due - now);
+            } else if self.checking.is_none() && matches!(self.state, State::Ready { .. }) {
+                self.check_due = None;
+                self.start_check();
+            }
         }
         self.poll_update(&ctx);
         if self.deleting.is_some() || self.refreshing.is_some() || self.undo.is_some() {
@@ -2177,7 +2520,9 @@ impl App {
                 match std::fs::rename(&old, &target) {
                     Ok(()) => {
                         self.renaming = None;
-                        if let State::Ready { tree, .. } = &mut self.state {
+                        if let State::Ready { tree, frozen, .. } = &mut self.state {
+                            *frozen = Fz::None;
+                            let tree = Arc::make_mut(tree);
                             tree.rename(n, &new);
                         }
                         self.tree_changed();
@@ -2496,7 +2841,7 @@ impl App {
             .root()
             .map(|r| r.to_string_lossy().to_uppercase());
         let tree = match &self.state {
-            State::Ready { tree, .. } => Some(tree),
+            State::Ready { tree, .. } => Some(&**tree),
             _ => None,
         };
         let (exts, exts_folder) = tree.map_or((&[][..], None), |t| {
@@ -2572,8 +2917,9 @@ impl App {
             self.map.invalidate();
             self.part.invalidate();
         }
-        if let (Some(v), State::Ready { tree, .. }) = (req.on_disk, &mut self.state) {
-            tree.on_disk = v;
+        if let (Some(v), State::Ready { tree, frozen, .. }) = (req.on_disk, &mut self.state) {
+            *frozen = Fz::None;
+            Arc::make_mut(tree).on_disk = v;
             self.map.invalidate();
             self.part.invalidate();
         }
@@ -2646,19 +2992,27 @@ impl App {
             root,
             admin_hint,
             wsl_slow,
+            opening,
             ..
         } = &self.state
         else {
             return;
         };
         let (mut cancel, mut relaunch) = (false, false);
+        // Ouverture d'un arbre déjà analysé : rien à compter tant qu'aucune analyse ne tourne.
+        let quick = *opening && prog.dirs.load(Relaxed) == 0;
+        let fmt = if quick {
+            "Ouverture de {}…"
+        } else {
+            "Analyse de {}\n\n{} dossiers · {} fichiers · {}\n{} s"
+        };
         let msg = trf(
-            "Analyse de {}\n\n{} dossiers · {} fichiers · {}\n{} s",
+            fmt,
             &[
                 &if scan::is_all(root) {
-                    scan::all_drives()
+                    self.all_roots()
                         .iter()
-                        .map(|r| &r[..2])
+                        .map(|r| r[..2].to_string())
                         .collect::<Vec<_>>()
                         .join(" ")
                 } else {
@@ -2677,6 +3031,9 @@ impl App {
             ui.label(RichText::new(msg).size(15.0));
             ui.add_space(10.0);
             cancel = ui.button(tr("Annuler")).clicked();
+            if quick {
+                return;
+            }
             if *wsl_slow {
                 ui.add_space(24.0);
                 ui.label(RichText::new(Method::WalkWsl.explanation().unwrap_or_default()).size(13.5).color(WARN));

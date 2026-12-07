@@ -186,7 +186,7 @@ impl IntoName for String {
 }
 
 /// Nœuds et noms en blocs fixes.
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Store {
     nodes: Vec<Vec<Node>>,
     names: Vec<String>,
@@ -495,6 +495,7 @@ impl Builder {
     }
 }
 
+#[derive(Clone)]
 pub struct Tree {
     store: Store,
     pub dirs: u64,
