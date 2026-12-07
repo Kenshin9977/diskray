@@ -273,7 +273,10 @@ mod tests {
     fn sees_a_new_file() {
         let dir = std::env::temp_dir().join(format!("diskray-usn-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
+        // Nom long : le journal ne donne pas les noms courts (RUNNER~1 sur GitHub Actions).
+        let dir = std::fs::canonicalize(&dir).unwrap();
         let dir_s = dir.to_string_lossy().to_string();
+        let dir_s = dir_s.strip_prefix(r"\\?\").unwrap_or(&dir_s).to_string();
         let Some(m) = mark(&dir_s) else {
             return; // pas de journal sur ce lecteur
         };
