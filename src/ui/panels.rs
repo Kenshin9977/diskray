@@ -240,8 +240,9 @@ pub fn undo_toast(ui: &egui::Ui, area: Rect, text: &str, left: f32) -> bool {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(text).color(TEXT));
                         ui.add_space(10.0);
-                        let b =
-                            egui::Button::new(RichText::new(tr("Annuler")).strong().color(ACCENT));
+                        let b = egui::Button::new(
+                            RichText::new(tr("Restaurer")).strong().color(ACCENT),
+                        );
                         undo = ui
                             .add(b)
                             .on_hover_text(tr("Remettre en place depuis la Corbeille (Ctrl+Z)"))

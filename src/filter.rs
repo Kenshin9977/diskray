@@ -536,7 +536,8 @@ pub fn tips(tree: &Tree, now: u32) -> Vec<Tip> {
             if m.total >= TIP_MIN {
                 out.push(Tip {
                     label,
-                    filter: text.to_string(),
+                    // Écrit dans la langue de l'interface (le filtre comprend les quatre).
+                    filter: crate::i18n::tr(text).to_string(),
                     count: m.count,
                     total: m.total,
                 });

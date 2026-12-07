@@ -493,6 +493,12 @@ fn table() -> &'static HashMap<&'static str, [&'static str; 3]> {
             ("Fichiers de ce dossier", ["Files in this folder", "Archivos de esta carpeta", "Dateien in diesem Ordner"]),
             ("Fichier", ["File", "Archivo", "Datei"]),
             ("{} · {} · {} fichiers · {} % de l'analyse", ["{} · {} · {} files · {} % of the scan", "{} · {} · {} archivos · {} % del análisis", "{} · {} · {} Dateien · {} % des Scans"]),
+            ("{} · {} · {} % de l'analyse", ["{} · {} · {} % of the scan", "{} · {} · {} % del análisis", "{} · {} · {} % des Scans"]),
+            // Filtres des pistes de ménage, écrits dans la langue de l'interface.
+            ("Restaurer", ["Restore", "Restaurar", "Wiederherstellen"]),
+            (">1Go", [">1GB", ">1GB", ">1GB"]),
+            (">2ans", [">2y", ">2años", ">2jahre"]),
+            (":doublons", [":duplicates", ":duplicados", ":duplikate"]),
             ("Double-clic : entrer · Clic droit : actions · Suppr : Corbeille", [
                 "Double-click: open · Right-click: actions · Del: Recycle Bin",
                 "Doble clic: entrar · Clic derecho: acciones · Supr: Papelera",

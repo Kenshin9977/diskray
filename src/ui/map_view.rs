@@ -506,15 +506,22 @@ pub fn tooltip(ui: &mut egui::Ui, tree: &Tree, n: u32) {
     };
     let share = tree.size(n) as f64 * 100.0 / tree.size(0).max(1) as f64;
     ui.label(RichText::new(tree.path(n)).strong());
-    ui.label(trf(
-        "{} · {} · {} fichiers · {} % de l'analyse",
-        &[
-            &kind,
-            &sizes_text(tree, n),
-            &fmt_count(tree.files(n)),
-            &fnum(share, 2),
-        ],
-    ));
+    ui.label(if tree.kind(n) == Kind::File {
+        trf(
+            "{} · {} · {} % de l'analyse",
+            &[&kind, &sizes_text(tree, n), &fnum(share, 2)],
+        )
+    } else {
+        trf(
+            "{} · {} · {} fichiers · {} % de l'analyse",
+            &[
+                &kind,
+                &sizes_text(tree, n),
+                &fmt_count(tree.files(n)),
+                &fnum(share, 2),
+            ],
+        )
+    });
     if tree.kind(n) == Kind::Files
         && let Some(e) = tree.ext(n)
     {
