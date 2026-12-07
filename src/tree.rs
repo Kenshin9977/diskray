@@ -12,6 +12,9 @@ use crate::i18n::tr;
 use std::collections::HashMap;
 use std::ops::Range;
 
+mod pack;
+pub use pack::Frozen;
+
 pub const NONE: u32 = u32::MAX;
 pub const FILES_BIT: u32 = 1 << 31;
 
@@ -1024,6 +1027,20 @@ impl Tree {
         n.name_len = nm.1;
     }
 
+    /// Nœuds rattachés à la racine, chaque parent avant ses enfants (parcours en largeur).
+    /// L'ordre des numéros ne suffit pas : une mise à jour partielle (`graft_shallow`)
+    /// déplace des dossiers après leurs propres enfants.
+    pub fn order(&self) -> Vec<u32> {
+        let mut v = Vec::with_capacity(self.len());
+        v.push(0);
+        let mut k = 0;
+        while let Some(&i) = v.get(k) {
+            k += 1;
+            v.extend(self.children(i));
+        }
+        v
+    }
+
     /// Tous les enfants réels (dossiers et gros fichiers), même vides, sans « [fichiers] ».
     pub fn children(&self, id: u32) -> Range<u32> {
         if Self::is_virtual(id) {
@@ -1113,6 +1130,14 @@ mod tests {
         assert_eq!(t.parent(a_x), a);
         assert!(t.is_alive(a_x));
         assert_eq!(t.dirs, 4); // R, a, x, c
+        // « x » a maintenant un numéro plus petit que son parent : l'ordre le remet après.
+        let order = t.order();
+        assert_eq!(order.len(), 4);
+        let pos = |n| order.iter().position(|&o| o == n).unwrap();
+        assert!(pos(a) < pos(a_x));
+        let f = crate::filter::Filter::parse(r#""x""#).unwrap();
+        let m = crate::filter::apply(&t, &f, 0);
+        assert_eq!((m.count, m.total), (1, 100));
     }
 
     #[test]

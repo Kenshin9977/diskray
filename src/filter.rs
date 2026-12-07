@@ -235,20 +235,15 @@ impl Mask {
     }
 }
 
-/// Nœuds accessibles depuis la racine (un rafraîchissement détache l'ancien contenu).
-fn alive(tree: &Tree) -> Vec<u64> {
-    let len = tree.len() as u32;
-    let mut a = vec![0u64; (len as usize).div_ceil(64).max(1)];
-    set(&mut a, 0);
-    // Dans l'ordre des indices : un parent passe toujours avant ses enfants.
-    for i in 0..len {
-        if get(&a, i) {
-            for c in tree.children(i) {
-                set(&mut a, c);
-            }
-        }
+/// Nœuds accessibles depuis la racine (un rafraîchissement détache l'ancien contenu),
+/// chaque parent avant ses enfants, et le même ensemble en bits.
+fn alive(tree: &Tree) -> (Vec<u32>, Vec<u64>) {
+    let order = tree.order();
+    let mut a = vec![0u64; tree.len().div_ceil(64).max(1)];
+    for &i in &order {
+        set(&mut a, i);
     }
-    a
+    (order, a)
 }
 
 /// Gros fichiers en double (même nom, sans la casse, et même taille) : (tous les
@@ -297,7 +292,7 @@ pub fn apply(tree: &Tree, f: &Filter, now: u32) -> Mask {
     };
     // Le nom du nœud ou d'un dossier parent correspond.
     let mut name_in = vec![0u64; words];
-    let alive = alive(tree);
+    let (order, alive) = alive(tree);
     let (dup_all, dup_extra) = if f.dups {
         duplicates(tree, &alive)
     } else {
@@ -320,11 +315,7 @@ pub fn apply(tree: &Tree, f: &Filter, now: u32) -> Mask {
         m.total += size;
         found.push((size, id));
     };
-    // Dans l'ordre des indices : un parent passe toujours avant ses enfants.
-    for i in 0..len {
-        if !get(&alive, i) {
-            continue;
-        }
+    for &i in &order {
         let p = tree.parent(i);
         let parent_in = p != NONE && get(&m.inside, p);
         let parent_name = p != NONE && get(&name_in, p);
@@ -376,8 +367,8 @@ pub fn apply(tree: &Tree, f: &Filter, now: u32) -> Mask {
         }
     }
     // Ce qui contient un élément trouvé reste net : de bas en haut.
-    for i in (1..len).rev() {
-        if get(&alive, i) && (get(&m.inside, i) || get(&m.files, i) || get(&m.holds, i)) {
+    for &i in order.iter().skip(1).rev() {
+        if get(&m.inside, i) || get(&m.files, i) || get(&m.holds, i) {
             set(&mut m.holds, tree.parent(i));
         }
     }
@@ -419,19 +410,10 @@ const TIP_MIN: u64 = 64 * 1024 * 1024;
 
 /// Pistes de ménage pour cet arbre, de la plus lourde à la plus légère.
 pub fn tips(tree: &Tree, now: u32) -> Vec<Tip> {
-    let len = tree.len() as u32;
-    let words = (len as usize).div_ceil(64).max(1);
-    let mut alive = vec![0u64; words];
+    let words = tree.len().div_ceil(64).max(1);
     let mut covered = vec![0u64; words];
-    set(&mut alive, 0);
     let mut acc = [(0u64, 0u64); KNOWN.len()];
-    for i in 0..len {
-        if !get(&alive, i) {
-            continue;
-        }
-        for c in tree.children(i) {
-            set(&mut alive, c);
-        }
+    for i in tree.order() {
         let p = tree.parent(i);
         if p != NONE && get(&covered, p) {
             set(&mut covered, i);
