@@ -87,8 +87,8 @@ fn raw(h: &OwnedHandle) -> HANDLE {
     h.as_raw_handle()
 }
 
-/// Noms des éléments du dossier ouvert `h` (sans « . » ni « .. »).
-fn list(h: &OwnedHandle) -> Result<Vec<String>, u32> {
+/// Éléments du dossier ouvert `h` : nom et attributs (sans « . » ni « .. »).
+fn list(h: &OwnedHandle) -> Result<Vec<(String, u32)>, u32> {
     let mut names = Vec::new();
     // Tampon aligné sur 8 octets, comme FILE_ID_BOTH_DIR_INFO l'exige.
     let mut buf = vec![0u64; 8192];
@@ -121,7 +121,7 @@ fn list(h: &OwnedHandle) -> Result<Vec<String>, u32> {
             };
             let name = String::from_utf16_lossy(name);
             if name != "." && name != ".." {
-                names.push(name);
+                names.push((name, e.FileAttributes));
             }
             if e.NextEntryOffset == 0 {
                 break;
@@ -181,27 +181,41 @@ fn dispose(h: &OwnedHandle, attrs: u32) -> Result<(), u32> {
 }
 
 /// Supprime `p` (chemin `\\?\…`) et, pour un dossier, tout son contenu. Les jonctions et liens
-/// sont supprimés eux-mêmes, sans descendre dedans.
-fn remove(p: &str, out: &mut Outcome, done: &AtomicU64) {
+/// sont supprimés eux-mêmes, sans descendre dedans. `attrs` : attributs déjà connus (lus dans
+/// le dossier parent), pour ouvrir un fichier sans le droit de lecture : un antivirus analyse
+/// chaque fichier ouvert en lecture, ce qui coûtait ~20 ms par DLL.
+fn remove(p: &str, attrs: Option<u32>, out: &mut Outcome, done: &AtomicU64) {
+    let base = DELETE | FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES | SYNCHRONIZE;
+    let is_dir =
+        |a: u32| a & FILE_ATTRIBUTE_DIRECTORY != 0 && a & FILE_ATTRIBUTE_REPARSE_POINT == 0;
+    let access = match attrs {
+        Some(a) if !is_dir(a) => base,
+        _ => base | FILE_LIST_DIRECTORY,
+    };
     let h = match sys::open(
         &wide(p),
-        DELETE | FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES | SYNCHRONIZE,
+        access,
         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
         FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
     ) {
         Ok(h) => h,
         Err(e) => return out.fail(p, e),
     };
-    let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
-    if unsafe { GetFileInformationByHandle(raw(&h), &mut info) } == 0 {
-        return out.fail(p, unsafe { GetLastError() });
-    }
-    let attrs = info.dwFileAttributes;
-    if attrs & FILE_ATTRIBUTE_DIRECTORY != 0 && attrs & FILE_ATTRIBUTE_REPARSE_POINT == 0 {
+    let attrs = match attrs {
+        Some(a) => a,
+        None => {
+            let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
+            if unsafe { GetFileInformationByHandle(raw(&h), &mut info) } == 0 {
+                return out.fail(p, unsafe { GetLastError() });
+            }
+            info.dwFileAttributes
+        }
+    };
+    if is_dir(attrs) {
         match list(&h) {
             Ok(names) => {
-                for n in names {
-                    remove(&format!("{p}\\{n}"), out, done);
+                for (n, a) in names {
+                    remove(&format!("{p}\\{n}"), Some(a), out, done);
                 }
             }
             Err(e) => return out.fail(p, e),
@@ -230,8 +244,13 @@ pub fn force_delete(path: &str, done: &AtomicU64) -> Result<(), String> {
     } else {
         format!(r"\\?\{}", path.trim_end_matches('\\'))
     };
+    delete_tree(&p, done)
+}
+
+/// Supprime `p` (chemin `\\?\…`) et tout son contenu.
+fn delete_tree(p: &str, done: &AtomicU64) -> Result<(), String> {
     let mut out = Outcome::default();
-    remove(&p, &mut out, done);
+    remove(p, None, &mut out, done);
     match out.first_error {
         None => Ok(()),
         Some(e) => Err(trf(
@@ -272,11 +291,34 @@ mod tests {
         assert!(ok);
         let done = AtomicU64::new(0);
         let mut out = Outcome::default();
-        remove(&format!(r"\\?\{}", tree.display()), &mut out, &done);
+        remove(&format!(r"\\?\{}", tree.display()), None, &mut out, &done);
         assert_eq!(out.first_error, None);
         assert!(!tree.exists());
         assert!(outside.join("garder.txt").exists());
         assert_eq!(done.load(Ordering::Relaxed), 2);
         std::fs::remove_dir_all(&base).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod bench {
+    use super::*;
+
+    /// `DISKRAY_BENCH=<dossier> cargo test --release --lib bench_force -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn bench_force() {
+        let Ok(dir) = std::env::var("DISKRAY_BENCH") else {
+            return;
+        };
+        let done = AtomicU64::new(0);
+        let t = std::time::Instant::now();
+        let r = delete_tree(&format!(r"\\?\{dir}"), &done);
+        let n = done.load(Ordering::Relaxed);
+        let s = t.elapsed().as_secs_f64();
+        println!(
+            "{n} fichiers en {s:.2} s = {:.3} ms/fichier ; {r:?}",
+            s * 1000.0 / n.max(1) as f64
+        );
     }
 }
