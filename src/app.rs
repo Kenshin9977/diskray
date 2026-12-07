@@ -19,7 +19,7 @@ use diskray::linux::{self, Distro};
 use diskray::paths::{drive_letter, normalize};
 use diskray::scan::{self, Progress, ScanError};
 use diskray::sys::{self, Drive};
-use diskray::tree::{Builder, Ext, ExtStat, FILES_BIT, Kind, Method, NONE, Tree};
+use diskray::tree::{Builder, Ext, ExtStat, FILES_BIT, Frozen, Kind, Method, NONE, Tree};
 use diskray::update::{self, Release};
 use diskray::usn::{self, Changes, Mark};
 use eframe::egui::{self, CornerRadius, Frame, Margin, RichText, Stroke, Vec2};
@@ -76,7 +76,7 @@ impl State {
 /// sans attendre.
 struct Kept {
     root: PathBuf,
-    tree: Tree,
+    tree: Shelf,
     took: Duration,
     admin_hint: Option<u32>,
     mark: Option<Mark>,
@@ -87,8 +87,49 @@ struct Kept {
     basket: Vec<u32>,
 }
 
-/// Arbres gardés en plus de celui affiché (quelques Mo chacun).
+/// Arbres gardés en plus de celui affiché (compressés : une douzaine de Mo pour C:).
 const KEEP: usize = 6;
+
+/// Arbre gardé : tel quel le temps de le compresser (en arrière-plan), puis compressé.
+enum Shelf {
+    Warm(Arc<Tree>, Option<std::thread::JoinHandle<Option<Frozen>>>),
+    Cold(Frozen),
+}
+
+impl Shelf {
+    fn new(tree: Tree) -> Shelf {
+        let t = Arc::new(tree);
+        let t2 = Arc::clone(&t);
+        let h = std::thread::Builder::new()
+            .name("freeze".into())
+            .spawn(move || t2.freeze())
+            .ok();
+        Shelf::Warm(t, h)
+    }
+
+    /// Passe à la version compressée si elle est prête.
+    fn settle(&mut self) {
+        if let Shelf::Warm(_, h @ Some(_)) = self
+            && h.as_ref().is_some_and(|h| h.is_finished())
+            && let Some(Ok(Some(f))) = h.take().map(|h| h.join())
+        {
+            *self = Shelf::Cold(f);
+        }
+    }
+
+    /// L'arbre, prêt à afficher ; `None` si la décompression échoue.
+    fn take(self) -> Option<Tree> {
+        match self {
+            Shelf::Warm(t, h) => {
+                if let Some(h) = h {
+                    let _ = h.join();
+                }
+                Arc::try_unwrap(t).ok()
+            }
+            Shelf::Cold(f) => f.thaw(),
+        }
+    }
+}
 
 /// Résultat de la vérification de l'arbre affiché.
 enum Checked {
@@ -433,6 +474,10 @@ impl App {
             r.prog.cancel.store(true, Relaxed);
         }
         let k = self.kept.remove(i);
+        let Some(tree) = k.tree.take() else {
+            self.start_scan(&root);
+            return;
+        };
         self.stash();
         self.error = None;
         self.map.clear();
@@ -457,7 +502,7 @@ impl App {
         self.tree_panel.set_expanded(k.expanded);
         self.basket = k.basket;
         self.state = State::Ready {
-            tree: k.tree,
+            tree,
             root: k.root,
             took: k.took,
             admin_hint: k.admin_hint,
@@ -489,7 +534,7 @@ impl App {
             0,
             Kept {
                 root,
-                tree,
+                tree: Shelf::new(tree),
                 took,
                 admin_hint,
                 mark,
@@ -1700,6 +1745,15 @@ impl eframe::App for App {
         let ctx = ui.ctx().clone();
         self.poll_scan(&ctx);
         self.poll_check(&ctx);
+        self.kept.iter_mut().for_each(|k| k.tree.settle());
+        if self
+            .kept
+            .iter()
+            .any(|k| matches!(k.tree, Shelf::Warm(_, Some(_))))
+        {
+            // Pour libérer l'arbre non compressé même si rien ne bouge à l'écran.
+            ctx.request_repaint_after(Duration::from_millis(250));
+        }
         self.poll_update(&ctx);
         if self.deleting.is_some() || self.refreshing.is_some() || self.undo.is_some() {
             self.poll_delete();

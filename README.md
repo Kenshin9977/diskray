@@ -90,7 +90,8 @@ target\release\diskray.exe ::all      # tous les lecteurs locaux (ni amovibles, 
   journal des modifications NTFS (USN), lisible sans admin : si rien n'a changé, l'arbre est
   exact ; sinon seuls les dossiers modifiés sont relus (et les dossiers créés analysés). Journal
   dépassé, ou lecteur sans journal (FAT, exFAT, réseau, images) : l'arbre reste affiché pendant
-  une nouvelle analyse en arrière-plan.
+  une nouvelle analyse en arrière-plan. Les arbres gardés sont compressés (C: entier : 53 Mo
+  → 12 Mo, décompressé en 0,1 s au retour).
 - **Flèches** : case voisine sur la carte (frère, parent, enfant dans les anneaux et bandes) ·
   **Entrée** : entrer · **?** : liste des raccourcis
 - En mode **Par âge**, l'âge est aussi écrit dans les grandes cases (pas seulement la couleur)

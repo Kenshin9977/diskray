@@ -8,6 +8,7 @@ pub mod linux;
 pub mod mft;
 pub mod paths;
 pub mod scan;
+pub mod squeeze;
 pub mod sys;
 pub mod tree;
 pub mod update;
