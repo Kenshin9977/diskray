@@ -71,7 +71,9 @@ type Gone = (u32, String, u64, (u64, u64, u32));
 struct Deleting {
     items: Vec<Gone>,
     recycle: bool,
-    rx: Receiver<Vec<Result<(), String>>>,
+    /// Résultat de chaque élément ; l'explication d'un échec est préparée dans le fil de
+    /// la suppression (elle interroge Windows et peut prendre du temps).
+    rx: Receiver<Vec<Result<(), Box<diskray::blocked::Why>>>>,
     /// Suppression forcée : fichiers supprimés et total attendu (d'après le scan).
     progress: Option<(Arc<AtomicU64>, u64)>,
 }
@@ -748,7 +750,12 @@ impl App {
         let paths: Vec<String> = items.iter().map(|i| i.1.clone()).collect();
         let (tx, rx) = channel();
         std::thread::spawn(move || {
-            let r = paths.iter().map(|p| sys::delete(p, recycle)).collect();
+            let r = paths
+                .iter()
+                .map(|p| {
+                    sys::delete(p, recycle).map_err(|e| Box::new(diskray::blocked::explain(p, &e)))
+                })
+                .collect();
             let _ = tx.send(r);
         });
         self.deleting = Some(Deleting {
@@ -769,7 +776,9 @@ impl App {
         let d2 = done.clone();
         let (tx, rx) = channel();
         std::thread::spawn(move || {
-            let _ = tx.send(vec![diskray::force::force_delete(&path, &d2)]);
+            let r = diskray::force::force_delete(&path, &d2)
+                .map_err(|e| Box::new(diskray::blocked::explain(&path, &e)));
+            let _ = tx.send(vec![r]);
         });
         self.deleting = Some(Deleting {
             items: vec![item],
@@ -796,7 +805,7 @@ impl App {
                     if !d.recycle && self.tree().is_some_and(|t| t.kind(item.0) == Kind::Dir) {
                         partial.get_or_insert(item.0);
                     }
-                    errors.push(diskray::blocked::explain(&item.1, &e));
+                    errors.push(*e);
                 }
             }
         }

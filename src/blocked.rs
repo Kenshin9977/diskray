@@ -121,10 +121,13 @@ fn other_windows(path: &str) -> Option<char> {
         "program files (x86)",
         "programdata",
     ];
-    (letter != sys::system_drive()
-        && system_dirs.contains(&top.as_str())
-        && Path::new(&format!("{letter}:\\Windows\\System32\\config")).is_dir())
-    .then_some(letter)
+    // La racine a la disposition d'un disque système (même si X:\Windows est déjà supprimé).
+    let layout = ["Windows", "Program Files", "ProgramData", "Users"]
+        .iter()
+        .filter(|d| Path::new(&format!("{letter}:\\{d}")).is_dir())
+        .count();
+    (letter != sys::system_drive() && system_dirs.contains(&top.as_str()) && layout >= 2)
+        .then_some(letter)
 }
 
 /// Avertissement à montrer avant de supprimer un fichier de Windows. None pour le reste.
@@ -261,7 +264,7 @@ pub fn explain(path: &str, error: &str) -> Why {
     // Qui le garde ouvert (pour un dossier : les fichiers qu'il contient).
     let lockers = if dir || matches!(probe, Some(ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION)) {
         let files = if dir {
-            files_under(path, 2000)
+            files_under(path, 300)
         } else {
             vec![path.to_string()]
         };
