@@ -76,7 +76,10 @@ target\release\diskray.exe ::all      # tous les lecteurs locaux (ni amovibles, 
   pour `X:\Windows` ou `X:\Program Files` d'un ancien Windows (fichiers de TrustedInstaller). Enfin,
   elle signale les droits admin et les fichiers de Windows à ne pas forcer. Selon le cas :
   **Réessayer**, **Relancer en admin**, ouvrir les réglages de mémoire virtuelle, ou copier la
-  commande (`powercfg /hibernate off`, `takeown` + `icacls`). Pour ces fichiers de Windows, la
+  commande (`powercfg /hibernate off`, `takeown` + `icacls`). En admin, **Supprimer en forçant**
+  fait tout en un seul passage, avec le pourcentage : le droit de restauration de l'admin
+  ouvre et supprime chaque élément quel que soit son propriétaire, sans changer les droits
+  (définitif ; jonctions supprimées sans descendre dedans). Pour ces fichiers de Windows, la
   confirmation avertit avant la suppression.
 - **F5** : rescanne seulement le dossier affiché et greffe le résultat dans l'arbre (la racine :
   scan complet). Les totaux par type ne sont pas mis à jour par un rafraîchissement partiel.

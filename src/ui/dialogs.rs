@@ -1,6 +1,6 @@
 //! Confirmation de suppression, suppressions bloquées et liste des dossiers inaccessibles.
 
-use super::style::{ACCENT, BUTTON, DANGER, LINE, MUTED, PANEL, WARN};
+use super::style::{ACCENT, BUTTON, DANGER, LINE, MUTED, PANEL, TEXT, WARN};
 use diskray::blocked::{Fix, Why};
 use diskray::i18n::{fmt_count, tr, trf};
 use eframe::egui::{self, CornerRadius, Frame, Margin, RichText, Stroke, Vec2};
@@ -221,13 +221,19 @@ pub fn denied_window(ctx: &egui::Context, list: &[(String, String)]) -> bool {
 pub enum BlockedAction {
     /// Supprimer à nouveau l'élément n° i de la liste.
     Retry(usize),
+    /// Supprimer définitivement l'élément n° i en passant outre ses droits (admin).
+    Force(usize),
     Admin,
     VirtualMemory,
     Copy(String),
 }
 
 /// Suppressions qui ont échoué : pourquoi, le risque, et comment faire. false quand on la ferme.
-pub fn blocked_window(ctx: &egui::Context, list: &[Why]) -> (bool, Option<BlockedAction>) {
+pub fn blocked_window(
+    ctx: &egui::Context,
+    list: &[Why],
+    armed: &mut Option<usize>,
+) -> (bool, Option<BlockedAction>) {
     let mut open = true;
     let mut action = None;
     egui::Window::new(trf("Suppression impossible ({})", &[&list.len()]))
@@ -282,6 +288,26 @@ pub fn blocked_window(ctx: &egui::Context, list: &[Why]) -> (bool, Option<Blocke
                         ui.horizontal(|ui| {
                             if ui.button(tr("Réessayer")).clicked() {
                                 action = Some(BlockedAction::Retry(i));
+                            }
+                            // En admin, au lieu des commandes : un seul passage, sans changer les droits.
+                            if w.command.starts_with("takeown") {
+                                let danger = |s: &str| {
+                                    egui::Button::new(RichText::new(s).color(TEXT)).fill(DANGER.linear_multiply(0.7))
+                                };
+                                if *armed == Some(i) {
+                                    if ui.add(danger(tr("Confirmer : supprimer définitivement"))).clicked() {
+                                        action = Some(BlockedAction::Force(i));
+                                    }
+                                    if ui.button(tr("Annuler")).clicked() {
+                                        *armed = None;
+                                    }
+                                } else if ui
+                                    .add(danger(tr("Supprimer en forçant")))
+                                    .on_hover_text(tr("Supprime définitivement, sans passer par la Corbeille ni changer les droits : diskray utilise le droit de restauration de l'admin, comme une sauvegarde. Plus rapide que les commandes, avec la progression."))
+                                    .clicked()
+                                {
+                                    *armed = Some(i);
+                                }
                             }
                             match w.fix {
                                 Fix::Admin => {

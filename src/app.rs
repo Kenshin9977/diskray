@@ -25,6 +25,7 @@ use eframe::egui::{self, CornerRadius, Frame, Margin, RichText, Stroke, Vec2};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
@@ -71,6 +72,8 @@ struct Deleting {
     items: Vec<Gone>,
     recycle: bool,
     rx: Receiver<Vec<Result<(), String>>>,
+    /// Suppression forcée : fichiers supprimés et total attendu (d'après le scan).
+    progress: Option<(Arc<AtomicU64>, u64)>,
 }
 
 /// Dernier envoi à la Corbeille, annulable quelques secondes.
@@ -148,6 +151,8 @@ pub struct App {
     blocked: Vec<diskray::blocked::Why>,
     /// Ces suppressions passaient par la Corbeille (pour « Réessayer »).
     blocked_recycle: bool,
+    /// « Supprimer en forçant » cliqué une fois : en attente de confirmation (n° dans la liste).
+    blocked_armed: Option<usize>,
     mem: sys::Memory,
     mem_at: Instant,
     error: Option<String>,
@@ -210,6 +215,7 @@ impl App {
             denied_list: None,
             blocked: Vec::new(),
             blocked_recycle: true,
+            blocked_armed: None,
             mem: sys::memory(),
             mem_at: Instant::now(),
             error: None,
@@ -745,7 +751,32 @@ impl App {
             let r = paths.iter().map(|p| sys::delete(p, recycle)).collect();
             let _ = tx.send(r);
         });
-        self.deleting = Some(Deleting { items, recycle, rx });
+        self.deleting = Some(Deleting {
+            items,
+            recycle,
+            rx,
+            progress: None,
+        });
+    }
+
+    /// Suppression définitive forcée (admin) de `n`, avec sa progression.
+    fn start_force(&mut self, n: u32) {
+        let Some(t) = self.tree() else { return };
+        let item: Gone = (n, t.path(n), t.size(n), t.totals(n));
+        let total = t.files(n).max(1);
+        let path = item.1.clone();
+        let done = Arc::new(AtomicU64::new(0));
+        let d2 = done.clone();
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(vec![diskray::force::force_delete(&path, &d2)]);
+        });
+        self.deleting = Some(Deleting {
+            items: vec![item],
+            recycle: false,
+            rx,
+            progress: Some((done, total)),
+        });
     }
 
     fn poll_delete(&mut self) {
@@ -1271,8 +1302,19 @@ impl eframe::App for App {
         self.confirm_dialog(&ctx);
         self.rename_dialog(&ctx);
         if !self.blocked.is_empty() {
-            let (open, action) = dialogs::blocked_window(&ctx, &self.blocked);
+            let (open, action) =
+                dialogs::blocked_window(&ctx, &self.blocked, &mut self.blocked_armed);
             match action {
+                Some(dialogs::BlockedAction::Force(i)) => {
+                    self.blocked_armed = None;
+                    if self.deleting.is_none() && i < self.blocked.len() {
+                        let w = self.blocked.remove(i);
+                        match self.tree().and_then(|t| t.find(&w.path)) {
+                            Some(n) => self.start_force(n),
+                            None => self.notify(trf("Introuvable : {}", &[&w.path]), true),
+                        }
+                    }
+                }
                 Some(dialogs::BlockedAction::Retry(i)) => {
                     if self.deleting.is_none() && i < self.blocked.len() {
                         let w = self.blocked.remove(i);
@@ -1385,6 +1427,12 @@ impl App {
                     }
                     _ => Tb::Busy,
                 }
+            }
+            _ if let Some((done, total)) =
+                self.deleting.as_ref().and_then(|d| d.progress.as_ref()) =>
+            {
+                let f = done.load(Relaxed) as f64 / *total as f64;
+                Tb::Part(((f.min(0.99) * 200.0).round() / 200.0) as f32)
             }
             _ if self.refreshing.is_some() => Tb::Busy,
             _ => Tb::None,
@@ -1721,7 +1769,18 @@ impl App {
                     if let Some(d) = &self.deleting {
                         ui.add(egui::Spinner::new().size(12.0).color(ACCENT));
                         let what = if d.items.len() == 1 { d.items[0].1.clone() } else { trf("{} éléments", &[&d.items.len()]) };
-                        ui.label(small(&trf("Suppression de {}…", &[&what])));
+                        match &d.progress {
+                            Some((done, total)) => {
+                                let n = done.load(Relaxed).min(*total);
+                                ui.label(small(&trf(
+                                    "Suppression forcée de {}… {} % ({} / {} fichiers)",
+                                    &[&what, &(n * 100 / total), &fmt_count(n), &fmt_count(*total)],
+                                )));
+                            }
+                            None => {
+                                ui.label(small(&trf("Suppression de {}…", &[&what])));
+                            }
+                        }
                     } else if let Some(r) = &self.refreshing {
                         ui.add(egui::Spinner::new().size(12.0).color(ACCENT));
                         ui.label(small(&trf(
