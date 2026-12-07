@@ -27,6 +27,30 @@ pub struct Mark {
     next: i64,
 }
 
+impl Mark {
+    pub const BYTES: usize = 20;
+
+    pub fn to_bytes(&self) -> [u8; Self::BYTES] {
+        let mut b = [0u8; Self::BYTES];
+        b[..4].copy_from_slice(&u32::from(self.letter).to_le_bytes());
+        b[4..12].copy_from_slice(&self.journal.to_le_bytes());
+        b[12..].copy_from_slice(&self.next.to_le_bytes());
+        b
+    }
+
+    pub fn from_bytes(b: &[u8]) -> Option<Mark> {
+        let letter = char::from_u32(u32::from_le_bytes(b.get(..4)?.try_into().ok()?))?;
+        if !letter.is_ascii_uppercase() || b.len() != Self::BYTES {
+            return None;
+        }
+        Some(Mark {
+            letter,
+            journal: u64::from_le_bytes(b[4..12].try_into().ok()?),
+            next: i64::from_le_bytes(b[12..].try_into().ok()?),
+        })
+    }
+}
+
 /// Ce qui a changé sur le lecteur depuis une position du journal.
 #[derive(Debug)]
 pub enum Changes {

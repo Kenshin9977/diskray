@@ -7,6 +7,7 @@ pub mod i18n;
 pub mod linux;
 pub mod mft;
 pub mod paths;
+pub mod saved;
 pub mod scan;
 pub mod squeeze;
 pub mod sys;

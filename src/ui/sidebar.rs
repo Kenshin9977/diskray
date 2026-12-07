@@ -33,6 +33,9 @@ pub struct Requests {
     pub all_types: bool,
     /// Nouvelle valeur de « Vérifier au démarrage ».
     pub update_check: Option<bool>,
+    /// Nouvelle valeur de « Garder les analyses entre deux lancements ».
+    pub keep_scans: Option<bool>,
+    pub forget_scans: bool,
     pub check_now: bool,
 }
 
@@ -53,6 +56,9 @@ pub struct Sidebar<'a> {
     pub filter: &'a str,
     /// Vérification des mises à jour au démarrage.
     pub update_check: bool,
+    pub keep_scans: bool,
+    /// Lancé en admin : les analyses ne sont pas enregistrées.
+    pub elevated: bool,
     /// Types de fichiers du dossier affiché, et son nom s'il n'est pas la racine
     /// (estimation).
     pub exts: &'a [(Ext, ExtStat)],
@@ -137,6 +143,7 @@ impl Sidebar<'_> {
                         self.display(ui, &mut req);
                         self.size_mode(ui, &mut req);
                         language(ui, &mut req);
+                        self.saved_scans(ui, &mut req);
                         self.updates(ui, &mut req);
                     });
             });
@@ -407,6 +414,31 @@ Clic : filtrer la carte ({})",
                     ui.label(RichText::new(tr("plus de 5 ans")).size(12.0).color(MUTED));
                 });
             });
+        }
+    }
+
+    fn saved_scans(&self, ui: &mut egui::Ui, req: &mut Requests) {
+        ui.add_space(14.0);
+        heading(ui, tr("Analyses"));
+        let mut v = self.keep_scans;
+        let hint = if self.elevated {
+            tr(
+                "Lancé en admin : les analyses ne sont pas enregistrées (elles contiennent des dossiers que vous ne pouvez pas lire sans admin).",
+            )
+        } else {
+            tr(
+                "Rouvre un lecteur sans attendre au lancement suivant ; le journal NTFS dit ce qui a changé entre-temps. Environ 12 Mo par lecteur, dans votre profil. Les analyses faites en admin ne sont pas enregistrées.",
+            )
+        };
+        if ui
+            .checkbox(&mut v, tr("Garder entre deux lancements"))
+            .on_hover_text(hint)
+            .changed()
+        {
+            req.keep_scans = Some(v);
+        }
+        if ui.button(tr("Effacer les analyses enregistrées")).clicked() {
+            req.forget_scans = true;
         }
     }
 

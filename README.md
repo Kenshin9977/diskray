@@ -91,7 +91,10 @@ target\release\diskray.exe ::all      # tous les lecteurs locaux (ni amovibles, 
   exact ; sinon seuls les dossiers modifiés sont relus (et les dossiers créés analysés). Journal
   dépassé, ou lecteur sans journal (FAT, exFAT, réseau, images) : l'arbre reste affiché pendant
   une nouvelle analyse en arrière-plan. Les arbres gardés sont compressés (C: entier : 53 Mo
-  → 12 Mo, décompressé en 0,1 s au retour).
+  → 12 Mo, décompressé en 0,1 s au retour). Ils sont aussi enregistrés dans le profil
+  (`%LOCALAPPDATA%\diskray\scans`) pour rouvrir un lecteur sans attendre au lancement suivant :
+  réglage « Garder entre deux lancements » (activé par défaut) et bouton pour les effacer. Les
+  analyses faites en admin ne sont ni enregistrées ni rechargées ; un fichier abîmé est ignoré.
 - **Flèches** : case voisine sur la carte (frère, parent, enfant dans les anneaux et bandes) ·
   **Entrée** : entrer · **?** : liste des raccourcis
 - En mode **Par âge**, l'âge est aussi écrit dans les grandes cases (pas seulement la couleur)

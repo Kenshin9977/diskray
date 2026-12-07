@@ -16,6 +16,16 @@ const MAGIC: &[u8; 4] = b"DRT1";
 pub struct Frozen(Vec<u8>);
 
 impl Frozen {
+    /// Données compressées telles quelles (pour les enregistrer).
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.0
+    }
+
+    /// Données relues ; vérifiées à la décompression (`thaw`).
+    pub fn from_bytes(b: Vec<u8>) -> Frozen {
+        Frozen(b)
+    }
+
     /// Place occupée en mémoire.
     pub fn bytes(&self) -> usize {
         self.0.capacity()

@@ -17,6 +17,7 @@ use diskray::filter::{self, Filter, Mask, Tip};
 use diskray::i18n::{self, fmt_count, fmt_size, fnum, tr, trf};
 use diskray::linux::{self, Distro};
 use diskray::paths::{drive_letter, normalize};
+use diskray::saved;
 use diskray::scan::{self, Progress, ScanError};
 use diskray::sys::{self, Drive};
 use diskray::tree::{Builder, Ext, ExtStat, FILES_BIT, Frozen, Kind, Method, NONE, Tree};
@@ -96,15 +97,53 @@ enum Shelf {
     Cold(Frozen),
 }
 
+/// De quoi enregistrer un arbre sur le disque.
+struct ToSave {
+    root: String,
+    mark: Mark,
+    took: Duration,
+    admin_hint: Option<u32>,
+    at: Instant,
+}
+
+impl ToSave {
+    fn write(&self, f: &Frozen) {
+        let _ = saved::save(
+            &self.root,
+            f,
+            self.mark,
+            self.took,
+            self.admin_hint,
+            self.at.elapsed(),
+        );
+    }
+}
+
 impl Shelf {
-    fn new(tree: Tree) -> Shelf {
+    /// Compresse l'arbre en arrière-plan, puis l'enregistre sur le disque si `save`.
+    fn new(tree: Tree, save: Option<ToSave>) -> Shelf {
         let t = Arc::new(tree);
         let t2 = Arc::clone(&t);
         let h = std::thread::Builder::new()
             .name("freeze".into())
-            .spawn(move || t2.freeze())
+            .spawn(move || {
+                let f = t2.freeze();
+                if let (Some(f), Some(s)) = (&f, &save) {
+                    s.write(f);
+                }
+                f
+            })
             .ok();
         Shelf::Warm(t, h)
+    }
+
+    /// Attend la fin de la compression (et de l'enregistrement).
+    fn wait(&mut self) {
+        if let Shelf::Warm(_, h) = self
+            && let Some(h) = h.take()
+        {
+            let _ = h.join();
+        }
     }
 
     /// Passe à la version compressée si elle est prête.
@@ -293,6 +332,10 @@ pub struct App {
     upd: Upd,
     /// Vérification des mises à jour au démarrage.
     upd_auto: bool,
+    /// « Garder les analyses entre deux lancements ».
+    keep_scans: bool,
+    /// Lancé en admin : rien n'est enregistré sur le disque.
+    elevated: bool,
     /// Progression sur l'icône de la barre des tâches (créée à la première image).
     taskbar: Option<crate::taskbar::Taskbar>,
     taskbar_at: Option<Instant>,
@@ -353,6 +396,8 @@ impl App {
             center_rect: egui::Rect::NOTHING,
             upd: Upd::None,
             upd_auto: update::check_at_startup(),
+            keep_scans: saved::enabled(),
+            elevated: sys::is_elevated(),
             taskbar: None,
             taskbar_at: None,
             renaming: None,
@@ -365,7 +410,7 @@ impl App {
             app.check_updates(false);
         }
         if let Some(p) = start {
-            app.start_scan(Path::new(&p));
+            app.open(Path::new(&p));
         }
         app
     }
@@ -465,6 +510,11 @@ impl App {
             }
             return;
         }
+        // En admin, on veut une analyse complète, pas celle enregistrée sans admin.
+        if self.keep_scans && !self.elevated && !self.kept.iter().any(|k| same_root(&k.root, &root))
+        {
+            self.load_saved(&root);
+        }
         let Some(i) = self.kept.iter().position(|k| same_root(&k.root, &root)) else {
             self.start_scan(&root);
             return;
@@ -512,6 +562,48 @@ impl App {
         self.start_check();
     }
 
+    /// Analyse de `root` enregistrée lors d'un lancement précédent, mise avec les arbres
+    /// gardés (vérifiée ensuite par le journal comme eux).
+    fn load_saved(&mut self, root: &Path) {
+        let Some(s) = saved::load(&root.to_string_lossy()) else {
+            return;
+        };
+        self.kept.push(Kept {
+            root: root.to_path_buf(),
+            tree: Shelf::Warm(Arc::new(s.tree), None),
+            took: s.took,
+            admin_hint: s.admin_hint,
+            mark: Some(s.mark),
+            at: Instant::now()
+                .checked_sub(s.age)
+                .unwrap_or_else(Instant::now),
+            nav: History::default(),
+            selected: None,
+            expanded: std::collections::HashSet::new(),
+            basket: Vec::new(),
+        });
+    }
+
+    /// De quoi enregistrer cet arbre, si le réglage le permet : analyse sans admin d'un
+    /// lecteur à journal NTFS (sinon rien ne dirait au lancement suivant s'il est à jour).
+    fn to_save(
+        &self,
+        root: &Path,
+        mark: Option<Mark>,
+        took: Duration,
+        admin_hint: Option<u32>,
+        at: Instant,
+    ) -> Option<ToSave> {
+        (self.keep_scans && !self.elevated).then_some(())?;
+        Some(ToSave {
+            root: root.to_string_lossy().into_owned(),
+            mark: mark?,
+            took,
+            admin_hint,
+            at,
+        })
+    }
+
     /// Garde l'arbre affiché, avec sa vue, pour y revenir plus tard.
     fn stash(&mut self) {
         self.cancel_check();
@@ -530,11 +622,12 @@ impl App {
             return;
         };
         self.kept.retain(|k| !same_root(&k.root, &root));
+        let save = self.to_save(&root, mark, took, admin_hint, at);
         self.kept.insert(
             0,
             Kept {
                 root,
-                tree: Shelf::new(tree),
+                tree: Shelf::new(tree, save),
                 took,
                 admin_hint,
                 mark,
@@ -1741,6 +1834,27 @@ fn write_bench(out: &std::ffi::OsStr, tree: &Tree, took: Duration) {
 }
 
 impl eframe::App for App {
+    /// Enregistre l'arbre affiché et attend ceux en cours d'enregistrement.
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        self.cancel_check();
+        if let State::Ready {
+            tree,
+            root,
+            took,
+            admin_hint,
+            mark,
+            at,
+        } = &self.state
+            && let Some(s) = self.to_save(root, *mark, *took, *admin_hint, *at)
+            && let Some(f) = tree.freeze()
+        {
+            s.write(&f);
+        }
+        for k in &mut self.kept {
+            k.tree.wait();
+        }
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.poll_scan(&ctx);
@@ -2401,10 +2515,20 @@ impl App {
             tips: &self.tips,
             filter: self.finder.text.trim(),
             update_check: self.upd_auto,
+            keep_scans: self.keep_scans,
+            elevated: self.elevated,
             exts,
             exts_folder,
         }
         .show(ui);
+        if let Some(v) = req.keep_scans {
+            self.keep_scans = v;
+            saved::set_enabled(v);
+        }
+        if req.forget_scans {
+            saved::forget();
+            self.notify(tr("Analyses enregistrées effacées").to_string(), false);
+        }
         if let Some(v) = req.update_check {
             self.upd_auto = v;
             update::set_check_at_startup(v);

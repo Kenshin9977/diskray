@@ -64,6 +64,11 @@ pub fn decompress(algo: COMPRESS_ALGORITHM, data: &[u8]) -> Option<Vec<u8>> {
             &mut need,
         );
     }
+    // Taille annoncée par l'en-tête : bornée, un fichier abîmé ne doit pas tout réserver.
+    if need > data.len().saturating_mul(256).max(1 << 20) {
+        unsafe { CloseDecompressor(h) };
+        return None;
+    }
     let mut out = vec![0u8; need];
     let mut got = 0usize;
     let ok = unsafe {

@@ -76,6 +76,10 @@ Root: HKA; Subkey: "Software\Classes\Drive\shell\diskray\command"; ValueType: st
 Source: "{#SourceDir}\diskray.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\diskray-cli.exe"; DestDir: "{app}"; Flags: ignoreversion
 
+[UninstallDelete]
+; Analyses enregistrées (arbres compressés, une douzaine de Mo par lecteur).
+Type: filesandordirs; Name: "{localappdata}\diskray\scans"
+
 [Icons]
 Name: "{autoprograms}\diskray"; Filename: "{app}\diskray.exe"
 Name: "{autodesktop}\diskray"; Filename: "{app}\diskray.exe"; Tasks: desktopicon
