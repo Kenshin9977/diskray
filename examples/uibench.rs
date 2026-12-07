@@ -1,7 +1,9 @@
-//! Temps des calculs faits sur le fil de l'interface au changement de lecteur.
+//! Temps des calculs liés à l'interface sur de vrais lecteurs : pistes de ménage (filtre par
+//! filtre), compression, assemblage de « tous les lecteurs ». Pour repérer une régression.
 //!
-//!   uibench <lecteur> [<lecteur>…]
+//!   uibench <lecteur> [<lecteur>…]      ex. uibench C:\ K:\
 
+use diskray::filter::{self, Filter};
 use diskray::scan::{self, Progress};
 use diskray::tree::Tree;
 use std::time::Instant;
@@ -9,36 +11,43 @@ use std::time::Instant;
 fn time<T>(label: &str, f: impl FnOnce() -> T) -> T {
     let t = Instant::now();
     let r = f();
-    println!("{label:<28} {:>7.1} ms", t.elapsed().as_secs_f64() * 1000.0);
+    println!("{label:<36} {:>8.1} ms", t.elapsed().as_secs_f64() * 1000.0);
     r
 }
 
 fn main() {
     let roots: Vec<String> = std::env::args().skip(1).collect();
-    let trees: Vec<Tree> = roots
-        .iter()
-        .map(|r| scan::scan_with_method(std::path::Path::new(r), &Progress::default()).unwrap())
-        .collect();
-    time("sys::drives", diskray::sys::drives);
-    time("linux::distros", diskray::linux::distros);
-    for r in &roots {
-        let l = r.chars().next().unwrap();
-        time(&format!("can_read_volume {l}"), || {
-            diskray::mft::can_read_volume(l)
-        });
-        time(&format!("usn::mark {l}"), || diskray::usn::mark(r));
-    }
+    assert!(!roots.is_empty(), "uibench <lecteur> [<lecteur>…]");
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs() as u32;
+        .map_or(0, |d| d.as_secs() as u32);
+    let trees: Vec<Tree> = roots
+        .iter()
+        .map(|r| {
+            time(&format!("analyse {r}"), || {
+                scan::scan_with_method(std::path::Path::new(r), &Progress::default()).unwrap()
+            })
+        })
+        .collect();
     for (r, t) in roots.iter().zip(&trees) {
-        time(&format!("tips {r}"), || diskray::filter::tips(t, now));
-        time(&format!("freeze {r}"), || t.freeze());
+        println!("--- {r} : {} nœuds", t.len());
+        time("  pistes de ménage", || filter::tips(t, now));
+        for text in [
+            ">1Go",
+            ">2ans",
+            ":doublons",
+            "*.iso|*.zip|*.7z|*.rar",
+            "\"node_modules\"",
+        ] {
+            let f = Filter::parse(text).unwrap();
+            time(&format!("  filtre {text}"), || filter::apply(t, &f, now));
+        }
+        let f = time("  compression", || t.freeze().unwrap());
+        time("  décompression", || f.thaw().unwrap());
     }
-    let all = time("combine", || Tree::combine("Tous", trees));
-    time("tips tous", || diskray::filter::tips(&all, now));
-    let f = time("freeze tous", || all.freeze().unwrap());
-    time("thaw tous", || f.thaw().unwrap());
-    time("exts_under tous", || all.exts_under(0));
+    if trees.len() > 1 {
+        println!("--- tous");
+        let all = time("  assemblage", || Tree::combine("Tous", trees));
+        time("  pistes de ménage", || filter::tips(&all, now));
+    }
 }
