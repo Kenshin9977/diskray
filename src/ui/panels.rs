@@ -125,7 +125,7 @@ pub fn preview(ctx: &egui::Context, area: Rect, tree: &Tree, n: u32) -> bool {
     open
 }
 
-const KEYS: [(&str, &str); 16] = [
+const KEYS: [(&str, &str); 17] = [
     (
         "Flèches",
         "Case voisine sur la carte (frère ou parent dans les anneaux et bandes)",
@@ -137,6 +137,7 @@ const KEYS: [(&str, &str); 16] = [
     ("Ctrl+F", "Filtrer ou chercher"),
     ("Échap", "Effacer le filtre, fermer"),
     ("M ou Ctrl+clic", "Ajouter à la sélection, ou retirer"),
+    ("Maj+clic", "Ajouter une plage de lignes à la sélection"),
     ("Suppr", "Envoyer à la Corbeille"),
     ("Maj+Suppr", "Supprimer définitivement"),
     ("Ctrl+Z", "Annuler l'envoi à la Corbeille"),

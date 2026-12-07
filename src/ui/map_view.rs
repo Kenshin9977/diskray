@@ -475,7 +475,8 @@ pub fn interact(
     };
     let mut acts = Vec::new();
     if let Some(n) = hovered {
-        let ctrl = resp.ctx.input(|i| i.modifiers.command);
+        // Ctrl+clic ou Maj+clic : sur la carte, pas de plage, juste ajouter ou retirer.
+        let ctrl = resp.ctx.input(|i| i.modifiers.command || i.modifiers.shift);
         if resp.clicked() && ctrl {
             acts.push(Action::Mark(n));
         } else if resp.clicked() || resp.secondary_clicked() {

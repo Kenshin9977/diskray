@@ -26,7 +26,8 @@ pub struct Requests {
     pub filter: Option<String>,
     pub unmark: Option<u32>,
     pub clear_basket: bool,
-    pub delete_basket: bool,
+    /// `Some(true)` : vers la Corbeille ; `Some(false)` : définitivement.
+    pub delete_basket: Option<bool>,
     /// Aller à cet élément (clic dans la sélection).
     pub goto: Option<u32>,
     pub all_types: bool,
@@ -250,7 +251,19 @@ impl Sidebar<'_> {
             let del = egui::Button::new(RichText::new(tr("Envoyer à la Corbeille")).color(DANGER))
                 .fill(PANEL);
             if ui.add(del).clicked() {
-                req.delete_basket = true;
+                req.delete_basket = Some(true);
+            }
+        });
+        ui.horizontal(|ui| {
+            let del =
+                egui::Button::new(RichText::new(tr("Supprimer définitivement")).color(DANGER))
+                    .fill(PANEL);
+            if ui
+                .add(del)
+                .on_hover_text(tr("Sans passer par la Corbeille (Maj+Suppr)"))
+                .clicked()
+            {
+                req.delete_basket = Some(false);
             }
         });
     }

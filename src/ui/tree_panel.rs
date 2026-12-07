@@ -59,6 +59,16 @@ impl TreePanel {
     }
 
     /// Lignes visibles (nœud, profondeur) : nœuds dont tous les ancêtres sont dépliés.
+    /// Lignes affichées de `a` à `b` (dans un ordre ou l'autre), bornes comprises.
+    pub fn range(&self, tree: &Tree, a: u32, b: u32) -> Vec<u32> {
+        let rows = self.rows(tree);
+        let pos = |n: u32| rows.iter().position(|r| r.0 == n);
+        match (pos(a), pos(b)) {
+            (Some(i), Some(j)) => rows[i.min(j)..=i.max(j)].iter().map(|r| r.0).collect(),
+            _ => vec![b],
+        }
+    }
+
     fn rows(&self, tree: &Tree) -> Vec<(u32, u8)> {
         fn collect(tree: &Tree, n: u32, d: u8, exp: &HashSet<u32>, rows: &mut Vec<(u32, u8)>) {
             for k in tree.kids(n) {
@@ -311,6 +321,8 @@ fn row(
         acts.push(Action::Go(k));
     } else if resp.clicked() && ui.input(|i| i.modifiers.command) {
         acts.push(Action::Mark(k));
+    } else if resp.clicked() && ui.input(|i| i.modifiers.shift) {
+        acts.push(Action::MarkRange(k));
     } else if resp.clicked() {
         acts.push(if on_chevron && expandable {
             Action::Toggle(k)

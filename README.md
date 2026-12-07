@@ -63,8 +63,10 @@ target\release\diskray.exe ::all      # tous les lecteurs locaux (ni amovibles, 
   **Ctrl+molette** (ou Ctrl+plus, Ctrl+moins, Ctrl+0) : taille du texte, gardée dans
   `%APPDATA%\diskray\zoom.txt`
 - **Espace** : aperçu de l'élément survolé (tailles, fichiers, date, contenu le plus lourd)
-- **Sélection** (M ou Ctrl+clic) : on marque plusieurs éléments, la barre latérale donne le total,
-  puis une seule confirmation pour tout envoyer à la Corbeille
+- **Sélection** (M, Ctrl+clic ou Maj+clic ; dans l'arborescence, Maj+clic prend toute la plage de
+  lignes) : on marque plusieurs éléments, la barre latérale donne le total, puis une seule
+  confirmation pour tout envoyer à la Corbeille ou tout supprimer définitivement. Suppr et
+  Maj+Suppr sur un élément marqué agissent sur toute la sélection
 - **Suppr** : envoyer à la Corbeille · **Maj+Suppr** : supprimer définitivement (avec confirmation) ;
   l'arbre et la treemap se mettent à jour sans rescanner. Après la Corbeille, **Annuler** (ou
   Ctrl+Z) pendant 10 s remet en place, comme « Restaurer » dans l'Explorateur (lecture de

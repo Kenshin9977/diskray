@@ -126,7 +126,8 @@ enum UpdAct {
 
 enum Confirm {
     One(u32, bool),
-    Basket,
+    /// `true` : vers la Corbeille.
+    Basket(bool),
 }
 
 pub struct App {
@@ -724,6 +725,13 @@ impl App {
                     }
                 }
                 Action::Mark(n) => self.toggle_mark(n),
+                Action::MarkRange(n) => match self.selected {
+                    Some(a) if a != n => {
+                        let nodes = self.tree_panel.range(t, a, n);
+                        self.mark_all(&nodes);
+                    }
+                    _ => self.toggle_mark(n),
+                },
                 Action::Refresh(n) => self.start_refresh(n),
                 Action::Preview(n) => {
                     self.selected = Some(n);
@@ -1146,7 +1154,12 @@ impl App {
         if k.del
             && let Some(n) = self.selected
         {
-            self.actions.push(Action::AskDelete(n, !k.shift));
+            // Élément de la sélection : Suppr agit sur toute la sélection, comme l'Explorateur.
+            if self.basket.contains(&n) && self.deleting.is_none() {
+                self.confirm = Some(Confirm::Basket(!k.shift));
+            } else {
+                self.actions.push(Action::AskDelete(n, !k.shift));
+            }
         }
         if k.space && self.tree().is_some() {
             self.preview = !self.preview;
@@ -1607,7 +1620,7 @@ impl App {
                 let warn = diskray::blocked::warning(&path);
                 (vec![n], recycle, path, what, warn)
             }
-            Confirm::Basket => {
+            Confirm::Basket(recycle) => {
                 let mut list: Vec<String> =
                     self.basket.iter().take(6).map(|&n| t.path(n)).collect();
                 if self.basket.len() > 6 {
@@ -1628,7 +1641,7 @@ impl App {
                     })
                     .collect();
                 let warn = (!warn.is_empty()).then(|| warn.join("\n"));
-                (self.basket.clone(), true, list.join("\n"), what, warn)
+                (self.basket.clone(), recycle, list.join("\n"), what, warn)
             }
         };
         match dialogs::confirm_delete(ctx, &path, &what, warn.as_deref(), recycle) {
@@ -1929,8 +1942,11 @@ impl App {
         if req.clear_basket {
             self.basket.clear();
         }
-        if req.delete_basket && !self.basket.is_empty() && self.deleting.is_none() {
-            self.confirm = Some(Confirm::Basket);
+        if let Some(recycle) = req.delete_basket
+            && !self.basket.is_empty()
+            && self.deleting.is_none()
+        {
+            self.confirm = Some(Confirm::Basket(recycle));
         }
         if let Some(n) = req.goto {
             self.jump(n);

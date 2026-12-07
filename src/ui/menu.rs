@@ -20,6 +20,9 @@ pub enum Action {
     ScanInside(u32),
     /// Ajouter à la sélection, ou l'en retirer.
     Mark(u32),
+    /// Maj+clic dans l'arborescence : ajouter à la sélection les lignes entre l'élément
+    /// sélectionné et celui-ci.
+    MarkRange(u32),
     /// Rescanner ce dossier seulement.
     Refresh(u32),
     /// Afficher l'aperçu de cet élément.
