@@ -9,7 +9,53 @@ use std::collections::HashMap;
 enum Pat {
     Contains(String),
     Exact(String),
-    Glob(String),
+    /// `*.iso` : fin du nom (le cas le plus courant, sans passer par `glob`).
+    Suffix(String),
+    Prefix(String),
+    Glob(Vec<char>),
+}
+
+/// Motif en minuscules : `*texte`, `texte*` et `*texte*` sans autre joker se comparent
+/// directement ; le reste passe par `glob`.
+fn pattern(a: String) -> Pat {
+    if !a.contains(['*', '?']) {
+        return Pat::Contains(a);
+    }
+    let inner = a.trim_matches('*');
+    if !inner.is_empty() && !inner.contains(['*', '?']) {
+        let (lead, trail) = (a.starts_with('*'), a.ends_with('*'));
+        return match (lead, trail) {
+            (true, true) => Pat::Contains(inner.to_string()),
+            (true, false) => Pat::Suffix(inner.to_string()),
+            (false, true) => Pat::Prefix(inner.to_string()),
+            (false, false) => Pat::Glob(a.chars().collect()),
+        };
+    }
+    Pat::Glob(a.chars().collect())
+}
+
+/// « x.ext » pour comparer une extension aux motifs de noms, sans allouer.
+fn ext_name(e: &crate::tree::Ext) -> ArrayStr {
+    let mut b = [0u8; 10];
+    b[..2].copy_from_slice(b"x.");
+    let n = ext_str(e).len();
+    b[2..2 + n].copy_from_slice(&e[..n]);
+    ArrayStr(b, 2 + n)
+}
+
+struct ArrayStr([u8; 10], usize);
+
+impl std::ops::Deref for ArrayStr {
+    type Target = str;
+    fn deref(&self) -> &str {
+        // Extension en ASCII (voir `ext_key`).
+        std::str::from_utf8(&self.0[..self.1]).unwrap_or("")
+    }
+}
+
+thread_local! {
+    /// Nom en minuscules, sans allouer à chaque nœud.
+    static LOWER: std::cell::RefCell<(String, Vec<char>)> = Default::default();
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -151,12 +197,7 @@ impl Filter {
                 (Some(_), None) => return Err(t.to_string()),
                 (None, _) => {
                     for alt in t.split('|').filter(|a| !a.is_empty()) {
-                        let a = alt.to_lowercase();
-                        f.names.push(if a.contains(['*', '?']) {
-                            Pat::Glob(a)
-                        } else {
-                            Pat::Contains(a)
-                        });
+                        f.names.push(pattern(alt.to_lowercase()));
                     }
                 }
             }
@@ -169,14 +210,56 @@ impl Filter {
     }
 
     fn name_matches(&self, name: &str) -> bool {
-        let n = name.to_lowercase();
-        self.names.iter().any(|p| match p {
-            Pat::Contains(s) => n.contains(s.as_str()),
-            Pat::Exact(s) => n == *s,
-            Pat::Glob(g) => {
-                let (p, s): (Vec<char>, Vec<char>) = (g.chars().collect(), n.chars().collect());
-                glob(&p, &s)
+        let ascii = name.is_ascii();
+        let nb = name.as_bytes();
+        // Nom ASCII : fin, début et nom exact se comparent sans copie en minuscules.
+        let quick = |p: &Pat| -> Option<bool> {
+            if !ascii {
+                return None;
             }
+            match p {
+                Pat::Exact(s) => Some(name.eq_ignore_ascii_case(s)),
+                Pat::Suffix(s) => Some(
+                    nb.len() >= s.len()
+                        && nb[nb.len() - s.len()..].eq_ignore_ascii_case(s.as_bytes()),
+                ),
+                Pat::Prefix(s) => {
+                    Some(nb.len() >= s.len() && nb[..s.len()].eq_ignore_ascii_case(s.as_bytes()))
+                }
+                _ => None,
+            }
+        };
+        let mut slow = false;
+        for p in &self.names {
+            match quick(p) {
+                Some(true) => return true,
+                Some(false) => {}
+                None => slow = true,
+            }
+        }
+        if !slow {
+            return false;
+        }
+        LOWER.with_borrow_mut(|(n, chars)| {
+            n.clear();
+            if ascii {
+                n.extend(nb.iter().map(|b| char::from(b.to_ascii_lowercase())));
+            } else {
+                n.extend(name.chars().flat_map(char::to_lowercase));
+            }
+            chars.clear();
+            self.names.iter().any(|p| match p {
+                Pat::Contains(s) => n.contains(s.as_str()),
+                Pat::Exact(s) => n == s,
+                Pat::Suffix(s) => n.ends_with(s.as_str()),
+                Pat::Prefix(s) => n.starts_with(s.as_str()),
+                Pat::Glob(g) => {
+                    if chars.is_empty() {
+                        chars.extend(n.chars());
+                    }
+                    glob(g, chars)
+                }
+            })
         })
     }
 
@@ -356,9 +439,7 @@ pub fn apply(tree: &Tree, f: &Filter, now: u32) -> Mask {
             let by_name = || {
                 no_names
                     || parent_name
-                    || tree
-                        .ext(v)
-                        .is_some_and(|e| f.name_matches(&format!("x.{}", ext_str(&e))))
+                    || tree.ext(v).is_some_and(|e| f.name_matches(&ext_name(&e)))
             };
             if vs > 0 && by_name() && f.bounds_ok(vs, tree.mtime(v), now) {
                 set(&mut m.files, i);
@@ -422,8 +503,9 @@ pub fn tips(tree: &Tree, now: u32) -> Vec<Tip> {
         if i == 0 || tree.kind(i) != Kind::Dir {
             continue;
         }
-        let name = tree.name(i).to_lowercase();
-        if let Some(k) = KNOWN.iter().position(|(n, _)| *n == name) {
+        // Noms connus en ASCII : comparaison sans copie en minuscules.
+        let name = tree.name(i);
+        if let Some(k) = KNOWN.iter().position(|(n, _)| name.eq_ignore_ascii_case(n)) {
             set(&mut covered, i);
             acc[k].0 += 1;
             acc[k].1 += tree.size(i);
