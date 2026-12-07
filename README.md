@@ -85,6 +85,12 @@ target\release\diskray.exe ::all      # tous les lecteurs locaux (ni amovibles, 
   confirmation avertit avant la suppression.
 - **F5** : rescanne seulement le dossier affiché et greffe le résultat dans l'arbre (la racine :
   scan complet). Les totaux par type ne sont pas mis à jour par un rafraîchissement partiel.
+- **Retour sur un lecteur déjà analysé** : instantané. diskray garde l'arbre des 6 derniers
+  lecteurs ou dossiers (avec la vue, la sélection et les dossiers dépliés) et le vérifie par le
+  journal des modifications NTFS (USN), lisible sans admin : si rien n'a changé, l'arbre est
+  exact ; sinon seuls les dossiers modifiés sont relus (et les dossiers créés analysés). Journal
+  dépassé, ou lecteur sans journal (FAT, exFAT, réseau, images) : l'arbre reste affiché pendant
+  une nouvelle analyse en arrière-plan.
 - **Flèches** : case voisine sur la carte (frère, parent, enfant dans les anneaux et bandes) ·
   **Entrée** : entrer · **?** : liste des raccourcis
 - En mode **Par âge**, l'âge est aussi écrit dans les grandes cases (pas seulement la couleur)

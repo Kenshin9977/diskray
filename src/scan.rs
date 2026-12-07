@@ -222,6 +222,8 @@ struct Ctx<'a> {
     /// Le système de fichiers donne le numéro de fiche de chaque entrée (NTFS, ReFS) :
     /// les sous-dossiers sont alors parcourus dans cet ordre.
     with_id: bool,
+    /// Le dossier de départ seulement, sans descendre dans ses sous-dossiers.
+    shallow: bool,
 }
 
 /// Sous la racine d'une distribution WSL : /proc, /sys, /dev, /run sont virtuels
@@ -266,6 +268,7 @@ fn walk_tree(
         prog,
         skip_root,
         with_id: supports_ids(&wpath),
+        shallow: false,
     };
 
     let pool = rayon::ThreadPoolBuilder::new()
@@ -283,6 +286,35 @@ fn walk_tree(
         .into_inner()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .finish(method))
+}
+
+/// Contenu direct de `dir` (sous-dossiers vides, gros fichiers, petits fichiers cumulés),
+/// pour mettre à jour un dossier sans relire ses sous-dossiers. Erreur : code Windows.
+pub fn scan_shallow(dir: &str, method: Method) -> Result<Tree, u32> {
+    let trimmed = dir.trim_end_matches('\\');
+    let mut wpath: Vec<u16> = r"\\?\".encode_utf16().collect();
+    match drive_letter(trimmed) {
+        Some(letter) => wpath.extend(format!("{letter}:\\").encode_utf16()),
+        None => wpath.extend(trimmed.encode_utf16()),
+    }
+    let prog = Progress::default();
+    let ctx = Ctx {
+        tree: Mutex::new(Builder::new(dir)),
+        prog: &prog,
+        skip_root: Vec::new(),
+        with_id: false,
+        shallow: true,
+    };
+    walk(&ctx, 0, &wpath);
+    let tree = ctx
+        .tree
+        .into_inner()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .finish(method);
+    match tree.denied.first() {
+        Some(&(_, code)) => Err(code),
+        None => Ok(tree),
+    }
 }
 
 struct Entry {
@@ -360,6 +392,9 @@ fn walk(ctx: &Ctx, idx: u32, path: &[u16]) {
         )
     };
     drop(big);
+    if ctx.shallow {
+        return;
+    }
 
     // On ne garde que les noms des sous-dossiers en attente : le chemin complet
     // n'est construit qu'à l'entrée de chacun (moins de RAM au pic).

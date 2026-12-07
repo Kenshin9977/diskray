@@ -44,6 +44,13 @@ impl History {
         Some(n)
     }
 
+    /// Nouveaux numéros après une mise à jour de l'arbre (`None` : disparu).
+    pub fn remap(&mut self, f: &dyn Fn(u32) -> Option<u32>) {
+        self.view = f(self.view).unwrap_or(0);
+        self.back = self.back.iter().filter_map(|&n| f(n)).collect();
+        self.fwd = self.fwd.iter().filter_map(|&n| f(n)).collect();
+    }
+
     /// Oublie les dossiers qui n'existent plus (après une suppression).
     pub fn retain(&mut self, alive: impl Fn(u32) -> bool) {
         self.back.retain(|&n| alive(n));

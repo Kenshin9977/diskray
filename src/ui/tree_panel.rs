@@ -34,6 +34,23 @@ struct RowCtx<'a> {
 }
 
 impl TreePanel {
+    /// Dossiers dépliés, gardés avec l'arbre quand on passe à un autre lecteur.
+    pub fn take_expanded(&mut self) -> HashSet<u32> {
+        std::mem::take(&mut self.expanded)
+    }
+
+    pub fn set_expanded(&mut self, e: HashSet<u32>) {
+        self.expanded = e;
+        self.expanded.insert(0);
+        self.scroll_to = None;
+    }
+
+    /// Nouveaux numéros après une mise à jour de l'arbre (`None` : disparu).
+    pub fn remap(&mut self, f: &dyn Fn(u32) -> Option<u32>) {
+        let e = std::mem::take(&mut self.expanded);
+        self.set_expanded(e.into_iter().filter_map(f).collect());
+    }
+
     /// Nouvel arbre : seule la racine est dépliée.
     pub fn reset(&mut self) {
         self.expanded.clear();

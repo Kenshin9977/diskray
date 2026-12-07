@@ -660,6 +660,142 @@ impl Tree {
             .extend(sub.denied.iter().map(|&(n, code)| (map(n), code)));
         self.dirs = (self.dirs + sub.dirs).saturating_sub(old_dirs);
     }
+
+    /// Met à jour le contenu direct du dossier `at` d'après `sub` (`scan::scan_shallow`) :
+    /// fichiers relus, sous-dossiers disparus retirés, sous-dossiers déjà connus gardés avec
+    /// tout leur contenu. Renvoie les sous-dossiers gardés (ancien numéro, nouveau numéro)
+    /// et les nouveaux sous-dossiers, encore vides, à analyser en entier.
+    pub fn graft_shallow(&mut self, at: u32, sub: &Tree) -> (Vec<(u32, u32)>, Vec<u32>) {
+        if self.kind(at) != Kind::Dir || sub.store.len() == 0 {
+            return (Vec::new(), Vec::new());
+        }
+        let mut olds: HashMap<String, u32> = self
+            .children(at)
+            .filter(|&c| !self.store.get(c).is_file)
+            .map(|c| (self.name(c).to_lowercase(), c))
+            .collect();
+        let r = *sub.store.get(0);
+        let first = self.store.len() as u32;
+        let (mut moved, mut fresh) = (Vec::new(), Vec::new());
+        let (mut size, mut alloc, mut files) = ({ r.size }, { r.alloc }, r.files);
+        for i in r.first..r.first + r.count {
+            let s = *sub.store.get(i);
+            let name = sub.name(i);
+            let id = self.store.len() as u32;
+            let old = (!s.is_file)
+                .then(|| olds.remove(&name.to_lowercase()))
+                .flatten();
+            if let Some(o) = old {
+                let mut n = *self.store.get(o);
+                n.parent = at;
+                size += n.size;
+                alloc += n.alloc;
+                files += n.files;
+                self.store.push(n);
+                moved.push((o, id));
+            } else {
+                let nm = self.store.push_name(name);
+                let mut n = s;
+                n.parent = at;
+                n.first = 0;
+                n.count = 0;
+                n.name_off = nm.0;
+                n.name_len = nm.1;
+                n.own_ext = 0;
+                self.store.push(n);
+                if !s.is_file {
+                    fresh.push(id);
+                }
+            }
+        }
+        // Les enfants des sous-dossiers gardés pointent vers leur nouveau numéro.
+        for &(_, id) in &moved {
+            for c in self.children(id) {
+                self.store.get_mut(c).parent = id;
+            }
+        }
+        // Sous-dossiers disparus : leurs dossiers ne comptent plus.
+        let mut gone_dirs = 0u64;
+        let mut stack: Vec<u32> = olds.into_values().collect();
+        while let Some(d) = stack.pop() {
+            gone_dirs += 1;
+            stack.extend(self.children(d).filter(|&c| !self.store.get(c).is_file));
+        }
+        let mut ids: HashMap<Ext, u8> = self
+            .ext_names
+            .iter()
+            .enumerate()
+            .skip(1)
+            .map(|(i, e)| (*e, i as u8))
+            .collect();
+        let e = sub
+            .ext_names
+            .get(usize::from(r.own_ext))
+            .copied()
+            .unwrap_or(NO_EXT);
+        let own_ext = intern(&mut self.ext_names, &mut ids, e);
+        let old = *self.store.get(at);
+        {
+            let m = self.store.get_mut(at);
+            m.first = first;
+            m.count = r.count;
+            m.own_mtime = r.own_mtime;
+            m.own_ext = own_ext;
+            m.size = size;
+            m.alloc = alloc;
+            m.files = files;
+        }
+        let mut p = self.store.get(at).parent;
+        while p != NONE {
+            let m = self.store.get_mut(p);
+            m.size = { m.size } - { old.size } + size;
+            m.alloc = { m.alloc } - { old.alloc } + alloc;
+            m.files = m.files - old.files + files;
+            p = m.parent;
+        }
+        let mut p = at;
+        while p != NONE {
+            let n = *self.store.get(p);
+            let mut t = n.own_mtime;
+            for c in n.first..n.first + n.count {
+                t = t.max(self.store.get(c).mtime);
+            }
+            self.store.get_mut(p).mtime = t;
+            p = n.parent;
+        }
+        let denied = std::mem::take(&mut self.denied);
+        self.denied = denied
+            .into_iter()
+            .filter(|&(n, _)| n != at)
+            .map(|(n, c)| (moved.iter().find(|m| m.0 == n).map_or(n, |m| m.1), c))
+            .filter(|&(n, _)| self.is_alive(n))
+            .collect();
+        self.denied.extend(
+            sub.denied
+                .iter()
+                .filter(|d| d.0 == 0)
+                .map(|&(_, c)| (at, c)),
+        );
+        self.dirs = (self.dirs + fresh.len() as u64).saturating_sub(gone_dirs);
+        (moved, fresh)
+    }
+
+    /// Le nœud fait-il encore partie de l'arbre ? Un rafraîchissement laisse l'ancien
+    /// contenu en place, détaché : ses numéros ne désignent plus rien.
+    pub fn is_alive(&self, id: u32) -> bool {
+        let mut x = id & !FILES_BIT;
+        if id == NONE || x as usize >= self.store.len() {
+            return false;
+        }
+        while x != 0 {
+            let p = self.store.get(x).parent;
+            if p == NONE || !self.children(p).contains(&x) {
+                return false;
+            }
+            x = p;
+        }
+        true
+    }
     #[inline]
     fn n(&self, id: u32) -> &Node {
         self.store.get(id & !FILES_BIT)
@@ -929,6 +1065,55 @@ impl Tree {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn own(size: u64, files: u32) -> Own {
+        Own {
+            size,
+            alloc: size,
+            files,
+            ..Own::default()
+        }
+    }
+
+    #[test]
+    fn shallow_update_keeps_known_subfolders() {
+        // R (petits : 10) ─ a ─ x (100, 1 fichier)
+        //                  └ b (5)
+        let mut b = Builder::new(r"C:\R");
+        b.push_children(0, ["a", "b"], None::<(&str, u64, u64, u32)>, own(10, 1));
+        let x = b.push_children(1, ["x"], None::<(&str, u64, u64, u32)>, own(0, 0));
+        b.push_children(
+            x.start,
+            None::<&str>,
+            None::<(&str, u64, u64, u32)>,
+            own(100, 1),
+        );
+        b.push_children(2, None::<&str>, None::<(&str, u64, u64, u32)>, own(5, 1));
+        let mut t = b.finish(Method::Walk);
+        assert_eq!(t.size(0), 115);
+        let a_x = t.find(r"C:\R\a\x").unwrap();
+
+        // Nouveau contenu direct de R : « b » supprimé, « c » créé, petits fichiers : 20.
+        let mut s = Builder::new(r"C:\R");
+        s.push_children(0, ["A", "c"], None::<(&str, u64, u64, u32)>, own(20, 2));
+        let sub = s.finish(Method::Walk);
+        let (moved, fresh) = t.graft_shallow(0, &sub);
+
+        assert_eq!(t.size(0), 120); // 20 + a (100)
+        assert_eq!(t.files(0), 3);
+        assert_eq!(moved.len(), 1);
+        assert_eq!(fresh.len(), 1);
+        assert_eq!(t.name(fresh[0]), "c");
+        assert!(t.find(r"C:\R\b").is_none());
+        let a = t.find(r"C:\R\a").unwrap();
+        assert_eq!(a, moved[0].1);
+        assert!(!t.is_alive(moved[0].0));
+        // Le contenu de « a » est gardé tel quel, et rattaché au nouveau numéro.
+        assert_eq!(t.find(r"C:\R\a\x"), Some(a_x));
+        assert_eq!(t.parent(a_x), a);
+        assert!(t.is_alive(a_x));
+        assert_eq!(t.dirs, 4); // R, a, x, c
+    }
 
     #[test]
     fn totals_virtual_files_and_remove() {
