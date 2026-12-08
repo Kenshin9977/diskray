@@ -59,16 +59,22 @@
 - **Light**: 145 MB of RAM with all of C: on screen. Only folder totals and files of 256 MB and
   more are kept, 48 bytes per folder.
 
-## Three more ways to look
+## Four more ways to look
 
 <table>
   <tr>
-    <td width="33%"><img src=".github/assets/diskray-rings.png" alt="The same drive as rings: each ring one level deeper, games filling the right half"></td>
-    <td width="33%"><img src=".github/assets/diskray-age.png" alt="The map coloured by age: old photos, backups and downloads in bright amber, recent games and recordings in grey"></td>
-    <td width="33%"><img src=".github/assets/diskray-cleanup.png" alt="The clean-up idea Nothing changed for 2 years: 365 items, 575 GB lit, the rest faded"></td>
+    <td width="50%"><img src=".github/assets/diskray-change.png" alt="The map coloured by change since a scan a week earlier: a new game and new recordings in purple, the rest grey, legend +91.5 GB"></td>
+    <td width="50%"><img src=".github/assets/diskray-rings.png" alt="The same drive as rings: each ring one level deeper, games filling the right half"></td>
   </tr>
   <tr>
+    <td><b>Change over time</b>: what is new or grew since last week's scan (+91.5 GB here).</td>
     <td><b>Rings</b>: one ring per level, to see how deep the space goes.</td>
+  </tr>
+  <tr>
+    <td><img src=".github/assets/diskray-age.png" alt="The map coloured by age: old photos, backups and downloads in bright amber, recent games and recordings in grey"></td>
+    <td><img src=".github/assets/diskray-cleanup.png" alt="The clean-up idea Nothing changed for 2 years: 365 items, 575 GB lit, the rest faded"></td>
+  </tr>
+  <tr>
     <td><b>By age</b>: bright amber has not changed in five years or more.</td>
     <td><b>Clean-up ideas</b>: <i>Nothing changed for 2 years</i> lights up 575 GB.</td>
   </tr>
