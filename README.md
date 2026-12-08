@@ -22,7 +22,7 @@
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square">
   <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-b7410e?style=flat-square">
   <img alt="Platform: Windows 10 and 11 x64" src="https://img.shields.io/badge/platform-Windows%2010%20%C2%B7%2011%20x64-555?style=flat-square">
-  <img alt="Languages: English, French, Spanish, German" src="https://img.shields.io/badge/languages-EN%20%C2%B7%20FR%20%C2%B7%20ES%20%C2%B7%20DE-2b2d31?style=flat-square">
+  <img alt="Languages: English, French, Spanish, German, Simplified Chinese" src="https://img.shields.io/badge/languages-EN%20%C2%B7%20FR%20%C2%B7%20ES%20%C2%B7%20DE%20%C2%B7%20%E4%B8%AD%E6%96%87-2b2d31?style=flat-square">
 </p>
 
 <p align="center">
@@ -77,6 +77,8 @@ From the [latest release](https://github.com/Kenshin9977/diskray/releases/latest
   administrator rights, in `%LocalAppData%\Programs\diskray`, with a Start menu entry, an optional
   *Scan with diskray* entry in Explorer's right-click menu, and an uninstaller.
 - **The portable zip**, `diskray-<version>-x64.zip`: unzip it anywhere and run `diskray.exe`.
+- **With Cargo**: `cargo install diskray` builds `diskray` and `diskray-cli` from
+  [crates.io](https://crates.io/crates/diskray) (unsigned, so it does not update itself).
 
 Either way, diskray then updates itself from the releases, after checking the download's checksum and
 signature (see [Updates and network](doc/updates-and-network.md)).

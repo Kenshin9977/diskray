@@ -152,6 +152,8 @@ its path or with the right-click *Scan contents (ext4)*.
 
 - **Inaccessible folders**: a link in the status bar lists them with the reason Windows gives
   (*Access denied*…), grouped by cause, copyable.
-- **Languages**: Français, English, Español, Deutsch. Windows' language by default, a choice in the
+- **Languages**: Français, English, Español, Deutsch, 简体中文. Chinese, Japanese and Korean file
+  names are drawn with Windows' own fonts (Microsoft YaHei, Malgun Gothic), mapped from disk
+  rather than loaded in RAM. Windows' language by default, a choice in the
   sidebar (kept in `%APPDATA%\diskray\langue.txt`); units and separators follow the language. The
   command line and the MCP server follow the same setting.

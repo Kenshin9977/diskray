@@ -1,8 +1,10 @@
-//! Langues de l'interface : français, anglais, espagnol, allemand.
+//! Langues de l'interface : français, anglais, espagnol, allemand, chinois simplifié.
 //!
 //! La clé d'une traduction est le texte français lui-même (`tr("Annuler")`) : le
 //! code reste lisible, et un texte sans traduction s'affiche en français.
 //! `trf` remplace les `{}` dans l'ordre par les valeurs données.
+
+mod zh;
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -16,10 +18,12 @@ pub enum Lang {
     En = 1,
     Es = 2,
     De = 3,
+    /// Chinois simplifié : table à part (`zh.rs`), repli sur l'anglais.
+    Zh = 4,
 }
 
 impl Lang {
-    pub const ALL: [Lang; 4] = [Lang::Fr, Lang::En, Lang::Es, Lang::De];
+    pub const ALL: [Lang; 5] = [Lang::Fr, Lang::En, Lang::Es, Lang::De, Lang::Zh];
 
     pub fn native_name(self) -> &'static str {
         match self {
@@ -27,6 +31,7 @@ impl Lang {
             Lang::En => "English",
             Lang::Es => "Español",
             Lang::De => "Deutsch",
+            Lang::Zh => "简体中文",
         }
     }
     pub fn code(self) -> &'static str {
@@ -35,6 +40,7 @@ impl Lang {
             Lang::En => "en",
             Lang::Es => "es",
             Lang::De => "de",
+            Lang::Zh => "zh",
         }
     }
     pub fn from_code(s: &str) -> Option<Lang> {
@@ -42,12 +48,16 @@ impl Lang {
     }
     /// Identifiant de langue Windows (pour les messages d'erreur du système).
     pub fn langid(self) -> u32 {
-        // MAKELANGID(primaire, SUBLANG_DEFAULT = 1)
+        // MAKELANGID(primaire, SUBLANG_DEFAULT = 1) ; chinois : SUBLANG_CHINESE_SIMPLIFIED = 2
+        if self == Lang::Zh {
+            return 0x0804;
+        }
         let primary = match self {
             Lang::Fr => 0x0C,
             Lang::En => 0x09,
             Lang::Es => 0x0A,
             Lang::De => 0x07,
+            Lang::Zh => 0x04,
         };
         (1 << 10) | primary
     }
@@ -63,13 +73,18 @@ pub fn set_lang(l: Lang) {
     LANG.store(l as u8, Relaxed);
 }
 
-/// Langue de l'interface Windows ; anglais si ce n'est aucune des quatre.
+/// Langue de l'interface Windows ; anglais si ce n'est aucune des cinq (chinois traditionnel compris).
 pub fn detect() -> Lang {
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GetUserDefaultUILanguage() -> u16;
     }
-    match unsafe { GetUserDefaultUILanguage() } & 0x3FF {
+    let id = unsafe { GetUserDefaultUILanguage() };
+    // zh-CN, zh-SG : chinois simplifié
+    if id == 0x0804 || id == 0x1004 {
+        return Lang::Zh;
+    }
+    match id & 0x3FF {
         0x0C => Lang::Fr,
         0x0A => Lang::Es,
         0x07 => Lang::De,
@@ -104,6 +119,11 @@ pub fn save(l: Lang) {
 pub fn tr(fr: &'static str) -> &'static str {
     match lang() {
         Lang::Fr => fr,
+        Lang::Zh => zh_table()
+            .get(fr)
+            .copied()
+            .or_else(|| table().get(fr).map(|t| t[0]))
+            .unwrap_or(fr),
         l => table().get(fr).map_or(fr, |t| t[l as usize - 1]),
     }
 }
@@ -128,7 +148,7 @@ pub fn trf(fr: &'static str, args: &[&dyn std::fmt::Display]) -> String {
 /// Nombre décimal avec le séparateur de la langue (« 3,5 » ou « 3.5 »).
 pub fn fnum(v: f64, decimals: usize) -> String {
     let s = format!("{v:.decimals$}");
-    if lang() == Lang::En {
+    if matches!(lang(), Lang::En | Lang::Zh) {
         s
     } else {
         s.replace('.', ",")
@@ -155,7 +175,7 @@ pub fn fmt_size(b: u64) -> String {
 pub fn fmt_count(n: u64) -> String {
     let sep = match lang() {
         Lang::Fr => '\u{202f}',
-        Lang::En => ',',
+        Lang::En | Lang::Zh => ',',
         Lang::Es | Lang::De => '.',
     };
     let s = n.to_string();
@@ -167,6 +187,11 @@ pub fn fmt_count(n: u64) -> String {
         out.push(c);
     }
     out
+}
+
+fn zh_table() -> &'static HashMap<&'static str, &'static str> {
+    static T: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
+    T.get_or_init(|| zh::ROWS.iter().copied().collect())
 }
 
 fn table() -> &'static HashMap<&'static str, [&'static str; 3]> {

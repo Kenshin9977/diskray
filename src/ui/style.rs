@@ -57,11 +57,75 @@ fn fonts(ctx: &egui::Context) {
         .cloned()
         .chain(defaults.iter().cloned())
         .collect();
-    let bold: Vec<String> = found.into_iter().chain(defaults).collect();
+    let mut bold: Vec<String> = found.into_iter().chain(defaults).collect();
+    let mut regular = regular;
+    // Chinois, japonais, coréen (noms de fichiers, interface en chinois) : en dernier recours.
+    for (name, file, index) in [("cjk", "msyh.ttc", 1), ("hangul", "malgun.ttf", 0)] {
+        if let Some(bytes) = mapped(&format!(r"C:\Windows\Fonts\{file}")) {
+            let mut data = egui::FontData::from_static(bytes);
+            data.index = index;
+            fd.font_data.insert(name.into(), data.into());
+            for list in [&mut regular, &mut bold] {
+                list.push(name.into());
+            }
+            if let Some(mono) = fd.families.get_mut(&egui::FontFamily::Monospace) {
+                mono.push(name.into());
+            }
+        }
+    }
     fd.families.insert(egui::FontFamily::Proportional, regular);
     fd.families
         .insert(egui::FontFamily::Name(SEMIBOLD.into()), bold);
     ctx.set_fonts(fd);
+}
+
+/// Fichier projeté en mémoire, gardé jusqu'à la fin du programme : une police de 20 Mo
+/// ne coûte que les pages des caractères affichés.
+fn mapped(path: &str) -> Option<&'static [u8]> {
+    use windows_sys::Win32::Foundation::{CloseHandle, GENERIC_READ, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::Storage::FileSystem::{
+        CreateFileW, FILE_SHARE_READ, GetFileSizeEx, OPEN_EXISTING,
+    };
+    use windows_sys::Win32::System::Memory::{
+        CreateFileMappingW, FILE_MAP_READ, MapViewOfFile, PAGE_READONLY,
+    };
+    let wide: Vec<u16> = path.encode_utf16().chain([0]).collect();
+    // SAFETY : handles fermés après la projection, qui reste valide ; la vue n'est jamais
+    // libérée, d'où la durée 'static.
+    unsafe {
+        let f = CreateFileW(
+            wide.as_ptr(),
+            GENERIC_READ,
+            FILE_SHARE_READ,
+            std::ptr::null(),
+            OPEN_EXISTING,
+            0,
+            std::ptr::null_mut(),
+        );
+        if f == INVALID_HANDLE_VALUE {
+            return None;
+        }
+        let mut size = 0i64;
+        let ok = GetFileSizeEx(f, &mut size) != 0 && size > 0;
+        let m = if ok {
+            CreateFileMappingW(f, std::ptr::null(), PAGE_READONLY, 0, 0, std::ptr::null())
+        } else {
+            std::ptr::null_mut()
+        };
+        CloseHandle(f);
+        if m.is_null() {
+            return None;
+        }
+        let view = MapViewOfFile(m, FILE_MAP_READ, 0, 0, 0);
+        CloseHandle(m);
+        if view.Value.is_null() {
+            return None;
+        }
+        Some(std::slice::from_raw_parts(
+            view.Value as *const u8,
+            size as usize,
+        ))
+    }
 }
 
 pub fn setup(ctx: &egui::Context) {
