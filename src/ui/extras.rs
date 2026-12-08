@@ -398,7 +398,7 @@ fn language(ui: &mut egui::Ui, req: &mut Requests) {
         .selected_text(cur.native_name())
         .width(200.0)
         .show_ui(ui, |ui| {
-            for l in Lang::ALL {
+            for l in Lang::all() {
                 if ui.selectable_label(cur == l, l.native_name()).clicked() && l != cur {
                     req.lang = Some(l);
                 }

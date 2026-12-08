@@ -1,0 +1,1504 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: diskray\n"
+"Report-Msgid-Bugs-To: https://github.com/Kenshin9977/diskray/issues\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Source-Language: fr\n"
+"Language: zh_CN\n"
+"X-Language-Name: 简体中文\n"
+"X-Decimal-Separator: .\n"
+"X-Thousands-Separator: ,\n"
+
+#: src/app.rs src/scan.rs src/ui/sidebar.rs
+msgid "Tous les lecteurs"
+msgstr "所有驱动器"
+
+#: src/app.rs
+msgid "À jour : rien n'a changé depuis l'analyse (il y a {})"
+msgstr "已是最新：自扫描以来没有任何变化（{}前）"
+
+#: src/app.rs
+msgid "Mis à jour : nouvelle analyse terminée"
+msgstr "已更新：新的扫描已完成"
+
+#: src/app.rs
+msgid "Mis à jour : 1 dossier modifié depuis l'analyse"
+msgstr "已更新：自扫描以来有 1 个文件夹发生变化"
+
+#: src/app.rs
+msgid "Mis à jour : {} dossiers modifiés depuis l'analyse"
+msgstr "已更新：自扫描以来有 {} 个文件夹发生变化"
+
+#: src/app.rs
+msgid "Relance en admin refusée ou annulée"
+msgstr "以管理员身份重新启动被拒绝或已取消"
+
+#: src/app.rs
+msgid "diskray {} est à jour"
+msgstr "diskray {} 已是最新版本"
+
+#: src/app.rs
+msgid "Vérification des mises à jour impossible : {}"
+msgstr "无法检查更新：{}"
+
+#: src/app.rs
+msgid "diskray {} est disponible (version actuelle : {})"
+msgstr "diskray {} 可用（当前版本：{}）"
+
+#: src/app.rs
+msgid "Installer"
+msgstr "安装"
+
+#: src/app.rs
+msgid "Nouveautés"
+msgstr "更新内容"
+
+#: src/app.rs
+msgid "Plus tard"
+msgstr "稍后"
+
+#: src/app.rs
+msgid "Téléchargement de diskray {}…"
+msgstr "正在下载 diskray {}…"
+
+#: src/app.rs
+msgid "diskray {} est installé et démarrera au prochain lancement"
+msgstr "diskray {} 已安装，将在下次启动时生效"
+
+#: src/app.rs
+msgid "Redémarrer maintenant"
+msgstr "立即重启"
+
+#: src/app.rs
+msgid "Mise à jour impossible : {}"
+msgstr "更新失败：{}"
+
+#: src/app.rs
+msgid "Page de la release"
+msgstr "发布页面"
+
+#: src/app.rs
+msgid "Fermer"
+msgstr "关闭"
+
+#: src/app.rs
+msgid "Relance impossible : ferme et rouvre diskray"
+msgstr "无法重启：请关闭并重新打开 diskray"
+
+#: src/app.rs
+msgid "Déjà dans la sélection avec {}"
+msgstr "已随 {} 包含在选择中"
+
+#: src/app.rs
+msgid "1 élément ajouté à la sélection"
+msgstr "已将 1 个项目添加到选择"
+
+#: src/app.rs
+msgid "{} éléments ajoutés à la sélection"
+msgstr "已将 {} 个项目添加到选择"
+
+#: src/app.rs
+msgid "Supprimé : {} ({} libérés)"
+msgstr "已删除：{}（释放 {}）"
+
+#: src/app.rs
+msgid "{} éléments supprimés ({} libérés)"
+msgstr "已删除 {} 个项目（释放 {}）"
+
+#: src/app.rs
+msgid "Suppression impossible : {}"
+msgstr "无法删除：{}"
+
+#: src/app.rs
+msgid "{} suppressions impossibles"
+msgstr "{} 个项目无法删除"
+
+#: src/app.rs
+msgid "Échec pour {} : {}"
+msgstr "{} 失败：{}"
+
+#: src/app.rs
+msgid "Remis en place : {}"
+msgstr "已还原：{}"
+
+#: src/app.rs
+msgid "{} éléments remis en place"
+msgstr "已还原 {} 个项目"
+
+#: src/app.rs
+msgid "Rafraîchi : {}"
+msgstr "已刷新：{}"
+
+#: src/app.rs
+msgid "Introuvable : {}"
+msgstr "找不到：{}"
+
+#: src/app.rs
+msgid "Commande copiée"
+msgstr "命令已复制"
+
+#: src/app.rs
+msgid "Déposer pour analyser"
+msgstr "拖放到此处以扫描"
+
+#: src/app.rs
+msgid "Envoyé à la Corbeille : {} ({})"
+msgstr "已移到回收站：{}（{}）"
+
+#: src/app.rs
+msgid "{} éléments envoyés à la Corbeille ({})"
+msgstr "已将 {} 个项目移到回收站（{}）"
+
+#: src/app.rs
+msgid "Nom invalide : il ne peut contenir aucun de ces caractères \\ / : * ? \" < > |"
+msgstr "名称无效：不能包含以下字符 \\ / : * ? \" < > |"
+
+#: src/app.rs
+msgid "{} existe déjà"
+msgstr "{} 已存在"
+
+#: src/app.rs
+msgid "Renommé : {}"
+msgstr "已重命名：{}"
+
+#: src/app.rs
+msgid "Dossier · {} · {} fichiers"
+msgstr "文件夹 · {} · {} 个文件"
+
+#: src/app.rs
+msgid "Fichier · {}"
+msgstr "文件 · {}"
+
+#: src/app.rs
+msgid "{} éléments · {} · {} fichiers"
+msgstr "{} 个项目 · {} · {} 个文件"
+
+#: src/app.rs
+msgid "{} dossiers vides, sans aucun fichier"
+msgstr "{} 个空文件夹，不含任何文件"
+
+#: src/app.rs src/ui/finder.rs
+msgid "Chaque dossier est vérifié de nouveau sur le disque. Ceux qui contiennent un fichier, une jonction ou un lien sont gardés, comme les dossiers du système."
+msgstr "每个文件夹都会在磁盘上重新检查。含有文件、联接或链接的文件夹会被保留，系统文件夹也一样。"
+
+#: src/app.rs
+msgid "Précédent (Alt+←)"
+msgstr "后退 (Alt+←)"
+
+#: src/app.rs
+msgid "Suivant (Alt+→)"
+msgstr "前进 (Alt+→)"
+
+#: src/app.rs
+msgid "Dossier parent (Retour arrière)"
+msgstr "上级文件夹 (Backspace)"
+
+#: src/app.rs
+msgid "Rafraîchir le dossier affiché (F5)"
+msgstr "刷新当前文件夹 (F5)"
+
+#: src/app.rs
+msgid "Rescanner"
+msgstr "重新扫描"
+
+#: src/app.rs
+msgid "Chemin à analyser, par ex. C:\\Users"
+msgstr "要扫描的路径，例如 C:\\Users"
+
+#: src/app.rs
+msgid "Analyser"
+msgstr "扫描"
+
+#: src/app.rs
+msgid "{} éléments"
+msgstr "{} 个项目"
+
+#: src/app.rs
+msgid "Suppression forcée de {}… {} % ({} / {} fichiers)"
+msgstr "正在强制删除 {}… {}%（{} / {} 个文件）"
+
+#: src/app.rs
+msgid "Suppression de {}…"
+msgstr "正在删除 {}…"
+
+#: src/app.rs
+msgid "Doublons : comparaison d'échantillons… {} %"
+msgstr "重复项：正在比较样本… {}%"
+
+#: src/app.rs
+msgid "Doublons : lecture des fichiers entiers… {} % ({} / {})"
+msgstr "重复项：正在读取完整文件… {}%（{} / {}）"
+
+#: src/app.rs src/i18n.rs src/ui/dialogs.rs
+msgid "Annuler"
+msgstr "取消"
+
+#: src/app.rs
+msgid "Suppression des dossiers vides…"
+msgstr "正在删除空文件夹…"
+
+#: src/app.rs
+msgid "Export CSV…"
+msgstr "正在导出 CSV…"
+
+#: src/app.rs
+msgid "Rafraîchissement de {}… {} dossiers"
+msgstr "正在刷新 {}… {} 个文件夹"
+
+#: src/app.rs
+msgid "Vérification des modifications depuis l'analyse…"
+msgstr "正在检查自扫描以来的变化…"
+
+#: src/app.rs
+msgid "Mise à jour en arrière-plan… {} dossiers"
+msgstr "正在后台更新… {} 个文件夹"
+
+#: src/app.rs
+msgid "Choisissez un lecteur ou un dossier à analyser"
+msgstr "选择要扫描的驱动器或文件夹"
+
+#: src/app.rs
+msgid "Analyse… {} dossiers · {} fichiers · {} · {} s"
+msgstr "正在扫描… {} 个文件夹 · {} 个文件 · {} · {} 秒"
+
+#: src/app.rs
+msgid "{} fichiers · {}   ·   {} dossiers analysés en {} s · arbre {}"
+msgstr "{} 个文件 · {}   ·   扫描了 {} 个文件夹，用时 {} 秒 · 树 {}"
+
+#: src/app.rs
+msgid "·  {} dossiers inaccessibles"
+msgstr "·  {} 个无法访问的文件夹"
+
+#: src/app.rs
+msgid "Voir la liste et la raison"
+msgstr "查看列表和原因"
+
+#: src/app.rs
+msgid "Cliquer pour relancer en admin."
+msgstr "点击以管理员身份重新启动。"
+
+#: src/app.rs src/bin/diskray-cli.rs
+msgid "~{}× plus rapide en admin"
+msgstr "管理员模式快约 {} 倍"
+
+#: src/app.rs
+msgid "RAM {} (privée {})"
+msgstr "内存 {}（专用 {}）"
+
+#: src/app.rs
+msgid "Mémoire de diskray : working set et mémoire privée"
+msgstr "diskray 内存：工作集和专用内存"
+
+#: src/app.rs
+msgid "Raccourcis clavier (?)"
+msgstr "键盘快捷键 (?)"
+
+#: src/app.rs
+msgid "Analyses enregistrées effacées"
+msgstr "已删除保存的扫描"
+
+#: src/app.rs
+msgid "Cliquez sur un lecteur à gauche pour voir ce qui prend de la place"
+msgstr "单击左侧的驱动器，查看是什么占用了空间"
+
+#: src/app.rs
+msgid "Ouverture de {}…"
+msgstr "正在打开 {}…"
+
+#: src/app.rs
+msgid "Analyse de {}\n\n{} dossiers · {} fichiers · {}\n{} s"
+msgstr "正在扫描 {}\n\n{} 个文件夹 · {} 个文件 · {}\n{} 秒"
+
+#: src/app.rs
+msgid "Sans droits admin, ce scan parcourt les dossiers un par un.\nEn admin, diskray lit directement la table du disque (MFT) : ~{}× plus rapide."
+msgstr "没有管理员权限时，此扫描会逐个遍历文件夹。\n以管理员身份运行时，diskray 直接读取磁盘文件表 (MFT)：快约 {} 倍。"
+
+#: src/app.rs src/ui/dialogs.rs
+msgid "Relancer en admin"
+msgstr "以管理员身份重新启动"
+
+#: src/app.rs
+msgid "{} dossiers exclus des analyses"
+msgstr "已从分析中排除 {} 个文件夹"
+
+#: src/app.rs
+msgid "Exclusion retirée : visible à la prochaine analyse"
+msgstr "已移除排除项：下次分析时可见"
+
+#: src/app.rs
+msgid "Doublons vérifiés · {} fichiers non lus (en ligne uniquement, verrouillés ou modifiés)"
+msgstr "重复项已验证 · {} 个文件未读取（仅联机、被锁定或已修改）"
+
+#: src/app.rs
+msgid "Doublons vérifiés par empreinte"
+msgstr "已通过哈希验证重复项"
+
+#: src/app.rs
+msgid "{} dossiers vides supprimés"
+msgstr "已删除 {} 个空文件夹"
+
+#: src/app.rs
+msgid "{} gardés (pas vides sur le disque)"
+msgstr "保留 {} 个（磁盘上并非为空）"
+
+#: src/app.rs
+msgid "Exporté : {} lignes dans {}"
+msgstr "已导出：{} 行，保存到 {}"
+
+#: src/app.rs
+msgid "Export impossible : {}"
+msgstr "导出失败：{}"
+
+#: src/app.rs
+msgid "Analyse précédente illisible"
+msgstr "无法读取以前的分析"
+
+#: src/bin/diskray-cli.rs
+msgid "{} : absent du scan de {}"
+msgstr "{}：不在 {} 的扫描中"
+
+#: src/bin/diskray-cli.rs
+msgid "À jour."
+msgstr "已是最新。"
+
+#: src/bin/diskray-cli.rs
+msgid "Nouvelle version : {} ({})"
+msgstr "新版本：{}（{}）"
+
+#: src/bin/diskray-cli.rs
+msgid "Installé : {}. Les diskray et serveurs MCP déjà ouverts passeront à {} à leur redémarrage."
+msgstr "已安装：{}。已打开的 diskray 窗口和 MCP 服务器将在重启后切换到 {}。"
+
+#: src/bin/diskray-cli.rs
+msgid "{} — {} ({} sur le disque) · {} fichiers · {} dossiers · scan {} s"
+msgstr "{} — {}（磁盘占用 {}）· {} 个文件 · {} 个文件夹 · 扫描 {} 秒"
+
+#: src/bin/diskray-cli.rs
+msgid "en cache depuis {}"
+msgstr "缓存时长 {}"
+
+#: src/bin/diskray-cli.rs
+msgid "{} dossiers inaccessibles (tailles minimales)"
+msgstr "{} 个无法访问的文件夹（大小为最小值）"
+
+#: src/bin/diskray-cli.rs
+msgid "[fichiers posés directement ici]"
+msgstr "[直接位于此文件夹中的文件]"
+
+#: src/bin/diskray-cli.rs
+msgid "(fichier)"
+msgstr "（文件）"
+
+#: src/bin/diskray-cli.rs
+msgid "… {} autres plus petits"
+msgstr "… 其他 {} 个更小的项目"
+
+#: src/bin/diskray-cli.rs
+msgid "Plus gros fichiers sous {} ({} de 256 Mo et plus) :"
+msgstr "{} 下的最大文件（{} 个 256 MB 及以上）："
+
+#: src/bin/diskray-cli.rs
+msgid "{} dossiers inaccessibles sous {} (leur contenu n'est pas compté) :"
+msgstr "{} 个无法访问的文件夹位于 {} 下（其内容未计入）："
+
+#: src/bin/diskray-cli.rs
+msgid "{} : dossier introuvable (ou fichier : donner son dossier ; les images .vhdx sont acceptées)"
+msgstr "{}：找不到文件夹（如果是文件，请提供其所在文件夹；支持 .vhdx 映像）"
+
+#: src/bin/diskray-cli.rs
+msgid "paramètre « path » manquant"
+msgstr "缺少“path”参数"
+
+#: src/bin/diskray-cli.rs
+msgid "min_size : taille attendue, ex. « 500M », « 1G »"
+msgstr "min_size：需要一个大小，例如“500M”、“1G”"
+
+#: src/bin/diskray-cli.rs
+msgid "outil inconnu : {}"
+msgstr "未知工具：{}"
+
+#: src/blocked.rs
+msgid "Fichier d'échange (mémoire virtuelle) du Windows en cours : il sert en ce moment."
+msgstr "当前 Windows 的页面文件（虚拟内存）：正在使用中。"
+
+#: src/blocked.rs
+msgid "Fichier d'échange des applications du Microsoft Store, utilisé par le Windows en cours."
+msgstr "Microsoft Store 应用的交换文件，由当前 Windows 使用。"
+
+#: src/blocked.rs
+msgid "Windows y range la mémoire qui ne tient pas en RAM. On ne peut pas le supprimer tant qu'il sert. S'en passer complètement peut faire planter les programmes gourmands quand la mémoire manque."
+msgstr "Windows 会把放不进内存的数据存放在这里。使用期间无法删除。完全不用页面文件，可能会在内存不足时导致占用大量内存的程序崩溃。"
+
+#: src/blocked.rs
+msgid "Pour le déplacer sur un autre lecteur ou le réduire : onglet Avancé, Mémoire virtuelle, Modifier. Décocher « Gestion automatique du fichier d'échange pour tous les lecteurs », choisir le lecteur et une taille (ou « Aucun fichier d'échange »), puis redémarrer : Windows retire alors le fichier lui-même."
+msgstr "若要将其移到其他驱动器或缩小：“高级”选项卡，“虚拟内存”，“更改”。取消勾选“自动管理所有驱动器的分页文件大小”，选择驱动器和大小（或“无分页文件”），然后重启：Windows 会自行删除该文件。"
+
+#: src/blocked.rs
+msgid "Fichier de la veille prolongée et du démarrage rapide du Windows en cours."
+msgstr "当前 Windows 的休眠和快速启动文件。"
+
+#: src/blocked.rs
+msgid "Le supprimer désactive la veille prolongée et le démarrage rapide : le PC démarre un peu moins vite après un arrêt. Rien d'autre ne change."
+msgstr "删除它会关闭休眠和快速启动：关机后电脑启动会稍慢一些。其他不受影响。"
+
+#: src/blocked.rs
+msgid "Dans un terminal en admin, cette commande le supprime (« powercfg /hibernate on » le remet) :"
+msgstr "在管理员终端中，此命令会删除它（“powercfg /hibernate on”可恢复）："
+
+#: src/blocked.rs
+msgid "Reste d'une autre installation de Windows (par exemple un ancien disque système) : le Windows en cours ne s'en sert pas."
+msgstr "另一个 Windows 安装留下的文件（例如旧的系统盘）：当前 Windows 不使用它。"
+
+#: src/blocked.rs
+msgid "Le supprimer est sans risque pour ce Windows. Si vous redémarrez un jour sur le Windows de ce disque, il le recréera."
+msgstr "删除它对当前 Windows 是安全的。如果您以后再次从该磁盘上的 Windows 启动，它会重新创建该文件。"
+
+#: src/blocked.rs
+msgid "Même en admin, Windows le protège. Pour en prendre possession, dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "即使是管理员，Windows 也会保护它。若要取得所有权，请在管理员终端中运行此命令，然后再次删除："
+
+#: src/blocked.rs
+msgid "Windows le protège : il faut les droits admin. Relancez diskray en admin, puis supprimez-le à nouveau."
+msgstr "Windows 保护着它：需要管理员权限。请以管理员身份重新启动 diskray，然后再次删除。"
+
+#: src/blocked.rs
+msgid "Fait partie d'une autre installation de Windows, présente sur {} : le Windows en cours ne s'en sert pas."
+msgstr "属于位于 {} 的另一个 Windows 安装：当前 Windows 不使用它。"
+
+#: src/blocked.rs
+msgid "Sans risque pour ce Windows. En revanche, l'ancien Windows de ce disque ne démarrera plus, et les programmes installés sur ce disque ne fonctionneront plus."
+msgstr "对当前 Windows 是安全的。但该磁盘上的旧 Windows 将无法再启动，安装在该磁盘上的程序也将无法运行。"
+
+#: src/blocked.rs
+msgid "Ses fichiers appartiennent à TrustedInstaller, que même l'admin ne peut pas supprimer. Pour en prendre possession (plusieurs minutes pour un dossier Windows), dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "其文件属于 TrustedInstaller，即使管理员也无法删除。若要取得所有权（Windows 文件夹需要几分钟），请在管理员终端中运行此命令，然后再次删除："
+
+#: src/blocked.rs
+msgid "Relancez diskray en admin, puis supprimez-le à nouveau."
+msgstr "请以管理员身份重新启动 diskray，然后再次删除。"
+
+#: src/blocked.rs
+msgid "Il fait partie de Windows ou d'un programme installé : le supprimer à la main peut casser ce programme, voire Windows. Préférez la désinstallation (Paramètres, Applications) ou le Nettoyage de disque."
+msgstr "它属于 Windows 或已安装的程序：手动删除可能会损坏该程序，甚至 Windows。建议使用卸载（设置，应用）或磁盘清理。"
+
+#: src/blocked.rs
+msgid "Vérifiez qu'il n'appartient pas à un programme encore utilisé."
+msgstr "请确认它不属于仍在使用的程序。"
+
+#: src/blocked.rs
+msgid "Un fichier de ce dossier est ouvert par : {}"
+msgstr "此文件夹中的某个文件被以下程序打开：{}"
+
+#: src/blocked.rs
+msgid "Ouvert par : {}"
+msgstr "被以下程序打开：{}"
+
+#: src/blocked.rs
+msgid "Enregistrez votre travail et fermez ce programme (ou terminez-le dans le Gestionnaire des tâches), puis cliquez sur Réessayer."
+msgstr "请保存工作并关闭此程序（或在任务管理器中结束它），然后单击“重试”。"
+
+#: src/blocked.rs
+msgid "Ouvert par un programme en ce moment."
+msgstr "当前正被某个程序打开。"
+
+#: src/blocked.rs
+msgid "Windows ne dit pas lequel (souvent un service ou un antivirus). Redémarrez le PC, puis supprimez-le à nouveau."
+msgstr "Windows 未说明是哪个程序（通常是服务或杀毒软件）。请重启电脑，然后再次删除。"
+
+#: src/blocked.rs
+msgid "Accès refusé : Windows protège cet élément."
+msgstr "拒绝访问：Windows 保护着此项目。"
+
+#: src/blocked.rs
+msgid "Accès refusé : il appartient au système ou à un autre compte."
+msgstr "拒绝访问：它属于系统或其他帐户。"
+
+#: src/blocked.rs
+msgid "Accès refusé même en admin : son propriétaire (souvent SYSTEM ou TrustedInstaller) le protège."
+msgstr "即使是管理员也拒绝访问：其所有者（通常是 SYSTEM 或 TrustedInstaller）保护着它。"
+
+#: src/blocked.rs
+msgid "Pour en prendre possession, dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "若要取得所有权，请在管理员终端中运行此命令，然后再次删除："
+
+#: src/blocked.rs
+msgid "Accès refusé à des fichiers à l'intérieur : ils appartiennent au système ou à TrustedInstaller."
+msgstr "拒绝访问其中的文件：它们属于系统或 TrustedInstaller。"
+
+#: src/blocked.rs
+msgid "Un fichier à l'intérieur est protégé ou ouvert : analysez ce dossier pour le trouver."
+msgstr "其中某个文件受保护或已被打开：扫描此文件夹以找到它。"
+
+#: src/blocked.rs
+msgid "Échec : {}"
+msgstr "失败：{}"
+
+#: src/filter.rs
+msgid "Dépendances JavaScript (node_modules)"
+msgstr "JavaScript 依赖 (node_modules)"
+
+#: src/filter.rs
+msgid "Caches Python (__pycache__)"
+msgstr "Python 缓存 (__pycache__)"
+
+#: src/filter.rs
+msgid "Caches (.cache)"
+msgstr "缓存 (.cache)"
+
+#: src/filter.rs
+msgid "Fichiers temporaires (Temp)"
+msgstr "临时文件 (Temp)"
+
+#: src/filter.rs
+msgid "Fichiers temporaires (tmp)"
+msgstr "临时文件 (tmp)"
+
+#: src/filter.rs
+msgid "Ancien Windows (Windows.old)"
+msgstr "旧版 Windows (Windows.old)"
+
+#: src/filter.rs
+msgid "Corbeille ($Recycle.Bin)"
+msgstr "回收站 ($Recycle.Bin)"
+
+#: src/filter.rs
+msgid "Cache Gradle (.gradle)"
+msgstr "Gradle 缓存 (.gradle)"
+
+#: src/filter.rs
+msgid "Paquets NuGet (.nuget)"
+msgstr "NuGet 包 (.nuget)"
+
+#: src/filter.rs
+msgid "Cache npm (npm-cache)"
+msgstr "npm 缓存 (npm-cache)"
+
+#: src/filter.rs
+msgid "Rapports de plantage (CrashDumps)"
+msgstr "崩溃转储 (CrashDumps)"
+
+#: src/filter.rs
+msgid "Caches d'applications (Cache)"
+msgstr "应用缓存 (Cache)"
+
+#: src/filter.rs
+msgid "Caches de code (Code Cache)"
+msgstr "代码缓存 (Code Cache)"
+
+#: src/filter.rs
+msgid "Caches GPU (GPUCache)"
+msgstr "GPU 缓存 (GPUCache)"
+
+#: src/filter.rs
+msgid "Téléchargements (Downloads)"
+msgstr "下载 (Downloads)"
+
+#: src/filter.rs
+msgid "Fichiers de 1 Go et plus"
+msgstr "1 GB 及以上的文件"
+
+#: src/filter.rs
+msgid ">1Go"
+msgstr ">1GB"
+
+#: src/filter.rs
+msgid "Rien de modifié depuis 2 ans"
+msgstr "2 年内未修改"
+
+#: src/filter.rs
+msgid ">2ans"
+msgstr ">2y"
+
+#: src/filter.rs
+msgid "Gros fichiers en double"
+msgstr "重复的大文件"
+
+#: src/filter.rs
+msgid ":doublons"
+msgstr ":duplicates"
+
+#: src/filter.rs
+msgid "Archives et images disque"
+msgstr "压缩包和磁盘映像"
+
+#: src/force.rs
+msgid "Il faut lancer diskray en admin pour forcer la suppression."
+msgstr "必须以管理员身份运行 diskray 才能强制删除。"
+
+#: src/force.rs
+msgid "{} éléments non supprimés (premier : {})"
+msgstr "{} 个项目未删除（第一个：{}）"
+
+#: src/i18n.rs
+msgid "o Ko Mo Go To"
+msgstr "B KB MB GB TB"
+
+#: src/linux.rs
+msgid "pas de système ext4 dans ce disque"
+msgstr "此磁盘上没有 ext4 文件系统"
+
+#: src/scan.rs
+msgid "Dossier introuvable : {}"
+msgstr "未找到文件夹：{}"
+
+#: src/scan.rs
+msgid "{} est utilisé par une machine virtuelle : impossible de le lire"
+msgstr "{} 正被虚拟机使用，无法读取"
+
+#: src/scan.rs
+msgid "Analyse annulée"
+msgstr "扫描已取消"
+
+#: src/sys.rs
+msgid "Lecteur USB"
+msgstr "USB 驱动器"
+
+#: src/sys.rs
+msgid "Disque local"
+msgstr "本地磁盘"
+
+#: src/sys.rs
+msgid "Erreur Windows {}"
+msgstr "Windows 错误 {}"
+
+#: src/sys.rs
+msgid "Refusé : c'est la racine d'un lecteur"
+msgstr "已拒绝：这是驱动器的根目录"
+
+#: src/sys.rs
+msgid "échec de la suppression (code {})"
+msgstr "删除失败（代码 {}）"
+
+#: src/sys.rs
+msgid "suppression annulée"
+msgstr "删除已取消"
+
+#: src/sys.rs
+msgid "pas de Corbeille ici"
+msgstr "此处没有回收站"
+
+#: src/sys.rs
+msgid "introuvable dans la Corbeille"
+msgstr "在回收站中找不到"
+
+#: src/sys.rs
+msgid "un élément du même nom existe déjà"
+msgstr "已存在同名项目"
+
+#: src/tree.rs
+msgid "lecture directe de la MFT"
+msgstr "直接读取 MFT"
+
+#: src/tree.rs
+msgid "lecture directe de l'image disque (ext4)"
+msgstr "直接读取磁盘映像 (ext4)"
+
+#: src/tree.rs
+msgid "image disque de WSL (en marche)"
+msgstr "WSL 磁盘映像（运行中）"
+
+#: src/tree.rs
+msgid "mode lent : partage réseau de WSL"
+msgstr "慢速模式：WSL 网络共享"
+
+#: src/tree.rs
+msgid "Lancé en admin : la table du disque a été lue d'un bloc. Les liens physiques ne sont comptés qu'une fois."
+msgstr "以管理员身份运行：已一次性读取磁盘文件表。硬链接只计算一次。"
+
+#: src/tree.rs
+msgid "Image disque en lecture seule : la suppression est désactivée."
+msgstr "只读磁盘映像：删除已禁用。"
+
+#: src/tree.rs
+msgid "WSL tourne : son disque a été lu directement, mais les toutes dernières écritures, encore en mémoire dans WSL, peuvent manquer."
+msgstr "WSL 正在运行：已直接读取其磁盘，但仍在 WSL 内存中的最新写入可能缺失。"
+
+#: src/tree.rs
+msgid "Mode lent : WSL verrouille son disque ext4.vhdx, l'analyse passe donc par son partage réseau. Elle est plus lente et ne lit pas les dossiers réservés à root.\nArrêtez WSL (wsl --shutdown) pour que diskray lise directement le disque, en entier."
+msgstr "慢速模式：WSL 锁定了它的 ext4.vhdx 磁盘，因此扫描通过其网络共享进行。速度较慢，且无法读取仅限 root 的文件夹。\n停止 WSL (wsl --shutdown)，diskray 即可直接完整读取磁盘。"
+
+#: src/tree.rs
+msgid "Sans droits admin, diskray parcourt les dossiers un par un. En admin, il lit directement la table du disque (MFT), et plus aucun dossier n'est inaccessible."
+msgstr "没有管理员权限时，diskray 逐个遍历文件夹。以管理员身份运行时，它直接读取磁盘文件表 (MFT)，不会再有无法访问的文件夹。"
+
+#: src/tree.rs src/ui/finder.rs src/ui/panels.rs
+msgid "[fichiers]"
+msgstr "[文件]"
+
+#: src/ui/dialogs.rs
+msgid "Envoyer à la Corbeille ?"
+msgstr "移到回收站？"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer définitivement ?"
+msgstr "永久删除？"
+
+#: src/ui/dialogs.rs
+msgid "Cette action est irréversible."
+msgstr "此操作无法撤销。"
+
+#: src/ui/dialogs.rs src/ui/menu.rs src/ui/panels.rs src/ui/sidebar.rs
+msgid "Envoyer à la Corbeille"
+msgstr "移到回收站"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer"
+msgstr "删除"
+
+#: src/ui/dialogs.rs src/ui/menu.rs src/ui/panels.rs
+msgid "Renommer"
+msgstr "重命名"
+
+#: src/ui/dialogs.rs
+msgid "Dossiers inaccessibles ({})"
+msgstr "无法访问的文件夹（{}）"
+
+#: src/ui/dialogs.rs
+msgid "Sans droits admin, ces dossiers ne sont pas comptés. Les tailles au-dessus d'eux sont donc des minimums."
+msgstr "没有管理员权限时，这些文件夹不计入统计，因此其上层文件夹的大小是最小值。"
+
+#: src/ui/dialogs.rs
+msgid "Copier la liste"
+msgstr "复制列表"
+
+#: src/ui/dialogs.rs
+msgid "Suppression impossible ({})"
+msgstr "无法删除（{}）"
+
+#: src/ui/dialogs.rs
+msgid "Avant de supprimer"
+msgstr "删除之前"
+
+#: src/ui/dialogs.rs
+msgid "Comment faire"
+msgstr "操作方法"
+
+#: src/ui/dialogs.rs
+msgid "Réessayer"
+msgstr "重试"
+
+#: src/ui/dialogs.rs
+msgid "Confirmer : supprimer définitivement"
+msgstr "确认：永久删除"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer en forçant"
+msgstr "强制删除"
+
+#: src/ui/dialogs.rs
+msgid "Supprime définitivement, sans passer par la Corbeille ni changer les droits : diskray utilise le droit de restauration de l'admin, comme une sauvegarde. Plus rapide que les commandes, avec la progression."
+msgstr "永久删除，不经过回收站，也不更改权限：diskray 使用管理员的还原权限，就像备份工具一样。比命令更快，并显示进度。"
+
+#: src/ui/dialogs.rs
+msgid "Ouvrir les réglages de performances"
+msgstr "打开性能设置"
+
+#: src/ui/dialogs.rs
+msgid "Copier la commande"
+msgstr "复制命令"
+
+#: src/ui/extras.rs
+msgid "Soutenir diskray (Ko-fi)"
+msgstr "支持 diskray（Ko-fi）"
+
+#: src/ui/extras.rs
+msgid "Code source, problèmes et idées (GitHub)"
+msgstr "源代码、问题与建议（GitHub）"
+
+#: src/ui/extras.rs
+msgid "Réglages"
+msgstr "设置"
+
+#: src/ui/extras.rs
+msgid "Bandes"
+msgstr "条带"
+
+#: src/ui/extras.rs
+msgid "Anneaux"
+msgstr "环形"
+
+#: src/ui/extras.rs
+msgid "Carte"
+msgstr "方块图"
+
+#: src/ui/extras.rs
+msgid "Par dossier"
+msgstr "按文件夹"
+
+#: src/ui/extras.rs
+msgid "Par âge"
+msgstr "按修改时间"
+
+#: src/ui/extras.rs
+msgid "Évolution depuis le {}"
+msgstr "自 {} 以来的变化"
+
+#: src/ui/extras.rs
+msgid "Évolution"
+msgstr "变化"
+
+#: src/ui/extras.rs
+msgid "Couleur : {}"
+msgstr "颜色：{}"
+
+#: src/ui/extras.rs
+msgid "Date de la dernière modification : récent en gris, ancien en ambre vif"
+msgstr "上次修改日期：最近的为灰色，久远的为亮琥珀色"
+
+#: src/ui/extras.rs
+msgid "Compare avec une analyse d'un autre jour. diskray en garde une par jour (les six dernières) quand « Garder les analyses entre deux lancements » est coché : revenez un autre jour."
+msgstr "与另一天的分析进行比较。勾选“在两次启动之间保留”后，diskray 每天保留一份分析（最近六份）：请改天再来。"
+
+#: src/ui/extras.rs
+msgid "Orange : a grossi · bleu : a diminué · violet : nouveau · gris : inchangé"
+msgstr "橙色：增加 · 蓝色：减少 · 紫色：新增 · 灰色：未变"
+
+#: src/ui/extras.rs
+msgid "Exporter"
+msgstr "导出"
+
+#: src/ui/extras.rs
+msgid "Export CSV du dossier affiché"
+msgstr "将当前文件夹导出为 CSV"
+
+#: src/ui/extras.rs
+msgid "Une ligne par dossier et par fichier de 256 Mo et plus : chemin complet, tailles en octets, nombre de fichiers, date. Pour un tableur, ou à joindre dans un chat avec une IA."
+msgstr "每个文件夹和每个 256 MB 及以上的文件各占一行：完整路径、以字节为单位的大小、文件数、日期。可用于电子表格，或附加到与 AI 的聊天中。"
+
+#: src/ui/extras.rs
+msgid "Tout le contenu…"
+msgstr "全部内容…"
+
+#: src/ui/extras.rs
+msgid "Seulement ce qui pèse 100 Mo et plus…"
+msgstr "仅 100 MB 及以上的项目…"
+
+#: src/ui/extras.rs
+msgid "Fichier bien plus court, plus facile à lire pour une IA"
+msgstr "文件短得多，更便于 AI 读取"
+
+#: src/ui/extras.rs
+msgid "Un assistant qui tourne sur ce PC (Claude Code, Codex, Cursor…) n'a pas besoin d'export : le serveur MCP de diskray (diskray-cli mcp) lui donne les tailles directement."
+msgstr "在本机运行的助手（Claude Code、Codex、Cursor…）无需导出：diskray 的 MCP 服务器（diskray-cli mcp）会直接提供大小信息。"
+
+#: src/ui/extras.rs
+msgid "Comment brancher le serveur MCP"
+msgstr "如何连接 MCP 服务器"
+
+#: src/ui/extras.rs
+msgid "À propos"
+msgstr "关于"
+
+#: src/ui/extras.rs
+msgid "diskray {} · licence MIT"
+msgstr "diskray {} · MIT 许可证"
+
+#: src/ui/extras.rs
+msgid "Taille affichée"
+msgstr "显示的大小"
+
+#: src/ui/extras.rs
+msgid "Taille des fichiers"
+msgstr "文件大小"
+
+#: src/ui/extras.rs
+msgid "Taille sur le disque"
+msgstr "磁盘占用"
+
+#: src/ui/extras.rs
+msgid "Place réellement occupée : tient compte de la compression NTFS, des fichiers creux et des fichiers OneDrive en ligne uniquement"
+msgstr "实际占用的空间：考虑了 NTFS 压缩、稀疏文件和仅联机的 OneDrive 文件"
+
+#: src/ui/extras.rs
+msgid "Dossiers exclus"
+msgstr "排除的文件夹"
+
+#: src/ui/extras.rs
+msgid "Ni comptés, ni affichés, ni parcourus. Un chemin complet (D:\\Sauvegardes) ou un nom de dossier, avec * au besoin (node_modules, *.cache)."
+msgstr "不计入、不显示、不遍历。可填写完整路径（D:\\Backups）或文件夹名称，必要时使用 *（node_modules、*.cache）。"
+
+#: src/ui/extras.rs
+msgid "Retirer (visible à la prochaine analyse)"
+msgstr "移除（下次分析时可见）"
+
+#: src/ui/extras.rs
+msgid "node_modules, D:\\Sauvegardes…"
+msgstr "node_modules, D:\\Backups…"
+
+#: src/ui/extras.rs
+msgid "Exclure"
+msgstr "排除"
+
+#: src/ui/extras.rs
+msgid "Analyses"
+msgstr "扫描记录"
+
+#: src/ui/extras.rs
+msgid "Lancé en admin : les analyses ne sont pas enregistrées (elles contiennent des dossiers que vous ne pouvez pas lire sans admin)."
+msgstr "以管理员身份运行：扫描不会被保存（其中包含没有管理员权限无法读取的文件夹）。"
+
+#: src/ui/extras.rs
+msgid "Rouvre un lecteur sans attendre au lancement suivant ; le journal NTFS dit ce qui a changé entre-temps. Environ 12 Mo par lecteur, dans votre profil. Les analyses faites en admin ne sont pas enregistrées."
+msgstr "下次启动时立即重新打开驱动器；NTFS 日志会告知期间的变化。每个驱动器约 12 MB，保存在您的用户配置文件中。以管理员身份进行的扫描不会被保存。"
+
+#: src/ui/extras.rs
+msgid "Garder entre deux lancements"
+msgstr "在两次启动之间保留"
+
+#: src/ui/extras.rs
+msgid "Une analyse par jour est aussi gardée (les six dernières) : Couleur > Évolution montre ce qui a grossi depuis."
+msgstr "每天还会保留一份分析（最近六份）：颜色 > 变化 会显示此后增长的内容。"
+
+#: src/ui/extras.rs
+msgid "Effacer les analyses enregistrées"
+msgstr "删除已保存的扫描"
+
+#: src/ui/extras.rs
+msgid "Mises à jour"
+msgstr "更新"
+
+#: src/ui/extras.rs
+msgid "Vérifier au démarrage"
+msgstr "启动时检查"
+
+#: src/ui/extras.rs
+msgid "Vérifier maintenant"
+msgstr "立即检查"
+
+#: src/ui/extras.rs
+msgid "Langue"
+msgstr "语言"
+
+#: src/ui/extras.rs
+msgid "Dernière modification"
+msgstr "上次修改"
+
+#: src/ui/extras.rs
+msgid "récent"
+msgstr "最近"
+
+#: src/ui/extras.rs
+msgid "plus de 5 ans"
+msgstr "超过 5 年"
+
+#: src/ui/extras.rs
+msgid "Depuis le {}"
+msgstr "自 {} 以来"
+
+#: src/ui/extras.rs
+msgid "baisse"
+msgstr "减少"
+
+#: src/ui/extras.rs
+msgid "hausse · nouveau"
+msgstr "增加 · 新增"
+
+#: src/ui/finder.rs
+msgid "Filtrer ou chercher : steam, *.mp4|*.mkv, >1Go, >2ans…  (Ctrl+F)"
+msgstr "筛选或搜索：steam, *.mp4|*.mkv, >1GB, >2y…  (Ctrl+F)"
+
+#: src/ui/finder.rs
+msgid "Filtrer ou chercher, termes combinés :\n• steam : nom qui contient « steam »\n• \"Temp\" : nom exact\n• *.mp4|*.mkv : motifs, | pour « ou »\n• >1Go, <500Mo : taille\n• >2ans, <3mois : plus vieux, plus récent que\n• :vides : dossiers sans aucun fichier\n• :doublons : gros fichiers (256 Mo et plus) de même taille, à vérifier par empreinte\nCe qui ne correspond pas s'efface. ↑ ↓ puis Entrée : aller à un résultat. Échap : effacer."
+msgstr "筛选或搜索，条件可组合：\n• steam：名称包含“steam”\n• \"Temp\"：完全匹配的名称\n• *.mp4|*.mkv：通配符，| 表示“或”\n• >1GB, <500MB：大小\n• >2y, <3months：早于、晚于\n• :empty：不含任何文件的文件夹\n• :dups：大小相同的大文件（256 MB 及以上），可通过哈希验证\n不匹配的内容会变暗。↑ ↓ 然后 Enter：转到结果。Esc：清除。"
+
+#: src/ui/finder.rs
+msgid "Effacer le filtre (Échap)"
+msgstr "清除筛选 (Esc)"
+
+#: src/ui/finder.rs
+msgid "Terme incompris : {}"
+msgstr "无法理解：{}"
+
+#: src/ui/finder.rs
+msgid "Vérifier par empreinte"
+msgstr "通过哈希验证"
+
+#: src/ui/finder.rs
+msgid "Lit les fichiers de même taille (quel que soit le nom) et ne garde que ceux au contenu identique (SHA-256). Les fichiers OneDrive en ligne uniquement ne sont pas téléchargés."
+msgstr "读取大小相同的文件（无论名称），只保留内容完全相同的文件（SHA-256）。不会下载 OneDrive 仅联机文件。"
+
+#: src/ui/finder.rs
+msgid "Supprimer les dossiers vides"
+msgstr "删除空文件夹"
+
+#: src/ui/finder.rs
+msgid "Tout sélectionner"
+msgstr "全选"
+
+#: src/ui/finder.rs
+msgid "Ajoute à la sélection les copies en trop, pas l'original (le plus ancien)"
+msgstr "将多余的副本添加到选择，不包括原件（最早的那个）"
+
+#: src/ui/finder.rs
+msgid "Ajoute à la sélection les éléments trouvés (200 au plus)"
+msgstr "将找到的项目添加到选择（最多 200 个）"
+
+#: src/ui/finder.rs
+msgid "rien trouvé"
+msgstr "未找到任何内容"
+
+#: src/ui/finder.rs
+msgid "1 copie confirmée · {} récupérables"
+msgstr "1 个已确认的副本 · 可回收 {}"
+
+#: src/ui/finder.rs
+msgid "{} copies confirmées · {} récupérables"
+msgstr "{} 个已确认的副本 · 可回收 {}"
+
+#: src/ui/finder.rs
+msgid "1 copie probable · {}"
+msgstr "1 个可能的副本 · {}"
+
+#: src/ui/finder.rs
+msgid "{} copies probables · {}"
+msgstr "{} 个可能的副本 · {}"
+
+#: src/ui/finder.rs
+msgid "1 dossier vide"
+msgstr "1 个空文件夹"
+
+#: src/ui/finder.rs
+msgid "{} dossiers vides"
+msgstr "{} 个空文件夹"
+
+#: src/ui/finder.rs
+msgid "1 élément · {}"
+msgstr "1 个项目 · {}"
+
+#: src/ui/finder.rs
+msgid "{} éléments · {}"
+msgstr "{} 个项目 · {}"
+
+#: src/ui/map_view.rs src/ui/sidebar.rs
+msgid "Dossier"
+msgstr "文件夹"
+
+#: src/ui/map_view.rs
+msgid "Fichiers de ce dossier"
+msgstr "此文件夹中的文件"
+
+#: src/ui/map_view.rs
+msgid "Fichier"
+msgstr "文件"
+
+#: src/ui/map_view.rs
+msgid "{} · {} · {} % de l'analyse"
+msgstr "{} · {} · 占扫描的 {}%"
+
+#: src/ui/map_view.rs
+msgid "{} · {} · {} fichiers · {} % de l'analyse"
+msgstr "{} · {} · {} 个文件 · 占扫描的 {}%"
+
+#: src/ui/map_view.rs
+msgid "Surtout des .{}"
+msgstr "主要是 .{}"
+
+#: src/ui/map_view.rs
+msgid "Nouveau depuis le {}"
+msgstr "自 {} 以来新增"
+
+#: src/ui/map_view.rs
+msgid "Inchangé depuis le {}"
+msgstr "自 {} 以来未变"
+
+#: src/ui/map_view.rs
+msgid "+{} depuis le {}"
+msgstr "+{}（自 {} 起）"
+
+#: src/ui/map_view.rs
+msgid "−{} depuis le {}"
+msgstr "−{}（自 {} 起）"
+
+#: src/ui/map_view.rs
+msgid "Modifié il y a {}"
+msgstr "{}前修改"
+
+#: src/ui/map_view.rs
+msgid "Dernière modification il y a {}"
+msgstr "上次修改于{}前"
+
+#: src/ui/map_view.rs
+msgid "Double-clic : entrer · Espace : aperçu · Ctrl+clic : sélection · ? : raccourcis"
+msgstr "双击：打开 · 空格：预览 · Ctrl+单击：选择 · ?：快捷键"
+
+#: src/ui/menu.rs
+msgid "Zoomer ici"
+msgstr "放大此处"
+
+#: src/ui/menu.rs
+msgid "Ouvrir dans l'Explorateur"
+msgstr "在资源管理器中打开"
+
+#: src/ui/menu.rs
+msgid "Afficher dans l'Explorateur"
+msgstr "在资源管理器中显示"
+
+#: src/ui/menu.rs
+msgid "Copier le chemin"
+msgstr "复制路径"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Aperçu"
+msgstr "预览"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Espace"
+msgstr "空格"
+
+#: src/ui/menu.rs
+msgid "Rafraîchir ce dossier"
+msgstr "刷新此文件夹"
+
+#: src/ui/menu.rs
+msgid "Exporter en CSV…"
+msgstr "导出为 CSV…"
+
+#: src/ui/menu.rs
+msgid "Exclure des analyses"
+msgstr "从分析中排除"
+
+#: src/ui/menu.rs
+msgid "Analyser le contenu (ext4)"
+msgstr "扫描内容 (ext4)"
+
+#: src/ui/menu.rs src/ui/sidebar.rs
+msgid "Retirer de la sélection"
+msgstr "从选择中移除"
+
+#: src/ui/menu.rs
+msgid "Ajouter à la sélection"
+msgstr "添加到选择"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "M ou Ctrl+clic"
+msgstr "M 或 Ctrl+单击"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Suppr"
+msgstr "Del"
+
+#: src/ui/menu.rs src/ui/panels.rs src/ui/sidebar.rs
+msgid "Supprimer définitivement"
+msgstr "永久删除"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Maj+Suppr"
+msgstr "Shift+Del"
+
+#: src/ui/mod.rs
+msgid "{} (sur disque : {})"
+msgstr "{}（磁盘占用：{}）"
+
+#: src/ui/palette.rs
+msgid "moins d'un jour"
+msgstr "不到一天"
+
+#: src/ui/palette.rs
+msgid "{} jours"
+msgstr "{} 天"
+
+#: src/ui/palette.rs
+msgid "{} mois"
+msgstr "{} 个月"
+
+#: src/ui/palette.rs
+msgid "{} ans"
+msgstr "{} 年"
+
+#: src/ui/panels.rs src/ui/tree_panel.rs
+msgid "Taille"
+msgstr "大小"
+
+#: src/ui/panels.rs
+msgid "Part de l'analyse"
+msgstr "占扫描的比例"
+
+#: src/ui/panels.rs
+msgid "Fichiers"
+msgstr "文件"
+
+#: src/ui/panels.rs
+msgid "Sous-dossiers"
+msgstr "子文件夹"
+
+#: src/ui/panels.rs
+msgid "Surtout"
+msgstr "主要是"
+
+#: src/ui/panels.rs
+msgid "Type"
+msgstr "类型"
+
+#: src/ui/panels.rs
+msgid "Modifié il y a"
+msgstr "距上次修改"
+
+#: src/ui/panels.rs
+msgid "Contenu le plus lourd"
+msgstr "最大的内容"
+
+#: src/ui/panels.rs
+msgid "Espace : fermer · suit la souris"
+msgstr "空格：关闭 · 跟随鼠标"
+
+#: src/ui/panels.rs
+msgid "Flèches"
+msgstr "方向键"
+
+#: src/ui/panels.rs
+msgid "Case voisine sur la carte (frère ou parent dans les anneaux et bandes)"
+msgstr "方块图上的相邻方块（在环形和条带视图中为同级或上级）"
+
+#: src/ui/panels.rs
+msgid "Entrée"
+msgstr "Enter"
+
+#: src/ui/panels.rs
+msgid "Entrer dans le dossier choisi"
+msgstr "打开所选文件夹"
+
+#: src/ui/panels.rs
+msgid "Retour arrière"
+msgstr "Backspace"
+
+#: src/ui/panels.rs
+msgid "Dossier parent"
+msgstr "上级文件夹"
+
+#: src/ui/panels.rs
+msgid "Alt+← / Alt+→"
+msgstr "Alt+← / Alt+→"
+
+#: src/ui/panels.rs
+msgid "Précédent / suivant"
+msgstr "后退 / 前进"
+
+#: src/ui/panels.rs
+msgid "Aperçu de l'élément survolé ou choisi"
+msgstr "预览鼠标下方或所选的项目"
+
+#: src/ui/panels.rs
+msgid "Ctrl+F"
+msgstr "Ctrl+F"
+
+#: src/ui/panels.rs
+msgid "Filtrer ou chercher"
+msgstr "筛选或搜索"
+
+#: src/ui/panels.rs
+msgid "Échap"
+msgstr "Esc"
+
+#: src/ui/panels.rs
+msgid "Effacer le filtre, fermer"
+msgstr "清除筛选，关闭"
+
+#: src/ui/panels.rs
+msgid "Ajouter à la sélection, ou retirer"
+msgstr "添加到选择或移除"
+
+#: src/ui/panels.rs
+msgid "Maj+clic"
+msgstr "Shift+单击"
+
+#: src/ui/panels.rs
+msgid "Ajouter une plage de lignes à la sélection"
+msgstr "将一组连续的行添加到选择"
+
+#: src/ui/panels.rs
+msgid "Ctrl+Z"
+msgstr "Ctrl+Z"
+
+#: src/ui/panels.rs
+msgid "Annuler l'envoi à la Corbeille"
+msgstr "撤销移到回收站"
+
+#: src/ui/panels.rs
+msgid "F5"
+msgstr "F5"
+
+#: src/ui/panels.rs
+msgid "Rafraîchir le dossier affiché"
+msgstr "刷新当前文件夹"
+
+#: src/ui/panels.rs
+msgid "F2"
+msgstr "F2"
+
+#: src/ui/panels.rs
+msgid "Ctrl+molette"
+msgstr "Ctrl+滚轮"
+
+#: src/ui/panels.rs
+msgid "Taille du texte"
+msgstr "文字大小"
+
+#: src/ui/panels.rs
+msgid "Double-clic"
+msgstr "双击"
+
+#: src/ui/panels.rs
+msgid "Entrer dans le dossier"
+msgstr "打开文件夹"
+
+#: src/ui/panels.rs
+msgid "?"
+msgstr "?"
+
+#: src/ui/panels.rs
+msgid "Cette aide"
+msgstr "本帮助"
+
+#: src/ui/panels.rs
+msgid "Raccourcis"
+msgstr "快捷键"
+
+#: src/ui/panels.rs src/ui/sidebar.rs
+msgid "Types de fichiers"
+msgstr "文件类型"
+
+#: src/ui/panels.rs
+msgid "Sur toute l'analyse. Sur la carte, les petits fichiers d'un dossier sont repérés par leur extension majoritaire."
+msgstr "针对整个扫描。在方块图上，文件夹中的小文件按其主要扩展名匹配。"
+
+#: src/ui/panels.rs
+msgid "Dans {}, estimation : les gros fichiers (256 Mo et plus) sont comptés exactement, les petits fichiers d'un dossier comptent pour son extension majoritaire."
+msgstr "在 {} 中，估算：大文件（256 MB 及以上）精确计数，文件夹中的小文件计入其主要扩展名。"
+
+#: src/ui/panels.rs src/ui/sidebar.rs
+msgid "(sans extension)"
+msgstr "（无扩展名）"
+
+#: src/ui/panels.rs
+msgid "{} fichiers"
+msgstr "{} 个文件"
+
+#: src/ui/panels.rs
+msgid "Restaurer"
+msgstr "还原"
+
+#: src/ui/panels.rs
+msgid "Remettre en place depuis la Corbeille (Ctrl+Z)"
+msgstr "从回收站还原 (Ctrl+Z)"
+
+#: src/ui/partition.rs
+msgid "Clic : remonter"
+msgstr "单击：返回上级"
+
+#: src/ui/sidebar.rs
+msgid "Lecteurs"
+msgstr "驱动器"
+
+#: src/ui/sidebar.rs
+msgid "Analyser {}"
+msgstr "扫描 {}"
+
+#: src/ui/sidebar.rs
+msgid "Analyser {} en même temps"
+msgstr "同时扫描 {}"
+
+#: src/ui/sidebar.rs
+msgid "C:\\chemin\\…"
+msgstr "C:\\路径\\…"
+
+#: src/ui/sidebar.rs
+msgid "Analyser ce dossier"
+msgstr "扫描此文件夹"
+
+#: src/ui/sidebar.rs
+msgid "Sélection · {}"
+msgstr "选择 · {}"
+
+#: src/ui/sidebar.rs
+msgid "Vider"
+msgstr "清空"
+
+#: src/ui/sidebar.rs
+msgid "Sans passer par la Corbeille (Maj+Suppr)"
+msgstr "不经过回收站 (Shift+Del)"
+
+#: src/ui/sidebar.rs
+msgid "Pistes de ménage"
+msgstr "清理建议"
+
+#: src/ui/sidebar.rs
+msgid "{} éléments · {} % de l'analyse\nClic : filtrer la carte ({})"
+msgstr "{} 个项目 · 占扫描的 {}%\n单击：在方块图上筛选（{}）"
+
+#: src/ui/sidebar.rs
+msgid "Dans {} · estimation"
+msgstr "在 {} 中 · 估算"
+
+#: src/ui/sidebar.rs
+msgid "Les gros fichiers (256 Mo et plus) sont comptés exactement. Les petits fichiers d'un dossier comptent pour son extension majoritaire."
+msgstr "大文件（256 MB 及以上）精确计数。文件夹中的小文件计入其主要扩展名。"
+
+#: src/ui/sidebar.rs
+msgid "{} fichiers · clic : les montrer sur la carte"
+msgstr "{} 个文件 · 单击：在方块图上显示"
+
+#: src/ui/sidebar.rs
+msgid "Tous les types…"
+msgstr "所有类型…"
+
+#: src/ui/tree_panel.rs
+msgid "Arborescence"
+msgstr "目录树"
+
+#: src/ui/tree_panel.rs
+msgid "{}\n{} · {} % du parent · {} fichiers"
+msgstr "{}\n{} · 占上级的 {}% · {} 个文件"
+
+#: src/ui/widgets.rs
+msgid "{} libres sur {}"
+msgstr "可用 {}，共 {}"
+
+#: src/ui/widgets.rs
+msgid "disque virtuel · {}"
+msgstr "虚拟磁盘 · {}"
+
+#: src/update.rs
+msgid "Réponse {} de {}"
+msgstr "响应 {}，来自 {}"
+
+#: src/update.rs
+msgid "Cette copie de diskray n'est pas signée : télécharge la nouvelle version sur GitHub"
+msgstr "此 diskray 副本未签名：请从 GitHub 下载新版本"
+
+#: src/update.rs
+msgid "Fichier absent de la release : {}"
+msgstr "发布中缺少文件：{}"
+
+#: src/update.rs
+msgid "Pas d'empreinte pour {} dans la release"
+msgstr "发布中没有 {} 的校验和"
+
+#: src/update.rs
+msgid "Empreinte incorrecte pour {} : téléchargement corrompu"
+msgstr "{} 的校验和不正确：下载已损坏"
+
+#: src/update.rs
+msgid "Écriture impossible dans {} : {}"
+msgstr "无法写入 {}：{}"
+
+#: src/update.rs
+msgid "{} n'est pas signé correctement"
+msgstr "{} 的签名不正确"
+
+#: src/update.rs
+msgid "{} est signé par « {} », pas par « {} »"
+msgstr "{} 由“{}”签名，而不是“{}”"
+
+#: src/update.rs
+msgid "Remplacement de {} impossible : {}"
+msgstr "无法替换 {}：{}"
+
+#: src/update.rs
+msgid "Réseau ({}) : {}"
+msgstr "网络（{}）：{}"
+
+#: src/update.rs
+msgid "lecture"
+msgstr "读取"

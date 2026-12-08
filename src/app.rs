@@ -18,7 +18,7 @@ use diskray::compare::{Before, Delta};
 use diskray::dupes;
 use diskray::exclude;
 use diskray::filter::{self, Filter, Mask, Tip};
-use diskray::i18n::{self, fmt_count, fmt_size, fnum, tr, trf};
+use diskray::i18n::{self, fmt_count, fmt_size, fnum, n_, tr, trf};
 use diskray::linux::{self, Distro};
 use diskray::paths::{drive_letter, normalize};
 use diskray::saved;
@@ -444,12 +444,14 @@ pub struct App {
     verified: Option<Arc<dupes::Verified>>,
     emptying: Option<EmptyJob>,
     exporting: Option<ExportJob>,
+    /// Langue pour laquelle les polices ont été choisies (le japonais passe Yu Gothic devant).
+    fonts_lang: i18n::Lang,
 }
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, start: Option<String>) -> Self {
-        style::setup(&cc.egui_ctx);
         i18n::set_lang(i18n::load());
+        style::setup(&cc.egui_ctx);
         let mut app = App {
             state: State::Idle,
             drives: sys::drives(),
@@ -514,6 +516,7 @@ impl App {
             verified: None,
             emptying: None,
             exporting: None,
+            fonts_lang: i18n::lang(),
         };
         cc.egui_ctx.set_zoom_factor(app.zoom);
         update::cleanup();
@@ -2238,6 +2241,10 @@ impl eframe::App for App {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let t0 = Instant::now();
+        if self.fonts_lang != i18n::lang() {
+            self.fonts_lang = i18n::lang();
+            style::fonts(ui.ctx());
+        }
         self.draw(ui);
         slow_frame(t0);
     }
@@ -3215,9 +3222,9 @@ impl App {
         // Ouverture d'un arbre déjà analysé : rien à compter tant qu'aucune analyse ne tourne.
         let quick = *opening && prog.dirs.load(Relaxed) == 0;
         let fmt = if quick {
-            "Ouverture de {}…"
+            n_("Ouverture de {}…")
         } else {
-            "Analyse de {}\n\n{} dossiers · {} fichiers · {}\n{} s"
+            n_("Analyse de {}\n\n{} dossiers · {} fichiers · {}\n{} s")
         };
         let msg = trf(
             fmt,

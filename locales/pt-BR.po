@@ -1,0 +1,1504 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: diskray\n"
+"Report-Msgid-Bugs-To: https://github.com/Kenshin9977/diskray/issues\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Source-Language: fr\n"
+"Language: pt_BR\n"
+"X-Language-Name: Português (Brasil)\n"
+"X-Decimal-Separator: ,\n"
+"X-Thousands-Separator: .\n"
+
+#: src/app.rs src/scan.rs src/ui/sidebar.rs
+msgid "Tous les lecteurs"
+msgstr "Todas as unidades"
+
+#: src/app.rs
+msgid "À jour : rien n'a changé depuis l'analyse (il y a {})"
+msgstr "Atualizado: nada mudou desde a análise (há {})"
+
+#: src/app.rs
+msgid "Mis à jour : nouvelle analyse terminée"
+msgstr "Atualizado: nova análise concluída"
+
+#: src/app.rs
+msgid "Mis à jour : 1 dossier modifié depuis l'analyse"
+msgstr "Atualizado: 1 pasta alterada desde a análise"
+
+#: src/app.rs
+msgid "Mis à jour : {} dossiers modifiés depuis l'analyse"
+msgstr "Atualizado: {} pastas alteradas desde a análise"
+
+#: src/app.rs
+msgid "Relance en admin refusée ou annulée"
+msgstr "Reinício como administrador recusado ou cancelado"
+
+#: src/app.rs
+msgid "diskray {} est à jour"
+msgstr "diskray {} está atualizado"
+
+#: src/app.rs
+msgid "Vérification des mises à jour impossible : {}"
+msgstr "Não foi possível verificar se há atualizações: {}"
+
+#: src/app.rs
+msgid "diskray {} est disponible (version actuelle : {})"
+msgstr "diskray {} está disponível (versão atual: {})"
+
+#: src/app.rs
+msgid "Installer"
+msgstr "Instalar"
+
+#: src/app.rs
+msgid "Nouveautés"
+msgstr "Novidades"
+
+#: src/app.rs
+msgid "Plus tard"
+msgstr "Mais tarde"
+
+#: src/app.rs
+msgid "Téléchargement de diskray {}…"
+msgstr "Baixando o diskray {}…"
+
+#: src/app.rs
+msgid "diskray {} est installé et démarrera au prochain lancement"
+msgstr "diskray {} foi instalado e será iniciado na próxima vez"
+
+#: src/app.rs
+msgid "Redémarrer maintenant"
+msgstr "Reiniciar agora"
+
+#: src/app.rs
+msgid "Mise à jour impossible : {}"
+msgstr "Falha na atualização: {}"
+
+#: src/app.rs
+msgid "Page de la release"
+msgstr "Página da versão"
+
+#: src/app.rs
+msgid "Fermer"
+msgstr "Fechar"
+
+#: src/app.rs
+msgid "Relance impossible : ferme et rouvre diskray"
+msgstr "Não foi possível reiniciar: feche e abra o diskray de novo"
+
+#: src/app.rs
+msgid "Déjà dans la sélection avec {}"
+msgstr "Já está na seleção com {}"
+
+#: src/app.rs
+msgid "1 élément ajouté à la sélection"
+msgstr "1 item adicionado à seleção"
+
+#: src/app.rs
+msgid "{} éléments ajoutés à la sélection"
+msgstr "{} itens adicionados à seleção"
+
+#: src/app.rs
+msgid "Supprimé : {} ({} libérés)"
+msgstr "Excluído: {} ({} liberados)"
+
+#: src/app.rs
+msgid "{} éléments supprimés ({} libérés)"
+msgstr "{} itens excluídos ({} liberados)"
+
+#: src/app.rs
+msgid "Suppression impossible : {}"
+msgstr "Não é possível excluir: {}"
+
+#: src/app.rs
+msgid "{} suppressions impossibles"
+msgstr "{} itens não puderam ser excluídos"
+
+#: src/app.rs
+msgid "Échec pour {} : {}"
+msgstr "Falha em {}: {}"
+
+#: src/app.rs
+msgid "Remis en place : {}"
+msgstr "Restaurado: {}"
+
+#: src/app.rs
+msgid "{} éléments remis en place"
+msgstr "{} itens restaurados"
+
+#: src/app.rs
+msgid "Rafraîchi : {}"
+msgstr "Atualizado: {}"
+
+#: src/app.rs
+msgid "Introuvable : {}"
+msgstr "Não encontrado: {}"
+
+#: src/app.rs
+msgid "Commande copiée"
+msgstr "Comando copiado"
+
+#: src/app.rs
+msgid "Déposer pour analyser"
+msgstr "Solte para analisar"
+
+#: src/app.rs
+msgid "Envoyé à la Corbeille : {} ({})"
+msgstr "Enviado para a Lixeira: {} ({})"
+
+#: src/app.rs
+msgid "{} éléments envoyés à la Corbeille ({})"
+msgstr "{} itens enviados para a Lixeira ({})"
+
+#: src/app.rs
+msgid "Nom invalide : il ne peut contenir aucun de ces caractères \\ / : * ? \" < > |"
+msgstr "Nome inválido: não pode conter nenhum destes caracteres \\ / : * ? \" < > |"
+
+#: src/app.rs
+msgid "{} existe déjà"
+msgstr "{} já existe"
+
+#: src/app.rs
+msgid "Renommé : {}"
+msgstr "Renomeado: {}"
+
+#: src/app.rs
+msgid "Dossier · {} · {} fichiers"
+msgstr "Pasta · {} · {} arquivos"
+
+#: src/app.rs
+msgid "Fichier · {}"
+msgstr "Arquivo · {}"
+
+#: src/app.rs
+msgid "{} éléments · {} · {} fichiers"
+msgstr "{} itens · {} · {} arquivos"
+
+#: src/app.rs
+msgid "{} dossiers vides, sans aucun fichier"
+msgstr "{} pastas vazias, sem nenhum arquivo"
+
+#: src/app.rs src/ui/finder.rs
+msgid "Chaque dossier est vérifié de nouveau sur le disque. Ceux qui contiennent un fichier, une jonction ou un lien sont gardés, comme les dossiers du système."
+msgstr "Cada pasta é verificada novamente no disco. As que contêm um arquivo, uma junção ou um link são mantidas, assim como as pastas do sistema."
+
+#: src/app.rs
+msgid "Précédent (Alt+←)"
+msgstr "Voltar (Alt+←)"
+
+#: src/app.rs
+msgid "Suivant (Alt+→)"
+msgstr "Avançar (Alt+→)"
+
+#: src/app.rs
+msgid "Dossier parent (Retour arrière)"
+msgstr "Pasta pai (Backspace)"
+
+#: src/app.rs
+msgid "Rafraîchir le dossier affiché (F5)"
+msgstr "Atualizar a pasta exibida (F5)"
+
+#: src/app.rs
+msgid "Rescanner"
+msgstr "Reanalisar"
+
+#: src/app.rs
+msgid "Chemin à analyser, par ex. C:\\Users"
+msgstr "Caminho a analisar, por ex. C:\\Users"
+
+#: src/app.rs
+msgid "Analyser"
+msgstr "Analisar"
+
+#: src/app.rs
+msgid "{} éléments"
+msgstr "{} itens"
+
+#: src/app.rs
+msgid "Suppression forcée de {}… {} % ({} / {} fichiers)"
+msgstr "Excluindo à força {}… {}% ({} / {} arquivos)"
+
+#: src/app.rs
+msgid "Suppression de {}…"
+msgstr "Excluindo {}…"
+
+#: src/app.rs
+msgid "Doublons : comparaison d'échantillons… {} %"
+msgstr "Duplicados: comparando amostras… {}%"
+
+#: src/app.rs
+msgid "Doublons : lecture des fichiers entiers… {} % ({} / {})"
+msgstr "Duplicados: lendo os arquivos inteiros… {}% ({} / {})"
+
+#: src/app.rs src/i18n.rs src/ui/dialogs.rs
+msgid "Annuler"
+msgstr "Cancelar"
+
+#: src/app.rs
+msgid "Suppression des dossiers vides…"
+msgstr "Excluindo pastas vazias…"
+
+#: src/app.rs
+msgid "Export CSV…"
+msgstr "Exportação CSV…"
+
+#: src/app.rs
+msgid "Rafraîchissement de {}… {} dossiers"
+msgstr "Atualizando {}… {} pastas"
+
+#: src/app.rs
+msgid "Vérification des modifications depuis l'analyse…"
+msgstr "Verificando alterações desde a análise…"
+
+#: src/app.rs
+msgid "Mise à jour en arrière-plan… {} dossiers"
+msgstr "Atualizando em segundo plano… {} pastas"
+
+#: src/app.rs
+msgid "Choisissez un lecteur ou un dossier à analyser"
+msgstr "Escolha uma unidade ou pasta para analisar"
+
+#: src/app.rs
+msgid "Analyse… {} dossiers · {} fichiers · {} · {} s"
+msgstr "Analisando… {} pastas · {} arquivos · {} · {} s"
+
+#: src/app.rs
+msgid "{} fichiers · {}   ·   {} dossiers analysés en {} s · arbre {}"
+msgstr "{} arquivos · {}   ·   {} pastas analisadas em {} s · árvore {}"
+
+#: src/app.rs
+msgid "·  {} dossiers inaccessibles"
+msgstr "·  {} pastas inacessíveis"
+
+#: src/app.rs
+msgid "Voir la liste et la raison"
+msgstr "Ver a lista e o motivo"
+
+#: src/app.rs
+msgid "Cliquer pour relancer en admin."
+msgstr "Clique para reiniciar como administrador."
+
+#: src/app.rs src/bin/diskray-cli.rs
+msgid "~{}× plus rapide en admin"
+msgstr "~{}× mais rápido como administrador"
+
+#: src/app.rs
+msgid "RAM {} (privée {})"
+msgstr "RAM {} (privada {})"
+
+#: src/app.rs
+msgid "Mémoire de diskray : working set et mémoire privée"
+msgstr "Memória do diskray: conjunto de trabalho e memória privada"
+
+#: src/app.rs
+msgid "Raccourcis clavier (?)"
+msgstr "Atalhos de teclado (?)"
+
+#: src/app.rs
+msgid "Analyses enregistrées effacées"
+msgstr "Análises salvas apagadas"
+
+#: src/app.rs
+msgid "Cliquez sur un lecteur à gauche pour voir ce qui prend de la place"
+msgstr "Clique em uma unidade à esquerda para ver o que ocupa espaço"
+
+#: src/app.rs
+msgid "Ouverture de {}…"
+msgstr "Abrindo {}…"
+
+#: src/app.rs
+msgid "Analyse de {}\n\n{} dossiers · {} fichiers · {}\n{} s"
+msgstr "Analisando {}\n\n{} pastas · {} arquivos · {}\n{} s"
+
+#: src/app.rs
+msgid "Sans droits admin, ce scan parcourt les dossiers un par un.\nEn admin, diskray lit directement la table du disque (MFT) : ~{}× plus rapide."
+msgstr "Sem direitos de administrador, esta análise percorre as pastas uma a uma.\nComo administrador, o diskray lê diretamente a tabela do disco (MFT): ~{}× mais rápido."
+
+#: src/app.rs src/ui/dialogs.rs
+msgid "Relancer en admin"
+msgstr "Reiniciar como administrador"
+
+#: src/app.rs
+msgid "{} dossiers exclus des analyses"
+msgstr "{} pastas ignoradas nas análises"
+
+#: src/app.rs
+msgid "Exclusion retirée : visible à la prochaine analyse"
+msgstr "Pasta não é mais ignorada: visível na próxima análise"
+
+#: src/app.rs
+msgid "Doublons vérifiés · {} fichiers non lus (en ligne uniquement, verrouillés ou modifiés)"
+msgstr "Duplicados verificados · {} arquivos não lidos (somente online, bloqueados ou alterados)"
+
+#: src/app.rs
+msgid "Doublons vérifiés par empreinte"
+msgstr "Duplicados verificados por hash"
+
+#: src/app.rs
+msgid "{} dossiers vides supprimés"
+msgstr "{} pastas vazias excluídas"
+
+#: src/app.rs
+msgid "{} gardés (pas vides sur le disque)"
+msgstr "{} mantidas (não estão vazias no disco)"
+
+#: src/app.rs
+msgid "Exporté : {} lignes dans {}"
+msgstr "Exportado: {} linhas em {}"
+
+#: src/app.rs
+msgid "Export impossible : {}"
+msgstr "Falha na exportação: {}"
+
+#: src/app.rs
+msgid "Analyse précédente illisible"
+msgstr "Análise anterior ilegível"
+
+#: src/bin/diskray-cli.rs
+msgid "{} : absent du scan de {}"
+msgstr "{}: ausente da análise de {}"
+
+#: src/bin/diskray-cli.rs
+msgid "À jour."
+msgstr "Já está atualizado."
+
+#: src/bin/diskray-cli.rs
+msgid "Nouvelle version : {} ({})"
+msgstr "Nova versão: {} ({})"
+
+#: src/bin/diskray-cli.rs
+msgid "Installé : {}. Les diskray et serveurs MCP déjà ouverts passeront à {} à leur redémarrage."
+msgstr "Instalado: {}. As janelas do diskray e os servidores MCP já abertos passarão para {} quando forem reiniciados."
+
+#: src/bin/diskray-cli.rs
+msgid "{} — {} ({} sur le disque) · {} fichiers · {} dossiers · scan {} s"
+msgstr "{} — {} ({} em disco) · {} arquivos · {} pastas · análise {} s"
+
+#: src/bin/diskray-cli.rs
+msgid "en cache depuis {}"
+msgstr "em cache há {}"
+
+#: src/bin/diskray-cli.rs
+msgid "{} dossiers inaccessibles (tailles minimales)"
+msgstr "{} pastas inacessíveis (tamanhos mínimos)"
+
+#: src/bin/diskray-cli.rs
+msgid "[fichiers posés directement ici]"
+msgstr "[arquivos diretamente nesta pasta]"
+
+#: src/bin/diskray-cli.rs
+msgid "(fichier)"
+msgstr "(arquivo)"
+
+#: src/bin/diskray-cli.rs
+msgid "… {} autres plus petits"
+msgstr "… {} outros menores"
+
+#: src/bin/diskray-cli.rs
+msgid "Plus gros fichiers sous {} ({} de 256 Mo et plus) :"
+msgstr "Maiores arquivos em {} ({} de 256 MB ou mais):"
+
+#: src/bin/diskray-cli.rs
+msgid "{} dossiers inaccessibles sous {} (leur contenu n'est pas compté) :"
+msgstr "{} pastas inacessíveis em {} (o conteúdo delas não é contado):"
+
+#: src/bin/diskray-cli.rs
+msgid "{} : dossier introuvable (ou fichier : donner son dossier ; les images .vhdx sont acceptées)"
+msgstr "{}: pasta não encontrada (ou um arquivo: informe a pasta dele; imagens .vhdx são aceitas)"
+
+#: src/bin/diskray-cli.rs
+msgid "paramètre « path » manquant"
+msgstr "parâmetro “path” ausente"
+
+#: src/bin/diskray-cli.rs
+msgid "min_size : taille attendue, ex. « 500M », « 1G »"
+msgstr "min_size: tamanho esperado, ex. “500M”, “1G”"
+
+#: src/bin/diskray-cli.rs
+msgid "outil inconnu : {}"
+msgstr "ferramenta desconhecida: {}"
+
+#: src/blocked.rs
+msgid "Fichier d'échange (mémoire virtuelle) du Windows en cours : il sert en ce moment."
+msgstr "Arquivo de paginação (memória virtual) do Windows em execução: está em uso agora."
+
+#: src/blocked.rs
+msgid "Fichier d'échange des applications du Microsoft Store, utilisé par le Windows en cours."
+msgstr "Arquivo de troca dos aplicativos da Microsoft Store, usado pelo Windows em execução."
+
+#: src/blocked.rs
+msgid "Windows y range la mémoire qui ne tient pas en RAM. On ne peut pas le supprimer tant qu'il sert. S'en passer complètement peut faire planter les programmes gourmands quand la mémoire manque."
+msgstr "O Windows guarda nele a memória que não cabe na RAM. Não é possível excluí-lo enquanto estiver em uso. Ficar totalmente sem ele pode fazer programas que consomem muita memória travarem quando a memória acabar."
+
+#: src/blocked.rs
+msgid "Pour le déplacer sur un autre lecteur ou le réduire : onglet Avancé, Mémoire virtuelle, Modifier. Décocher « Gestion automatique du fichier d'échange pour tous les lecteurs », choisir le lecteur et une taille (ou « Aucun fichier d'échange »), puis redémarrer : Windows retire alors le fichier lui-même."
+msgstr "Para movê-lo para outra unidade ou reduzi-lo: guia Avançado, Memória virtual, Alterar. Desmarque “Gerenciar automaticamente o tamanho do arquivo de paginação de todas as unidades”, escolha a unidade e um tamanho (ou “Sem arquivo de paginação”) e reinicie: o próprio Windows remove o arquivo."
+
+#: src/blocked.rs
+msgid "Fichier de la veille prolongée et du démarrage rapide du Windows en cours."
+msgstr "Arquivo de hibernação e de inicialização rápida do Windows em execução."
+
+#: src/blocked.rs
+msgid "Le supprimer désactive la veille prolongée et le démarrage rapide : le PC démarre un peu moins vite après un arrêt. Rien d'autre ne change."
+msgstr "Excluí-lo desativa a hibernação e a inicialização rápida: o PC inicia um pouco mais devagar depois de desligado. Nada mais muda."
+
+#: src/blocked.rs
+msgid "Dans un terminal en admin, cette commande le supprime (« powercfg /hibernate on » le remet) :"
+msgstr "Em um terminal como administrador, este comando o exclui (“powercfg /hibernate on” o recria):"
+
+#: src/blocked.rs
+msgid "Reste d'une autre installation de Windows (par exemple un ancien disque système) : le Windows en cours ne s'en sert pas."
+msgstr "Resto de outra instalação do Windows (por exemplo, um disco de sistema antigo): o Windows em execução não o usa."
+
+#: src/blocked.rs
+msgid "Le supprimer est sans risque pour ce Windows. Si vous redémarrez un jour sur le Windows de ce disque, il le recréera."
+msgstr "Excluí-lo é seguro para este Windows. Se algum dia você iniciar o Windows desse disco de novo, ele o recriará."
+
+#: src/blocked.rs
+msgid "Même en admin, Windows le protège. Pour en prendre possession, dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "Mesmo como administrador, o Windows o protege. Para assumir a posse, execute isto em um terminal como administrador e depois exclua-o novamente:"
+
+#: src/blocked.rs
+msgid "Windows le protège : il faut les droits admin. Relancez diskray en admin, puis supprimez-le à nouveau."
+msgstr "O Windows o protege: são necessários direitos de administrador. Reinicie o diskray como administrador e exclua-o novamente."
+
+#: src/blocked.rs
+msgid "Fait partie d'une autre installation de Windows, présente sur {} : le Windows en cours ne s'en sert pas."
+msgstr "Faz parte de outra instalação do Windows, presente em {}: o Windows em execução não o usa."
+
+#: src/blocked.rs
+msgid "Sans risque pour ce Windows. En revanche, l'ancien Windows de ce disque ne démarrera plus, et les programmes installés sur ce disque ne fonctionneront plus."
+msgstr "Sem risco para este Windows. Por outro lado, o Windows antigo desse disco não iniciará mais, e os programas instalados nesse disco deixarão de funcionar."
+
+#: src/blocked.rs
+msgid "Ses fichiers appartiennent à TrustedInstaller, que même l'admin ne peut pas supprimer. Pour en prendre possession (plusieurs minutes pour un dossier Windows), dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "Seus arquivos pertencem ao TrustedInstaller, que nem o administrador pode excluir. Para assumir a posse (vários minutos para uma pasta do Windows), execute isto em um terminal como administrador e depois exclua-o novamente:"
+
+#: src/blocked.rs
+msgid "Relancez diskray en admin, puis supprimez-le à nouveau."
+msgstr "Reinicie o diskray como administrador e exclua-o novamente."
+
+#: src/blocked.rs
+msgid "Il fait partie de Windows ou d'un programme installé : le supprimer à la main peut casser ce programme, voire Windows. Préférez la désinstallation (Paramètres, Applications) ou le Nettoyage de disque."
+msgstr "Faz parte do Windows ou de um programa instalado: excluí-lo manualmente pode quebrar esse programa, ou até o Windows. Prefira desinstalar (Configurações, Aplicativos) ou usar a Limpeza de Disco."
+
+#: src/blocked.rs
+msgid "Vérifiez qu'il n'appartient pas à un programme encore utilisé."
+msgstr "Verifique se ele não pertence a um programa que você ainda usa."
+
+#: src/blocked.rs
+msgid "Un fichier de ce dossier est ouvert par : {}"
+msgstr "Um arquivo desta pasta está aberto em: {}"
+
+#: src/blocked.rs
+msgid "Ouvert par : {}"
+msgstr "Aberto em: {}"
+
+#: src/blocked.rs
+msgid "Enregistrez votre travail et fermez ce programme (ou terminez-le dans le Gestionnaire des tâches), puis cliquez sur Réessayer."
+msgstr "Salve seu trabalho e feche este programa (ou finalize-o no Gerenciador de Tarefas) e clique em Tentar novamente."
+
+#: src/blocked.rs
+msgid "Ouvert par un programme en ce moment."
+msgstr "Aberto em um programa neste momento."
+
+#: src/blocked.rs
+msgid "Windows ne dit pas lequel (souvent un service ou un antivirus). Redémarrez le PC, puis supprimez-le à nouveau."
+msgstr "O Windows não diz qual (geralmente um serviço ou um antivírus). Reinicie o PC e exclua-o novamente."
+
+#: src/blocked.rs
+msgid "Accès refusé : Windows protège cet élément."
+msgstr "Acesso negado: o Windows protege este item."
+
+#: src/blocked.rs
+msgid "Accès refusé : il appartient au système ou à un autre compte."
+msgstr "Acesso negado: pertence ao sistema ou a outra conta."
+
+#: src/blocked.rs
+msgid "Accès refusé même en admin : son propriétaire (souvent SYSTEM ou TrustedInstaller) le protège."
+msgstr "Acesso negado mesmo como administrador: o proprietário (geralmente SYSTEM ou TrustedInstaller) o protege."
+
+#: src/blocked.rs
+msgid "Pour en prendre possession, dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "Para assumir a posse, execute isto em um terminal como administrador e depois exclua-o novamente:"
+
+#: src/blocked.rs
+msgid "Accès refusé à des fichiers à l'intérieur : ils appartiennent au système ou à TrustedInstaller."
+msgstr "Acesso negado a arquivos internos: pertencem ao sistema ou ao TrustedInstaller."
+
+#: src/blocked.rs
+msgid "Un fichier à l'intérieur est protégé ou ouvert : analysez ce dossier pour le trouver."
+msgstr "Um arquivo interno está protegido ou aberto: analise esta pasta para encontrá-lo."
+
+#: src/blocked.rs
+msgid "Échec : {}"
+msgstr "Falha: {}"
+
+#: src/filter.rs
+msgid "Dépendances JavaScript (node_modules)"
+msgstr "Dependências JavaScript (node_modules)"
+
+#: src/filter.rs
+msgid "Caches Python (__pycache__)"
+msgstr "Caches do Python (__pycache__)"
+
+#: src/filter.rs
+msgid "Caches (.cache)"
+msgstr "Caches (.cache)"
+
+#: src/filter.rs
+msgid "Fichiers temporaires (Temp)"
+msgstr "Arquivos temporários (Temp)"
+
+#: src/filter.rs
+msgid "Fichiers temporaires (tmp)"
+msgstr "Arquivos temporários (tmp)"
+
+#: src/filter.rs
+msgid "Ancien Windows (Windows.old)"
+msgstr "Windows anterior (Windows.old)"
+
+#: src/filter.rs
+msgid "Corbeille ($Recycle.Bin)"
+msgstr "Lixeira ($Recycle.Bin)"
+
+#: src/filter.rs
+msgid "Cache Gradle (.gradle)"
+msgstr "Cache do Gradle (.gradle)"
+
+#: src/filter.rs
+msgid "Paquets NuGet (.nuget)"
+msgstr "Pacotes NuGet (.nuget)"
+
+#: src/filter.rs
+msgid "Cache npm (npm-cache)"
+msgstr "Cache do npm (npm-cache)"
+
+#: src/filter.rs
+msgid "Rapports de plantage (CrashDumps)"
+msgstr "Relatórios de falhas (CrashDumps)"
+
+#: src/filter.rs
+msgid "Caches d'applications (Cache)"
+msgstr "Caches de aplicativos (Cache)"
+
+#: src/filter.rs
+msgid "Caches de code (Code Cache)"
+msgstr "Caches de código (Code Cache)"
+
+#: src/filter.rs
+msgid "Caches GPU (GPUCache)"
+msgstr "Caches de GPU (GPUCache)"
+
+#: src/filter.rs
+msgid "Téléchargements (Downloads)"
+msgstr "Downloads"
+
+#: src/filter.rs
+msgid "Fichiers de 1 Go et plus"
+msgstr "Arquivos de 1 GB ou mais"
+
+#: src/filter.rs
+msgid ">1Go"
+msgstr ">1GB"
+
+#: src/filter.rs
+msgid "Rien de modifié depuis 2 ans"
+msgstr "Nada alterado há 2 anos"
+
+#: src/filter.rs
+msgid ">2ans"
+msgstr ">2anos"
+
+#: src/filter.rs
+msgid "Gros fichiers en double"
+msgstr "Arquivos grandes duplicados"
+
+#: src/filter.rs
+msgid ":doublons"
+msgstr ":duplicados"
+
+#: src/filter.rs
+msgid "Archives et images disque"
+msgstr "Arquivos compactados e imagens de disco"
+
+#: src/force.rs
+msgid "Il faut lancer diskray en admin pour forcer la suppression."
+msgstr "O diskray precisa ser executado como administrador para forçar a exclusão."
+
+#: src/force.rs
+msgid "{} éléments non supprimés (premier : {})"
+msgstr "{} itens não excluídos (primeiro: {})"
+
+#: src/i18n.rs
+msgid "o Ko Mo Go To"
+msgstr "B KB MB GB TB"
+
+#: src/linux.rs
+msgid "pas de système ext4 dans ce disque"
+msgstr "nenhum sistema de arquivos ext4 neste disco"
+
+#: src/scan.rs
+msgid "Dossier introuvable : {}"
+msgstr "Pasta não encontrada: {}"
+
+#: src/scan.rs
+msgid "{} est utilisé par une machine virtuelle : impossible de le lire"
+msgstr "{} está em uso por uma máquina virtual: não é possível lê-lo"
+
+#: src/scan.rs
+msgid "Analyse annulée"
+msgstr "Análise cancelada"
+
+#: src/sys.rs
+msgid "Lecteur USB"
+msgstr "Unidade USB"
+
+#: src/sys.rs
+msgid "Disque local"
+msgstr "Disco Local"
+
+#: src/sys.rs
+msgid "Erreur Windows {}"
+msgstr "Erro do Windows {}"
+
+#: src/sys.rs
+msgid "Refusé : c'est la racine d'un lecteur"
+msgstr "Recusado: é a raiz de uma unidade"
+
+#: src/sys.rs
+msgid "échec de la suppression (code {})"
+msgstr "falha na exclusão (código {})"
+
+#: src/sys.rs
+msgid "suppression annulée"
+msgstr "exclusão cancelada"
+
+#: src/sys.rs
+msgid "pas de Corbeille ici"
+msgstr "não há Lixeira aqui"
+
+#: src/sys.rs
+msgid "introuvable dans la Corbeille"
+msgstr "não encontrado na Lixeira"
+
+#: src/sys.rs
+msgid "un élément du même nom existe déjà"
+msgstr "já existe um item com o mesmo nome"
+
+#: src/tree.rs
+msgid "lecture directe de la MFT"
+msgstr "leitura direta da MFT"
+
+#: src/tree.rs
+msgid "lecture directe de l'image disque (ext4)"
+msgstr "leitura direta da imagem de disco (ext4)"
+
+#: src/tree.rs
+msgid "image disque de WSL (en marche)"
+msgstr "imagem de disco do WSL (em execução)"
+
+#: src/tree.rs
+msgid "mode lent : partage réseau de WSL"
+msgstr "modo lento: compartilhamento de rede do WSL"
+
+#: src/tree.rs
+msgid "Lancé en admin : la table du disque a été lue d'un bloc. Les liens physiques ne sont comptés qu'une fois."
+msgstr "Executado como administrador: a tabela do disco foi lida de uma só vez. Links físicos são contados uma única vez."
+
+#: src/tree.rs
+msgid "Image disque en lecture seule : la suppression est désactivée."
+msgstr "Imagem de disco somente leitura: a exclusão está desativada."
+
+#: src/tree.rs
+msgid "WSL tourne : son disque a été lu directement, mais les toutes dernières écritures, encore en mémoire dans WSL, peuvent manquer."
+msgstr "O WSL está em execução: o disco dele foi lido diretamente, mas as gravações mais recentes, ainda na memória do WSL, podem estar faltando."
+
+#: src/tree.rs
+msgid "Mode lent : WSL verrouille son disque ext4.vhdx, l'analyse passe donc par son partage réseau. Elle est plus lente et ne lit pas les dossiers réservés à root.\nArrêtez WSL (wsl --shutdown) pour que diskray lise directement le disque, en entier."
+msgstr "Modo lento: o WSL bloqueia o disco ext4.vhdx, então a análise passa pelo compartilhamento de rede dele. É mais lenta e não lê as pastas reservadas ao root.\nDesligue o WSL (wsl --shutdown) para que o diskray leia o disco inteiro diretamente."
+
+#: src/tree.rs
+msgid "Sans droits admin, diskray parcourt les dossiers un par un. En admin, il lit directement la table du disque (MFT), et plus aucun dossier n'est inaccessible."
+msgstr "Sem direitos de administrador, o diskray percorre as pastas uma a uma. Como administrador, ele lê diretamente a tabela do disco (MFT), e nenhuma pasta fica inacessível."
+
+#: src/tree.rs src/ui/finder.rs src/ui/panels.rs
+msgid "[fichiers]"
+msgstr "[arquivos]"
+
+#: src/ui/dialogs.rs
+msgid "Envoyer à la Corbeille ?"
+msgstr "Enviar para a Lixeira?"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer définitivement ?"
+msgstr "Excluir permanentemente?"
+
+#: src/ui/dialogs.rs
+msgid "Cette action est irréversible."
+msgstr "Esta ação não pode ser desfeita."
+
+#: src/ui/dialogs.rs src/ui/menu.rs src/ui/panels.rs src/ui/sidebar.rs
+msgid "Envoyer à la Corbeille"
+msgstr "Enviar para a Lixeira"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer"
+msgstr "Excluir"
+
+#: src/ui/dialogs.rs src/ui/menu.rs src/ui/panels.rs
+msgid "Renommer"
+msgstr "Renomear"
+
+#: src/ui/dialogs.rs
+msgid "Dossiers inaccessibles ({})"
+msgstr "Pastas inacessíveis ({})"
+
+#: src/ui/dialogs.rs
+msgid "Sans droits admin, ces dossiers ne sont pas comptés. Les tailles au-dessus d'eux sont donc des minimums."
+msgstr "Sem direitos de administrador, essas pastas não são contadas. Os tamanhos acima delas são, portanto, mínimos."
+
+#: src/ui/dialogs.rs
+msgid "Copier la liste"
+msgstr "Copiar a lista"
+
+#: src/ui/dialogs.rs
+msgid "Suppression impossible ({})"
+msgstr "Não é possível excluir ({})"
+
+#: src/ui/dialogs.rs
+msgid "Avant de supprimer"
+msgstr "Antes de excluir"
+
+#: src/ui/dialogs.rs
+msgid "Comment faire"
+msgstr "Como fazer"
+
+#: src/ui/dialogs.rs
+msgid "Réessayer"
+msgstr "Tentar novamente"
+
+#: src/ui/dialogs.rs
+msgid "Confirmer : supprimer définitivement"
+msgstr "Confirmar: excluir permanentemente"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer en forçant"
+msgstr "Excluir à força"
+
+#: src/ui/dialogs.rs
+msgid "Supprime définitivement, sans passer par la Corbeille ni changer les droits : diskray utilise le droit de restauration de l'admin, comme une sauvegarde. Plus rapide que les commandes, avec la progression."
+msgstr "Exclui permanentemente, sem passar pela Lixeira nem alterar as permissões: o diskray usa o privilégio de restauração do administrador, como um programa de backup. Mais rápido que os comandos, com progresso."
+
+#: src/ui/dialogs.rs
+msgid "Ouvrir les réglages de performances"
+msgstr "Abrir as configurações de desempenho"
+
+#: src/ui/dialogs.rs
+msgid "Copier la commande"
+msgstr "Copiar o comando"
+
+#: src/ui/extras.rs
+msgid "Soutenir diskray (Ko-fi)"
+msgstr "Apoiar o diskray (Ko-fi)"
+
+#: src/ui/extras.rs
+msgid "Code source, problèmes et idées (GitHub)"
+msgstr "Código-fonte, problemas e ideias (GitHub)"
+
+#: src/ui/extras.rs
+msgid "Réglages"
+msgstr "Configurações"
+
+#: src/ui/extras.rs
+msgid "Bandes"
+msgstr "Faixas"
+
+#: src/ui/extras.rs
+msgid "Anneaux"
+msgstr "Anéis"
+
+#: src/ui/extras.rs
+msgid "Carte"
+msgstr "Mapa"
+
+#: src/ui/extras.rs
+msgid "Par dossier"
+msgstr "Por pasta"
+
+#: src/ui/extras.rs
+msgid "Par âge"
+msgstr "Por idade"
+
+#: src/ui/extras.rs
+msgid "Évolution depuis le {}"
+msgstr "Evolução desde {}"
+
+#: src/ui/extras.rs
+msgid "Évolution"
+msgstr "Evolução"
+
+#: src/ui/extras.rs
+msgid "Couleur : {}"
+msgstr "Cor: {}"
+
+#: src/ui/extras.rs
+msgid "Date de la dernière modification : récent en gris, ancien en ambre vif"
+msgstr "Data da última modificação: recente em cinza, antigo em âmbar vivo"
+
+#: src/ui/extras.rs
+msgid "Compare avec une analyse d'un autre jour. diskray en garde une par jour (les six dernières) quand « Garder les analyses entre deux lancements » est coché : revenez un autre jour."
+msgstr "Compara com uma análise de outro dia. O diskray guarda uma por dia (as seis últimas) quando “Manter entre sessões” está marcado: volte em outro dia."
+
+#: src/ui/extras.rs
+msgid "Orange : a grossi · bleu : a diminué · violet : nouveau · gris : inchangé"
+msgstr "Laranja: cresceu · azul: diminuiu · roxo: novo · cinza: inalterado"
+
+#: src/ui/extras.rs
+msgid "Exporter"
+msgstr "Exportar"
+
+#: src/ui/extras.rs
+msgid "Export CSV du dossier affiché"
+msgstr "Exportação CSV da pasta exibida"
+
+#: src/ui/extras.rs
+msgid "Une ligne par dossier et par fichier de 256 Mo et plus : chemin complet, tailles en octets, nombre de fichiers, date. Pour un tableur, ou à joindre dans un chat avec une IA."
+msgstr "Uma linha por pasta e por arquivo de 256 MB ou mais: caminho completo, tamanhos em bytes, número de arquivos, data. Para uma planilha, ou para anexar em um chat com uma IA."
+
+#: src/ui/extras.rs
+msgid "Tout le contenu…"
+msgstr "Todo o conteúdo…"
+
+#: src/ui/extras.rs
+msgid "Seulement ce qui pèse 100 Mo et plus…"
+msgstr "Somente o que tem 100 MB ou mais…"
+
+#: src/ui/extras.rs
+msgid "Fichier bien plus court, plus facile à lire pour une IA"
+msgstr "Arquivo bem mais curto, mais fácil de ler para uma IA"
+
+#: src/ui/extras.rs
+msgid "Un assistant qui tourne sur ce PC (Claude Code, Codex, Cursor…) n'a pas besoin d'export : le serveur MCP de diskray (diskray-cli mcp) lui donne les tailles directement."
+msgstr "Um assistente que roda neste PC (Claude Code, Codex, Cursor…) não precisa de exportação: o servidor MCP do diskray (diskray-cli mcp) fornece os tamanhos diretamente."
+
+#: src/ui/extras.rs
+msgid "Comment brancher le serveur MCP"
+msgstr "Como conectar o servidor MCP"
+
+#: src/ui/extras.rs
+msgid "À propos"
+msgstr "Sobre"
+
+#: src/ui/extras.rs
+msgid "diskray {} · licence MIT"
+msgstr "diskray {} · licença MIT"
+
+#: src/ui/extras.rs
+msgid "Taille affichée"
+msgstr "Tamanho exibido"
+
+#: src/ui/extras.rs
+msgid "Taille des fichiers"
+msgstr "Tamanho dos arquivos"
+
+#: src/ui/extras.rs
+msgid "Taille sur le disque"
+msgstr "Tamanho em disco"
+
+#: src/ui/extras.rs
+msgid "Place réellement occupée : tient compte de la compression NTFS, des fichiers creux et des fichiers OneDrive en ligne uniquement"
+msgstr "Espaço realmente ocupado: considera a compactação NTFS, os arquivos esparsos e os arquivos do OneDrive somente online"
+
+#: src/ui/extras.rs
+msgid "Dossiers exclus"
+msgstr "Pastas ignoradas"
+
+#: src/ui/extras.rs
+msgid "Ni comptés, ni affichés, ni parcourus. Un chemin complet (D:\\Sauvegardes) ou un nom de dossier, avec * au besoin (node_modules, *.cache)."
+msgstr "Não são contadas, exibidas nem percorridas. Um caminho completo (D:\\Backups) ou um nome de pasta, com * se necessário (node_modules, *.cache)."
+
+#: src/ui/extras.rs
+msgid "Retirer (visible à la prochaine analyse)"
+msgstr "Remover (visível na próxima análise)"
+
+#: src/ui/extras.rs
+msgid "node_modules, D:\\Sauvegardes…"
+msgstr "node_modules, D:\\Backups…"
+
+#: src/ui/extras.rs
+msgid "Exclure"
+msgstr "Ignorar"
+
+#: src/ui/extras.rs
+msgid "Analyses"
+msgstr "Análises"
+
+#: src/ui/extras.rs
+msgid "Lancé en admin : les analyses ne sont pas enregistrées (elles contiennent des dossiers que vous ne pouvez pas lire sans admin)."
+msgstr "Executado como administrador: as análises não são salvas (elas contêm pastas que você não pode ler sem ser administrador)."
+
+#: src/ui/extras.rs
+msgid "Rouvre un lecteur sans attendre au lancement suivant ; le journal NTFS dit ce qui a changé entre-temps. Environ 12 Mo par lecteur, dans votre profil. Les analyses faites en admin ne sont pas enregistrées."
+msgstr "Reabre uma unidade na hora na próxima vez; o diário do NTFS indica o que mudou nesse meio-tempo. Cerca de 12 MB por unidade, no seu perfil. As análises feitas como administrador não são salvas."
+
+#: src/ui/extras.rs
+msgid "Garder entre deux lancements"
+msgstr "Manter entre sessões"
+
+#: src/ui/extras.rs
+msgid "Une analyse par jour est aussi gardée (les six dernières) : Couleur > Évolution montre ce qui a grossi depuis."
+msgstr "Uma análise por dia também é guardada (as seis últimas): Cor > Evolução mostra o que cresceu desde então."
+
+#: src/ui/extras.rs
+msgid "Effacer les analyses enregistrées"
+msgstr "Apagar as análises salvas"
+
+#: src/ui/extras.rs
+msgid "Mises à jour"
+msgstr "Atualizações"
+
+#: src/ui/extras.rs
+msgid "Vérifier au démarrage"
+msgstr "Verificar ao iniciar"
+
+#: src/ui/extras.rs
+msgid "Vérifier maintenant"
+msgstr "Verificar agora"
+
+#: src/ui/extras.rs
+msgid "Langue"
+msgstr "Idioma"
+
+#: src/ui/extras.rs
+msgid "Dernière modification"
+msgstr "Última modificação"
+
+#: src/ui/extras.rs
+msgid "récent"
+msgstr "recente"
+
+#: src/ui/extras.rs
+msgid "plus de 5 ans"
+msgstr "mais de 5 anos"
+
+#: src/ui/extras.rs
+msgid "Depuis le {}"
+msgstr "Desde {}"
+
+#: src/ui/extras.rs
+msgid "baisse"
+msgstr "diminuiu"
+
+#: src/ui/extras.rs
+msgid "hausse · nouveau"
+msgstr "aumentou · novo"
+
+#: src/ui/finder.rs
+msgid "Filtrer ou chercher : steam, *.mp4|*.mkv, >1Go, >2ans…  (Ctrl+F)"
+msgstr "Filtrar ou pesquisar: steam, *.mp4|*.mkv, >1GB, >2anos…  (Ctrl+F)"
+
+#: src/ui/finder.rs
+msgid "Filtrer ou chercher, termes combinés :\n• steam : nom qui contient « steam »\n• \"Temp\" : nom exact\n• *.mp4|*.mkv : motifs, | pour « ou »\n• >1Go, <500Mo : taille\n• >2ans, <3mois : plus vieux, plus récent que\n• :vides : dossiers sans aucun fichier\n• :doublons : gros fichiers (256 Mo et plus) de même taille, à vérifier par empreinte\nCe qui ne correspond pas s'efface. ↑ ↓ puis Entrée : aller à un résultat. Échap : effacer."
+msgstr "Filtrar ou pesquisar, termos combinados:\n• steam: nome que contém “steam”\n• \"Temp\": nome exato\n• *.mp4|*.mkv: padrões, | para “ou”\n• >1GB, <500MB: tamanho\n• >2anos, <3meses: mais antigo, mais recente que\n• :vazios: pastas sem nenhum arquivo\n• :duplicados: arquivos grandes (256 MB ou mais) do mesmo tamanho, a verificar por hash\nO que não corresponde fica esmaecido. ↑ ↓ e Enter: ir para um resultado. Esc: limpar."
+
+#: src/ui/finder.rs
+msgid "Effacer le filtre (Échap)"
+msgstr "Limpar o filtro (Esc)"
+
+#: src/ui/finder.rs
+msgid "Terme incompris : {}"
+msgstr "Termo não reconhecido: {}"
+
+#: src/ui/finder.rs
+msgid "Vérifier par empreinte"
+msgstr "Verificar por hash"
+
+#: src/ui/finder.rs
+msgid "Lit les fichiers de même taille (quel que soit le nom) et ne garde que ceux au contenu identique (SHA-256). Les fichiers OneDrive en ligne uniquement ne sont pas téléchargés."
+msgstr "Lê os arquivos do mesmo tamanho (seja qual for o nome) e mantém só os de conteúdo idêntico (SHA-256). Os arquivos do OneDrive somente online não são baixados."
+
+#: src/ui/finder.rs
+msgid "Supprimer les dossiers vides"
+msgstr "Excluir as pastas vazias"
+
+#: src/ui/finder.rs
+msgid "Tout sélectionner"
+msgstr "Selecionar tudo"
+
+#: src/ui/finder.rs
+msgid "Ajoute à la sélection les copies en trop, pas l'original (le plus ancien)"
+msgstr "Adiciona à seleção as cópias excedentes, não o original (o mais antigo)"
+
+#: src/ui/finder.rs
+msgid "Ajoute à la sélection les éléments trouvés (200 au plus)"
+msgstr "Adiciona à seleção os itens encontrados (no máximo 200)"
+
+#: src/ui/finder.rs
+msgid "rien trouvé"
+msgstr "nada encontrado"
+
+#: src/ui/finder.rs
+msgid "1 copie confirmée · {} récupérables"
+msgstr "1 cópia confirmada · {} recuperáveis"
+
+#: src/ui/finder.rs
+msgid "{} copies confirmées · {} récupérables"
+msgstr "{} cópias confirmadas · {} recuperáveis"
+
+#: src/ui/finder.rs
+msgid "1 copie probable · {}"
+msgstr "1 cópia provável · {}"
+
+#: src/ui/finder.rs
+msgid "{} copies probables · {}"
+msgstr "{} cópias prováveis · {}"
+
+#: src/ui/finder.rs
+msgid "1 dossier vide"
+msgstr "1 pasta vazia"
+
+#: src/ui/finder.rs
+msgid "{} dossiers vides"
+msgstr "{} pastas vazias"
+
+#: src/ui/finder.rs
+msgid "1 élément · {}"
+msgstr "1 item · {}"
+
+#: src/ui/finder.rs
+msgid "{} éléments · {}"
+msgstr "{} itens · {}"
+
+#: src/ui/map_view.rs src/ui/sidebar.rs
+msgid "Dossier"
+msgstr "Pasta"
+
+#: src/ui/map_view.rs
+msgid "Fichiers de ce dossier"
+msgstr "Arquivos desta pasta"
+
+#: src/ui/map_view.rs
+msgid "Fichier"
+msgstr "Arquivo"
+
+#: src/ui/map_view.rs
+msgid "{} · {} · {} % de l'analyse"
+msgstr "{} · {} · {}% da análise"
+
+#: src/ui/map_view.rs
+msgid "{} · {} · {} fichiers · {} % de l'analyse"
+msgstr "{} · {} · {} arquivos · {}% da análise"
+
+#: src/ui/map_view.rs
+msgid "Surtout des .{}"
+msgstr "Principalmente .{}"
+
+#: src/ui/map_view.rs
+msgid "Nouveau depuis le {}"
+msgstr "Novo desde {}"
+
+#: src/ui/map_view.rs
+msgid "Inchangé depuis le {}"
+msgstr "Inalterado desde {}"
+
+#: src/ui/map_view.rs
+msgid "+{} depuis le {}"
+msgstr "+{} desde {}"
+
+#: src/ui/map_view.rs
+msgid "−{} depuis le {}"
+msgstr "−{} desde {}"
+
+#: src/ui/map_view.rs
+msgid "Modifié il y a {}"
+msgstr "Modificado há {}"
+
+#: src/ui/map_view.rs
+msgid "Dernière modification il y a {}"
+msgstr "Última modificação há {}"
+
+#: src/ui/map_view.rs
+msgid "Double-clic : entrer · Espace : aperçu · Ctrl+clic : sélection · ? : raccourcis"
+msgstr "Clique duplo: entrar · Espaço: visualizar · Ctrl+clique: seleção · ?: atalhos"
+
+#: src/ui/menu.rs
+msgid "Zoomer ici"
+msgstr "Ampliar aqui"
+
+#: src/ui/menu.rs
+msgid "Ouvrir dans l'Explorateur"
+msgstr "Abrir no Explorador de Arquivos"
+
+#: src/ui/menu.rs
+msgid "Afficher dans l'Explorateur"
+msgstr "Mostrar no Explorador de Arquivos"
+
+#: src/ui/menu.rs
+msgid "Copier le chemin"
+msgstr "Copiar caminho"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Aperçu"
+msgstr "Visualizar"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Espace"
+msgstr "Espaço"
+
+#: src/ui/menu.rs
+msgid "Rafraîchir ce dossier"
+msgstr "Atualizar esta pasta"
+
+#: src/ui/menu.rs
+msgid "Exporter en CSV…"
+msgstr "Exportar para CSV…"
+
+#: src/ui/menu.rs
+msgid "Exclure des analyses"
+msgstr "Ignorar nas análises"
+
+#: src/ui/menu.rs
+msgid "Analyser le contenu (ext4)"
+msgstr "Analisar o conteúdo (ext4)"
+
+#: src/ui/menu.rs src/ui/sidebar.rs
+msgid "Retirer de la sélection"
+msgstr "Remover da seleção"
+
+#: src/ui/menu.rs
+msgid "Ajouter à la sélection"
+msgstr "Adicionar à seleção"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "M ou Ctrl+clic"
+msgstr "M ou Ctrl+clique"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Suppr"
+msgstr "Del"
+
+#: src/ui/menu.rs src/ui/panels.rs src/ui/sidebar.rs
+msgid "Supprimer définitivement"
+msgstr "Excluir permanentemente"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Maj+Suppr"
+msgstr "Shift+Del"
+
+#: src/ui/mod.rs
+msgid "{} (sur disque : {})"
+msgstr "{} (em disco: {})"
+
+#: src/ui/palette.rs
+msgid "moins d'un jour"
+msgstr "menos de um dia"
+
+#: src/ui/palette.rs
+msgid "{} jours"
+msgstr "{} dias"
+
+#: src/ui/palette.rs
+msgid "{} mois"
+msgstr "{} meses"
+
+#: src/ui/palette.rs
+msgid "{} ans"
+msgstr "{} anos"
+
+#: src/ui/panels.rs src/ui/tree_panel.rs
+msgid "Taille"
+msgstr "Tamanho"
+
+#: src/ui/panels.rs
+msgid "Part de l'analyse"
+msgstr "Parte da análise"
+
+#: src/ui/panels.rs
+msgid "Fichiers"
+msgstr "Arquivos"
+
+#: src/ui/panels.rs
+msgid "Sous-dossiers"
+msgstr "Subpastas"
+
+#: src/ui/panels.rs
+msgid "Surtout"
+msgstr "Principalmente"
+
+#: src/ui/panels.rs
+msgid "Type"
+msgstr "Tipo"
+
+#: src/ui/panels.rs
+msgid "Modifié il y a"
+msgstr "Modificado há"
+
+#: src/ui/panels.rs
+msgid "Contenu le plus lourd"
+msgstr "Conteúdo mais pesado"
+
+#: src/ui/panels.rs
+msgid "Espace : fermer · suit la souris"
+msgstr "Espaço: fechar · segue o mouse"
+
+#: src/ui/panels.rs
+msgid "Flèches"
+msgstr "Setas"
+
+#: src/ui/panels.rs
+msgid "Case voisine sur la carte (frère ou parent dans les anneaux et bandes)"
+msgstr "Bloco vizinho no mapa (irmão ou pai nos anéis e faixas)"
+
+#: src/ui/panels.rs
+msgid "Entrée"
+msgstr "Enter"
+
+#: src/ui/panels.rs
+msgid "Entrer dans le dossier choisi"
+msgstr "Entrar na pasta escolhida"
+
+#: src/ui/panels.rs
+msgid "Retour arrière"
+msgstr "Backspace"
+
+#: src/ui/panels.rs
+msgid "Dossier parent"
+msgstr "Pasta pai"
+
+#: src/ui/panels.rs
+msgid "Alt+← / Alt+→"
+msgstr "Alt+← / Alt+→"
+
+#: src/ui/panels.rs
+msgid "Précédent / suivant"
+msgstr "Voltar / avançar"
+
+#: src/ui/panels.rs
+msgid "Aperçu de l'élément survolé ou choisi"
+msgstr "Visualização do item sob o mouse ou escolhido"
+
+#: src/ui/panels.rs
+msgid "Ctrl+F"
+msgstr "Ctrl+F"
+
+#: src/ui/panels.rs
+msgid "Filtrer ou chercher"
+msgstr "Filtrar ou pesquisar"
+
+#: src/ui/panels.rs
+msgid "Échap"
+msgstr "Esc"
+
+#: src/ui/panels.rs
+msgid "Effacer le filtre, fermer"
+msgstr "Limpar o filtro, fechar"
+
+#: src/ui/panels.rs
+msgid "Ajouter à la sélection, ou retirer"
+msgstr "Adicionar à seleção ou remover"
+
+#: src/ui/panels.rs
+msgid "Maj+clic"
+msgstr "Shift+clique"
+
+#: src/ui/panels.rs
+msgid "Ajouter une plage de lignes à la sélection"
+msgstr "Adicionar um intervalo de linhas à seleção"
+
+#: src/ui/panels.rs
+msgid "Ctrl+Z"
+msgstr "Ctrl+Z"
+
+#: src/ui/panels.rs
+msgid "Annuler l'envoi à la Corbeille"
+msgstr "Desfazer o envio para a Lixeira"
+
+#: src/ui/panels.rs
+msgid "F5"
+msgstr "F5"
+
+#: src/ui/panels.rs
+msgid "Rafraîchir le dossier affiché"
+msgstr "Atualizar a pasta exibida"
+
+#: src/ui/panels.rs
+msgid "F2"
+msgstr "F2"
+
+#: src/ui/panels.rs
+msgid "Ctrl+molette"
+msgstr "Ctrl+roda do mouse"
+
+#: src/ui/panels.rs
+msgid "Taille du texte"
+msgstr "Tamanho do texto"
+
+#: src/ui/panels.rs
+msgid "Double-clic"
+msgstr "Clique duplo"
+
+#: src/ui/panels.rs
+msgid "Entrer dans le dossier"
+msgstr "Entrar na pasta"
+
+#: src/ui/panels.rs
+msgid "?"
+msgstr "?"
+
+#: src/ui/panels.rs
+msgid "Cette aide"
+msgstr "Esta ajuda"
+
+#: src/ui/panels.rs
+msgid "Raccourcis"
+msgstr "Atalhos"
+
+#: src/ui/panels.rs src/ui/sidebar.rs
+msgid "Types de fichiers"
+msgstr "Tipos de arquivo"
+
+#: src/ui/panels.rs
+msgid "Sur toute l'analyse. Sur la carte, les petits fichiers d'un dossier sont repérés par leur extension majoritaire."
+msgstr "Em toda a análise. No mapa, os arquivos pequenos de uma pasta são identificados pela extensão predominante."
+
+#: src/ui/panels.rs
+msgid "Dans {}, estimation : les gros fichiers (256 Mo et plus) sont comptés exactement, les petits fichiers d'un dossier comptent pour son extension majoritaire."
+msgstr "Em {}, estimativa: os arquivos grandes (256 MB ou mais) são contados exatamente, e os arquivos pequenos de uma pasta contam para a extensão predominante dela."
+
+#: src/ui/panels.rs src/ui/sidebar.rs
+msgid "(sans extension)"
+msgstr "(sem extensão)"
+
+#: src/ui/panels.rs
+msgid "{} fichiers"
+msgstr "{} arquivos"
+
+#: src/ui/panels.rs
+msgid "Restaurer"
+msgstr "Restaurar"
+
+#: src/ui/panels.rs
+msgid "Remettre en place depuis la Corbeille (Ctrl+Z)"
+msgstr "Restaurar da Lixeira (Ctrl+Z)"
+
+#: src/ui/partition.rs
+msgid "Clic : remonter"
+msgstr "Clique: subir"
+
+#: src/ui/sidebar.rs
+msgid "Lecteurs"
+msgstr "Unidades"
+
+#: src/ui/sidebar.rs
+msgid "Analyser {}"
+msgstr "Analisar {}"
+
+#: src/ui/sidebar.rs
+msgid "Analyser {} en même temps"
+msgstr "Analisar {} ao mesmo tempo"
+
+#: src/ui/sidebar.rs
+msgid "C:\\chemin\\…"
+msgstr "C:\\caminho\\…"
+
+#: src/ui/sidebar.rs
+msgid "Analyser ce dossier"
+msgstr "Analisar esta pasta"
+
+#: src/ui/sidebar.rs
+msgid "Sélection · {}"
+msgstr "Seleção · {}"
+
+#: src/ui/sidebar.rs
+msgid "Vider"
+msgstr "Limpar"
+
+#: src/ui/sidebar.rs
+msgid "Sans passer par la Corbeille (Maj+Suppr)"
+msgstr "Sem passar pela Lixeira (Shift+Del)"
+
+#: src/ui/sidebar.rs
+msgid "Pistes de ménage"
+msgstr "Ideias de limpeza"
+
+#: src/ui/sidebar.rs
+msgid "{} éléments · {} % de l'analyse\nClic : filtrer la carte ({})"
+msgstr "{} itens · {}% da análise\nClique: filtrar o mapa ({})"
+
+#: src/ui/sidebar.rs
+msgid "Dans {} · estimation"
+msgstr "Em {} · estimativa"
+
+#: src/ui/sidebar.rs
+msgid "Les gros fichiers (256 Mo et plus) sont comptés exactement. Les petits fichiers d'un dossier comptent pour son extension majoritaire."
+msgstr "Os arquivos grandes (256 MB ou mais) são contados exatamente. Os arquivos pequenos de uma pasta contam para a extensão predominante dela."
+
+#: src/ui/sidebar.rs
+msgid "{} fichiers · clic : les montrer sur la carte"
+msgstr "{} arquivos · clique: mostrá-los no mapa"
+
+#: src/ui/sidebar.rs
+msgid "Tous les types…"
+msgstr "Todos os tipos…"
+
+#: src/ui/tree_panel.rs
+msgid "Arborescence"
+msgstr "Árvore de pastas"
+
+#: src/ui/tree_panel.rs
+msgid "{}\n{} · {} % du parent · {} fichiers"
+msgstr "{}\n{} · {}% da pasta pai · {} arquivos"
+
+#: src/ui/widgets.rs
+msgid "{} libres sur {}"
+msgstr "{} livres de {}"
+
+#: src/ui/widgets.rs
+msgid "disque virtuel · {}"
+msgstr "disco virtual · {}"
+
+#: src/update.rs
+msgid "Réponse {} de {}"
+msgstr "Resposta {} de {}"
+
+#: src/update.rs
+msgid "Cette copie de diskray n'est pas signée : télécharge la nouvelle version sur GitHub"
+msgstr "Esta cópia do diskray não está assinada: baixe a nova versão no GitHub"
+
+#: src/update.rs
+msgid "Fichier absent de la release : {}"
+msgstr "Arquivo ausente na versão: {}"
+
+#: src/update.rs
+msgid "Pas d'empreinte pour {} dans la release"
+msgstr "Sem hash para {} na versão"
+
+#: src/update.rs
+msgid "Empreinte incorrecte pour {} : téléchargement corrompu"
+msgstr "Hash incorreto para {}: download corrompido"
+
+#: src/update.rs
+msgid "Écriture impossible dans {} : {}"
+msgstr "Não é possível gravar em {}: {}"
+
+#: src/update.rs
+msgid "{} n'est pas signé correctement"
+msgstr "{} não está assinado corretamente"
+
+#: src/update.rs
+msgid "{} est signé par « {} », pas par « {} »"
+msgstr "{} está assinado por “{}”, não por “{}”"
+
+#: src/update.rs
+msgid "Remplacement de {} impossible : {}"
+msgstr "Não foi possível substituir {}: {}"
+
+#: src/update.rs
+msgid "Réseau ({}) : {}"
+msgstr "Rede ({}): {}"
+
+#: src/update.rs
+msgid "lecture"
+msgstr "leitura"

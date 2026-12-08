@@ -1,0 +1,1504 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: diskray\n"
+"Report-Msgid-Bugs-To: https://github.com/Kenshin9977/diskray/issues\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Source-Language: fr\n"
+"Language: ja\n"
+"X-Language-Name: 日本語\n"
+"X-Decimal-Separator: .\n"
+"X-Thousands-Separator: ,\n"
+
+#: src/app.rs src/scan.rs src/ui/sidebar.rs
+msgid "Tous les lecteurs"
+msgstr "すべてのドライブ"
+
+#: src/app.rs
+msgid "À jour : rien n'a changé depuis l'analyse (il y a {})"
+msgstr "最新です：スキャン以降、変更はありません（{} 前）"
+
+#: src/app.rs
+msgid "Mis à jour : nouvelle analyse terminée"
+msgstr "更新しました：新しいスキャンが完了しました"
+
+#: src/app.rs
+msgid "Mis à jour : 1 dossier modifié depuis l'analyse"
+msgstr "更新しました：スキャン以降に 1 個のフォルダーが変更されました"
+
+#: src/app.rs
+msgid "Mis à jour : {} dossiers modifiés depuis l'analyse"
+msgstr "更新しました：スキャン以降に {} 個のフォルダーが変更されました"
+
+#: src/app.rs
+msgid "Relance en admin refusée ou annulée"
+msgstr "管理者としての再起動が拒否またはキャンセルされました"
+
+#: src/app.rs
+msgid "diskray {} est à jour"
+msgstr "diskray {} は最新です"
+
+#: src/app.rs
+msgid "Vérification des mises à jour impossible : {}"
+msgstr "更新を確認できませんでした：{}"
+
+#: src/app.rs
+msgid "diskray {} est disponible (version actuelle : {})"
+msgstr "diskray {} が利用可能です（現在のバージョン：{}）"
+
+#: src/app.rs
+msgid "Installer"
+msgstr "インストール"
+
+#: src/app.rs
+msgid "Nouveautés"
+msgstr "新機能"
+
+#: src/app.rs
+msgid "Plus tard"
+msgstr "後で"
+
+#: src/app.rs
+msgid "Téléchargement de diskray {}…"
+msgstr "diskray {} をダウンロードしています…"
+
+#: src/app.rs
+msgid "diskray {} est installé et démarrera au prochain lancement"
+msgstr "diskray {} をインストールしました。次回の起動から使用されます"
+
+#: src/app.rs
+msgid "Redémarrer maintenant"
+msgstr "今すぐ再起動"
+
+#: src/app.rs
+msgid "Mise à jour impossible : {}"
+msgstr "更新できませんでした：{}"
+
+#: src/app.rs
+msgid "Page de la release"
+msgstr "リリース ページ"
+
+#: src/app.rs
+msgid "Fermer"
+msgstr "閉じる"
+
+#: src/app.rs
+msgid "Relance impossible : ferme et rouvre diskray"
+msgstr "再起動できませんでした：diskray を閉じて、もう一度開いてください"
+
+#: src/app.rs
+msgid "Déjà dans la sélection avec {}"
+msgstr "{} と一緒に既に選択されています"
+
+#: src/app.rs
+msgid "1 élément ajouté à la sélection"
+msgstr "1 個の項目を選択に追加しました"
+
+#: src/app.rs
+msgid "{} éléments ajoutés à la sélection"
+msgstr "{} 個の項目を選択に追加しました"
+
+#: src/app.rs
+msgid "Supprimé : {} ({} libérés)"
+msgstr "削除しました：{}（{} 解放）"
+
+#: src/app.rs
+msgid "{} éléments supprimés ({} libérés)"
+msgstr "{} 個の項目を削除しました（{} 解放）"
+
+#: src/app.rs
+msgid "Suppression impossible : {}"
+msgstr "削除できません：{}"
+
+#: src/app.rs
+msgid "{} suppressions impossibles"
+msgstr "{} 個の項目を削除できませんでした"
+
+#: src/app.rs
+msgid "Échec pour {} : {}"
+msgstr "{} で失敗しました：{}"
+
+#: src/app.rs
+msgid "Remis en place : {}"
+msgstr "元に戻しました：{}"
+
+#: src/app.rs
+msgid "{} éléments remis en place"
+msgstr "{} 個の項目を元に戻しました"
+
+#: src/app.rs
+msgid "Rafraîchi : {}"
+msgstr "最新の情報に更新しました：{}"
+
+#: src/app.rs
+msgid "Introuvable : {}"
+msgstr "見つかりません：{}"
+
+#: src/app.rs
+msgid "Commande copiée"
+msgstr "コマンドをコピーしました"
+
+#: src/app.rs
+msgid "Déposer pour analyser"
+msgstr "ドロップしてスキャン"
+
+#: src/app.rs
+msgid "Envoyé à la Corbeille : {} ({})"
+msgstr "ごみ箱に移動しました：{}（{}）"
+
+#: src/app.rs
+msgid "{} éléments envoyés à la Corbeille ({})"
+msgstr "{} 個の項目をごみ箱に移動しました（{}）"
+
+#: src/app.rs
+msgid "Nom invalide : il ne peut contenir aucun de ces caractères \\ / : * ? \" < > |"
+msgstr "無効な名前です：次の文字は使用できません \\ / : * ? \" < > |"
+
+#: src/app.rs
+msgid "{} existe déjà"
+msgstr "{} は既に存在します"
+
+#: src/app.rs
+msgid "Renommé : {}"
+msgstr "名前を変更しました：{}"
+
+#: src/app.rs
+msgid "Dossier · {} · {} fichiers"
+msgstr "フォルダー · {} · {} ファイル"
+
+#: src/app.rs
+msgid "Fichier · {}"
+msgstr "ファイル · {}"
+
+#: src/app.rs
+msgid "{} éléments · {} · {} fichiers"
+msgstr "{} 個の項目 · {} · {} ファイル"
+
+#: src/app.rs
+msgid "{} dossiers vides, sans aucun fichier"
+msgstr "{} 個の空のフォルダー（ファイルを 1 つも含みません）"
+
+#: src/app.rs src/ui/finder.rs
+msgid "Chaque dossier est vérifié de nouveau sur le disque. Ceux qui contiennent un fichier, une jonction ou un lien sont gardés, comme les dossiers du système."
+msgstr "各フォルダーはディスク上で再度確認されます。ファイル、ジャンクション、リンクを含むフォルダーは、システム フォルダーと同様に残されます。"
+
+#: src/app.rs
+msgid "Précédent (Alt+←)"
+msgstr "戻る（Alt+←）"
+
+#: src/app.rs
+msgid "Suivant (Alt+→)"
+msgstr "進む（Alt+→）"
+
+#: src/app.rs
+msgid "Dossier parent (Retour arrière)"
+msgstr "親フォルダー（BackSpace）"
+
+#: src/app.rs
+msgid "Rafraîchir le dossier affiché (F5)"
+msgstr "表示中のフォルダーを最新の情報に更新（F5）"
+
+#: src/app.rs
+msgid "Rescanner"
+msgstr "再スキャン"
+
+#: src/app.rs
+msgid "Chemin à analyser, par ex. C:\\Users"
+msgstr "スキャンするパス（例：C:\\Users）"
+
+#: src/app.rs
+msgid "Analyser"
+msgstr "スキャン"
+
+#: src/app.rs
+msgid "{} éléments"
+msgstr "{} 個の項目"
+
+#: src/app.rs
+msgid "Suppression forcée de {}… {} % ({} / {} fichiers)"
+msgstr "{} を強制削除しています… {}%（{} / {} ファイル）"
+
+#: src/app.rs
+msgid "Suppression de {}…"
+msgstr "{} を削除しています…"
+
+#: src/app.rs
+msgid "Doublons : comparaison d'échantillons… {} %"
+msgstr "重複：サンプルを比較しています… {}%"
+
+#: src/app.rs
+msgid "Doublons : lecture des fichiers entiers… {} % ({} / {})"
+msgstr "重複：ファイル全体を読み取っています… {}%（{} / {}）"
+
+#: src/app.rs src/i18n.rs src/ui/dialogs.rs
+msgid "Annuler"
+msgstr "キャンセル"
+
+#: src/app.rs
+msgid "Suppression des dossiers vides…"
+msgstr "空のフォルダーを削除しています…"
+
+#: src/app.rs
+msgid "Export CSV…"
+msgstr "CSV エクスポート…"
+
+#: src/app.rs
+msgid "Rafraîchissement de {}… {} dossiers"
+msgstr "{} を最新の情報に更新しています… {} フォルダー"
+
+#: src/app.rs
+msgid "Vérification des modifications depuis l'analyse…"
+msgstr "スキャン以降の変更を確認しています…"
+
+#: src/app.rs
+msgid "Mise à jour en arrière-plan… {} dossiers"
+msgstr "バックグラウンドで更新しています… {} フォルダー"
+
+#: src/app.rs
+msgid "Choisissez un lecteur ou un dossier à analyser"
+msgstr "スキャンするドライブまたはフォルダーを選んでください"
+
+#: src/app.rs
+msgid "Analyse… {} dossiers · {} fichiers · {} · {} s"
+msgstr "スキャン中… {} フォルダー · {} ファイル · {} · {} 秒"
+
+#: src/app.rs
+msgid "{} fichiers · {}   ·   {} dossiers analysés en {} s · arbre {}"
+msgstr "{} ファイル · {}   ·   {} フォルダーを {} 秒でスキャン · ツリー {}"
+
+#: src/app.rs
+msgid "·  {} dossiers inaccessibles"
+msgstr "·  アクセスできないフォルダー：{} 個"
+
+#: src/app.rs
+msgid "Voir la liste et la raison"
+msgstr "一覧と理由を表示"
+
+#: src/app.rs
+msgid "Cliquer pour relancer en admin."
+msgstr "クリックすると管理者として再起動します。"
+
+#: src/app.rs src/bin/diskray-cli.rs
+msgid "~{}× plus rapide en admin"
+msgstr "管理者なら約 {} 倍高速"
+
+#: src/app.rs
+msgid "RAM {} (privée {})"
+msgstr "RAM {}（プライベート {}）"
+
+#: src/app.rs
+msgid "Mémoire de diskray : working set et mémoire privée"
+msgstr "diskray のメモリ：ワーキング セットとプライベート メモリ"
+
+#: src/app.rs
+msgid "Raccourcis clavier (?)"
+msgstr "キーボード ショートカット（?）"
+
+#: src/app.rs
+msgid "Analyses enregistrées effacées"
+msgstr "保存されたスキャンを削除しました"
+
+#: src/app.rs
+msgid "Cliquez sur un lecteur à gauche pour voir ce qui prend de la place"
+msgstr "左のドライブをクリックすると、何が容量を使っているかを表示します"
+
+#: src/app.rs
+msgid "Ouverture de {}…"
+msgstr "{} を開いています…"
+
+#: src/app.rs
+msgid "Analyse de {}\n\n{} dossiers · {} fichiers · {}\n{} s"
+msgstr "{} をスキャン中\n\n{} フォルダー · {} ファイル · {}\n{} 秒"
+
+#: src/app.rs
+msgid "Sans droits admin, ce scan parcourt les dossiers un par un.\nEn admin, diskray lit directement la table du disque (MFT) : ~{}× plus rapide."
+msgstr "管理者権限がないため、このスキャンはフォルダーを 1 つずつたどります。\n管理者として実行すると、diskray はディスクのファイル テーブル（MFT）を直接読み取ります：約 {} 倍高速です。"
+
+#: src/app.rs src/ui/dialogs.rs
+msgid "Relancer en admin"
+msgstr "管理者として再起動"
+
+#: src/app.rs
+msgid "{} dossiers exclus des analyses"
+msgstr "{} 個のフォルダーをスキャンから除外中"
+
+#: src/app.rs
+msgid "Exclusion retirée : visible à la prochaine analyse"
+msgstr "除外を解除しました：次回のスキャンから表示されます"
+
+#: src/app.rs
+msgid "Doublons vérifiés · {} fichiers non lus (en ligne uniquement, verrouillés ou modifiés)"
+msgstr "重複を確認しました · {} 個のファイルは読み取れませんでした（オンラインのみ、ロック中、または変更済み）"
+
+#: src/app.rs
+msgid "Doublons vérifiés par empreinte"
+msgstr "重複をハッシュで確認しました"
+
+#: src/app.rs
+msgid "{} dossiers vides supprimés"
+msgstr "{} 個の空のフォルダーを削除しました"
+
+#: src/app.rs
+msgid "{} gardés (pas vides sur le disque)"
+msgstr "{} 個は残しました（ディスク上では空ではありません）"
+
+#: src/app.rs
+msgid "Exporté : {} lignes dans {}"
+msgstr "エクスポートしました：{} 行を {} に保存"
+
+#: src/app.rs
+msgid "Export impossible : {}"
+msgstr "エクスポートできませんでした：{}"
+
+#: src/app.rs
+msgid "Analyse précédente illisible"
+msgstr "前回のスキャンを読み取れません"
+
+#: src/bin/diskray-cli.rs
+msgid "{} : absent du scan de {}"
+msgstr "{}：{} のスキャンに含まれていません"
+
+#: src/bin/diskray-cli.rs
+msgid "À jour."
+msgstr "最新です。"
+
+#: src/bin/diskray-cli.rs
+msgid "Nouvelle version : {} ({})"
+msgstr "新しいバージョン：{}（{}）"
+
+#: src/bin/diskray-cli.rs
+msgid "Installé : {}. Les diskray et serveurs MCP déjà ouverts passeront à {} à leur redémarrage."
+msgstr "インストールしました：{}。既に開いている diskray と MCP サーバーは、再起動時に {} に切り替わります。"
+
+#: src/bin/diskray-cli.rs
+msgid "{} — {} ({} sur le disque) · {} fichiers · {} dossiers · scan {} s"
+msgstr "{} — {}（ディスク上 {}） · {} ファイル · {} フォルダー · スキャン {} 秒"
+
+#: src/bin/diskray-cli.rs
+msgid "en cache depuis {}"
+msgstr "{} 前からキャッシュ"
+
+#: src/bin/diskray-cli.rs
+msgid "{} dossiers inaccessibles (tailles minimales)"
+msgstr "アクセスできないフォルダー：{} 個（サイズは最小値）"
+
+#: src/bin/diskray-cli.rs
+msgid "[fichiers posés directement ici]"
+msgstr "[このフォルダー直下のファイル]"
+
+#: src/bin/diskray-cli.rs
+msgid "(fichier)"
+msgstr "（ファイル）"
+
+#: src/bin/diskray-cli.rs
+msgid "… {} autres plus petits"
+msgstr "… ほか、より小さい項目 {} 個"
+
+#: src/bin/diskray-cli.rs
+msgid "Plus gros fichiers sous {} ({} de 256 Mo et plus) :"
+msgstr "{} 以下の最大のファイル（256 MB 以上、{} 個）："
+
+#: src/bin/diskray-cli.rs
+msgid "{} dossiers inaccessibles sous {} (leur contenu n'est pas compté) :"
+msgstr "アクセスできないフォルダー：{} 個（{} 以下、内容は集計されていません）："
+
+#: src/bin/diskray-cli.rs
+msgid "{} : dossier introuvable (ou fichier : donner son dossier ; les images .vhdx sont acceptées)"
+msgstr "{}：フォルダーが見つかりません（ファイルの場合はそのフォルダーを指定してください。.vhdx イメージは指定できます）"
+
+#: src/bin/diskray-cli.rs
+msgid "paramètre « path » manquant"
+msgstr "パラメーター「path」がありません"
+
+#: src/bin/diskray-cli.rs
+msgid "min_size : taille attendue, ex. « 500M », « 1G »"
+msgstr "min_size：サイズを指定してください（例：「500M」、「1G」）"
+
+#: src/bin/diskray-cli.rs
+msgid "outil inconnu : {}"
+msgstr "不明なツール：{}"
+
+#: src/blocked.rs
+msgid "Fichier d'échange (mémoire virtuelle) du Windows en cours : il sert en ce moment."
+msgstr "実行中の Windows のページング ファイル（仮想メモリ）です。現在使用されています。"
+
+#: src/blocked.rs
+msgid "Fichier d'échange des applications du Microsoft Store, utilisé par le Windows en cours."
+msgstr "実行中の Windows が使用する、Microsoft Store アプリ用のスワップ ファイルです。"
+
+#: src/blocked.rs
+msgid "Windows y range la mémoire qui ne tient pas en RAM. On ne peut pas le supprimer tant qu'il sert. S'en passer complètement peut faire planter les programmes gourmands quand la mémoire manque."
+msgstr "Windows は RAM に収まらないメモリをここに格納します。使用中は削除できません。完全になくすと、メモリが不足したときにメモリを多く使うプログラムがクラッシュすることがあります。"
+
+#: src/blocked.rs
+msgid "Pour le déplacer sur un autre lecteur ou le réduire : onglet Avancé, Mémoire virtuelle, Modifier. Décocher « Gestion automatique du fichier d'échange pour tous les lecteurs », choisir le lecteur et une taille (ou « Aucun fichier d'échange »), puis redémarrer : Windows retire alors le fichier lui-même."
+msgstr "別のドライブに移動するか小さくするには：[詳細設定] タブ、[仮想メモリ]、[変更]。「すべてのドライブのページング ファイルのサイズを自動的に管理する」をオフにし、ドライブとサイズ（または「ページング ファイルなし」）を選んでから再起動します。Windows がファイルを自動的に削除します。"
+
+#: src/blocked.rs
+msgid "Fichier de la veille prolongée et du démarrage rapide du Windows en cours."
+msgstr "実行中の Windows の休止状態および高速スタートアップ用のファイルです。"
+
+#: src/blocked.rs
+msgid "Le supprimer désactive la veille prolongée et le démarrage rapide : le PC démarre un peu moins vite après un arrêt. Rien d'autre ne change."
+msgstr "削除すると休止状態と高速スタートアップが無効になり、シャットダウン後の PC の起動が少し遅くなります。それ以外は変わりません。"
+
+#: src/blocked.rs
+msgid "Dans un terminal en admin, cette commande le supprime (« powercfg /hibernate on » le remet) :"
+msgstr "管理者のターミナルで次のコマンドを実行すると削除されます（「powercfg /hibernate on」で元に戻ります）："
+
+#: src/blocked.rs
+msgid "Reste d'une autre installation de Windows (par exemple un ancien disque système) : le Windows en cours ne s'en sert pas."
+msgstr "別の Windows インストール（古いシステム ドライブなど）の残りです。実行中の Windows はこれを使用していません。"
+
+#: src/blocked.rs
+msgid "Le supprimer est sans risque pour ce Windows. Si vous redémarrez un jour sur le Windows de ce disque, il le recréera."
+msgstr "この Windows にとって削除しても問題ありません。このドライブの Windows でいつか起動すると、再作成されます。"
+
+#: src/blocked.rs
+msgid "Même en admin, Windows le protège. Pour en prendre possession, dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "管理者でも Windows によって保護されています。所有権を取得するには、管理者のターミナルで次を実行してから、もう一度削除してください："
+
+#: src/blocked.rs
+msgid "Windows le protège : il faut les droits admin. Relancez diskray en admin, puis supprimez-le à nouveau."
+msgstr "Windows によって保護されています。管理者権限が必要です。diskray を管理者として再起動してから、もう一度削除してください。"
+
+#: src/blocked.rs
+msgid "Fait partie d'une autre installation de Windows, présente sur {} : le Windows en cours ne s'en sert pas."
+msgstr "{} にある別の Windows インストールの一部です。実行中の Windows はこれを使用していません。"
+
+#: src/blocked.rs
+msgid "Sans risque pour ce Windows. En revanche, l'ancien Windows de ce disque ne démarrera plus, et les programmes installés sur ce disque ne fonctionneront plus."
+msgstr "この Windows には影響ありません。ただし、このドライブの古い Windows は起動しなくなり、このドライブにインストールされたプログラムも動作しなくなります。"
+
+#: src/blocked.rs
+msgid "Ses fichiers appartiennent à TrustedInstaller, que même l'admin ne peut pas supprimer. Pour en prendre possession (plusieurs minutes pour un dossier Windows), dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "ファイルの所有者は TrustedInstaller で、管理者でも削除できません。所有権を取得するには（Windows フォルダーでは数分かかります）、管理者のターミナルで次を実行してから、もう一度削除してください："
+
+#: src/blocked.rs
+msgid "Relancez diskray en admin, puis supprimez-le à nouveau."
+msgstr "diskray を管理者として再起動してから、もう一度削除してください。"
+
+#: src/blocked.rs
+msgid "Il fait partie de Windows ou d'un programme installé : le supprimer à la main peut casser ce programme, voire Windows. Préférez la désinstallation (Paramètres, Applications) ou le Nettoyage de disque."
+msgstr "Windows またはインストールされたプログラムの一部です。手動で削除すると、そのプログラムや Windows 自体が壊れるおそれがあります。アンインストール（[設定]、[アプリ]）またはディスク クリーンアップを使用してください。"
+
+#: src/blocked.rs
+msgid "Vérifiez qu'il n'appartient pas à un programme encore utilisé."
+msgstr "まだ使用しているプログラムのものではないことを確認してください。"
+
+#: src/blocked.rs
+msgid "Un fichier de ce dossier est ouvert par : {}"
+msgstr "このフォルダー内のファイルが次のプログラムで開かれています：{}"
+
+#: src/blocked.rs
+msgid "Ouvert par : {}"
+msgstr "次のプログラムで開かれています：{}"
+
+#: src/blocked.rs
+msgid "Enregistrez votre travail et fermez ce programme (ou terminez-le dans le Gestionnaire des tâches), puis cliquez sur Réessayer."
+msgstr "作業内容を保存してこのプログラムを閉じる（またはタスク マネージャーで終了する）と、[再試行] をクリックしてください。"
+
+#: src/blocked.rs
+msgid "Ouvert par un programme en ce moment."
+msgstr "現在プログラムで開かれています。"
+
+#: src/blocked.rs
+msgid "Windows ne dit pas lequel (souvent un service ou un antivirus). Redémarrez le PC, puis supprimez-le à nouveau."
+msgstr "Windows はどのプログラムかを示しません（多くの場合、サービスやウイルス対策ソフト）。PC を再起動してから、もう一度削除してください。"
+
+#: src/blocked.rs
+msgid "Accès refusé : Windows protège cet élément."
+msgstr "アクセスが拒否されました：Windows がこの項目を保護しています。"
+
+#: src/blocked.rs
+msgid "Accès refusé : il appartient au système ou à un autre compte."
+msgstr "アクセスが拒否されました：システムまたは別のアカウントの所有です。"
+
+#: src/blocked.rs
+msgid "Accès refusé même en admin : son propriétaire (souvent SYSTEM ou TrustedInstaller) le protège."
+msgstr "管理者でもアクセスが拒否されました：所有者（多くの場合 SYSTEM または TrustedInstaller）が保護しています。"
+
+#: src/blocked.rs
+msgid "Pour en prendre possession, dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "所有権を取得するには、管理者のターミナルで次を実行してから、もう一度削除してください："
+
+#: src/blocked.rs
+msgid "Accès refusé à des fichiers à l'intérieur : ils appartiennent au système ou à TrustedInstaller."
+msgstr "内部のファイルへのアクセスが拒否されました：システムまたは TrustedInstaller の所有です。"
+
+#: src/blocked.rs
+msgid "Un fichier à l'intérieur est protégé ou ouvert : analysez ce dossier pour le trouver."
+msgstr "内部のファイルが保護されているか開かれています：このフォルダーをスキャンして見つけてください。"
+
+#: src/blocked.rs
+msgid "Échec : {}"
+msgstr "失敗しました：{}"
+
+#: src/filter.rs
+msgid "Dépendances JavaScript (node_modules)"
+msgstr "JavaScript の依存関係（node_modules）"
+
+#: src/filter.rs
+msgid "Caches Python (__pycache__)"
+msgstr "Python キャッシュ（__pycache__）"
+
+#: src/filter.rs
+msgid "Caches (.cache)"
+msgstr "キャッシュ（.cache）"
+
+#: src/filter.rs
+msgid "Fichiers temporaires (Temp)"
+msgstr "一時ファイル（Temp）"
+
+#: src/filter.rs
+msgid "Fichiers temporaires (tmp)"
+msgstr "一時ファイル（tmp）"
+
+#: src/filter.rs
+msgid "Ancien Windows (Windows.old)"
+msgstr "以前の Windows（Windows.old）"
+
+#: src/filter.rs
+msgid "Corbeille ($Recycle.Bin)"
+msgstr "ごみ箱（$Recycle.Bin）"
+
+#: src/filter.rs
+msgid "Cache Gradle (.gradle)"
+msgstr "Gradle キャッシュ（.gradle）"
+
+#: src/filter.rs
+msgid "Paquets NuGet (.nuget)"
+msgstr "NuGet パッケージ（.nuget）"
+
+#: src/filter.rs
+msgid "Cache npm (npm-cache)"
+msgstr "npm キャッシュ（npm-cache）"
+
+#: src/filter.rs
+msgid "Rapports de plantage (CrashDumps)"
+msgstr "クラッシュ ダンプ（CrashDumps）"
+
+#: src/filter.rs
+msgid "Caches d'applications (Cache)"
+msgstr "アプリのキャッシュ（Cache）"
+
+#: src/filter.rs
+msgid "Caches de code (Code Cache)"
+msgstr "コード キャッシュ（Code Cache）"
+
+#: src/filter.rs
+msgid "Caches GPU (GPUCache)"
+msgstr "GPU キャッシュ（GPUCache）"
+
+#: src/filter.rs
+msgid "Téléchargements (Downloads)"
+msgstr "ダウンロード（Downloads）"
+
+#: src/filter.rs
+msgid "Fichiers de 1 Go et plus"
+msgstr "1 GB 以上のファイル"
+
+#: src/filter.rs
+msgid ">1Go"
+msgstr ">1GB"
+
+#: src/filter.rs
+msgid "Rien de modifié depuis 2 ans"
+msgstr "2 年以上変更なし"
+
+#: src/filter.rs
+msgid ">2ans"
+msgstr ">2年"
+
+#: src/filter.rs
+msgid "Gros fichiers en double"
+msgstr "重複した大きなファイル"
+
+#: src/filter.rs
+msgid ":doublons"
+msgstr ":重複"
+
+#: src/filter.rs
+msgid "Archives et images disque"
+msgstr "アーカイブとディスク イメージ"
+
+#: src/force.rs
+msgid "Il faut lancer diskray en admin pour forcer la suppression."
+msgstr "強制削除するには diskray を管理者として実行する必要があります。"
+
+#: src/force.rs
+msgid "{} éléments non supprimés (premier : {})"
+msgstr "{} 個の項目を削除できませんでした（最初の項目：{}）"
+
+#: src/i18n.rs
+msgid "o Ko Mo Go To"
+msgstr "B KB MB GB TB"
+
+#: src/linux.rs
+msgid "pas de système ext4 dans ce disque"
+msgstr "このディスクに ext4 ファイル システムがありません"
+
+#: src/scan.rs
+msgid "Dossier introuvable : {}"
+msgstr "フォルダーが見つかりません：{}"
+
+#: src/scan.rs
+msgid "{} est utilisé par une machine virtuelle : impossible de le lire"
+msgstr "{} は仮想マシンで使用中のため、読み取れません"
+
+#: src/scan.rs
+msgid "Analyse annulée"
+msgstr "スキャンをキャンセルしました"
+
+#: src/sys.rs
+msgid "Lecteur USB"
+msgstr "USB ドライブ"
+
+#: src/sys.rs
+msgid "Disque local"
+msgstr "ローカル ディスク"
+
+#: src/sys.rs
+msgid "Erreur Windows {}"
+msgstr "Windows エラー {}"
+
+#: src/sys.rs
+msgid "Refusé : c'est la racine d'un lecteur"
+msgstr "拒否されました：ドライブのルートです"
+
+#: src/sys.rs
+msgid "échec de la suppression (code {})"
+msgstr "削除に失敗しました（コード {}）"
+
+#: src/sys.rs
+msgid "suppression annulée"
+msgstr "削除がキャンセルされました"
+
+#: src/sys.rs
+msgid "pas de Corbeille ici"
+msgstr "ここにはごみ箱がありません"
+
+#: src/sys.rs
+msgid "introuvable dans la Corbeille"
+msgstr "ごみ箱に見つかりません"
+
+#: src/sys.rs
+msgid "un élément du même nom existe déjà"
+msgstr "同じ名前の項目が既に存在します"
+
+#: src/tree.rs
+msgid "lecture directe de la MFT"
+msgstr "MFT を直接読み取り"
+
+#: src/tree.rs
+msgid "lecture directe de l'image disque (ext4)"
+msgstr "ディスク イメージを直接読み取り（ext4）"
+
+#: src/tree.rs
+msgid "image disque de WSL (en marche)"
+msgstr "WSL のディスク イメージ（実行中）"
+
+#: src/tree.rs
+msgid "mode lent : partage réseau de WSL"
+msgstr "低速モード：WSL のネットワーク共有"
+
+#: src/tree.rs
+msgid "Lancé en admin : la table du disque a été lue d'un bloc. Les liens physiques ne sont comptés qu'une fois."
+msgstr "管理者として実行中：ディスクのファイル テーブルを一括で読み取りました。ハード リンクは 1 回だけ数えられます。"
+
+#: src/tree.rs
+msgid "Image disque en lecture seule : la suppression est désactivée."
+msgstr "読み取り専用のディスク イメージ：削除は無効です。"
+
+#: src/tree.rs
+msgid "WSL tourne : son disque a été lu directement, mais les toutes dernières écritures, encore en mémoire dans WSL, peuvent manquer."
+msgstr "WSL が実行中です：ディスクは直接読み取りましたが、WSL のメモリ上にある最新の書き込みが反映されていない可能性があります。"
+
+#: src/tree.rs
+msgid "Mode lent : WSL verrouille son disque ext4.vhdx, l'analyse passe donc par son partage réseau. Elle est plus lente et ne lit pas les dossiers réservés à root.\nArrêtez WSL (wsl --shutdown) pour que diskray lise directement le disque, en entier."
+msgstr "低速モード：WSL が ext4.vhdx ディスクをロックしているため、ネットワーク共有経由でスキャンします。速度が遅く、root 専用のフォルダーは読み取れません。\nWSL を停止すると（wsl --shutdown）、diskray がディスク全体を直接読み取れます。"
+
+#: src/tree.rs
+msgid "Sans droits admin, diskray parcourt les dossiers un par un. En admin, il lit directement la table du disque (MFT), et plus aucun dossier n'est inaccessible."
+msgstr "管理者権限がないため、diskray はフォルダーを 1 つずつたどります。管理者として実行すると、ディスクのファイル テーブル（MFT）を直接読み取り、アクセスできないフォルダーはなくなります。"
+
+#: src/tree.rs src/ui/finder.rs src/ui/panels.rs
+msgid "[fichiers]"
+msgstr "[ファイル]"
+
+#: src/ui/dialogs.rs
+msgid "Envoyer à la Corbeille ?"
+msgstr "ごみ箱に移動しますか？"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer définitivement ?"
+msgstr "完全に削除しますか？"
+
+#: src/ui/dialogs.rs
+msgid "Cette action est irréversible."
+msgstr "この操作は元に戻せません。"
+
+#: src/ui/dialogs.rs src/ui/menu.rs src/ui/panels.rs src/ui/sidebar.rs
+msgid "Envoyer à la Corbeille"
+msgstr "ごみ箱に移動"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer"
+msgstr "削除"
+
+#: src/ui/dialogs.rs src/ui/menu.rs src/ui/panels.rs
+msgid "Renommer"
+msgstr "名前の変更"
+
+#: src/ui/dialogs.rs
+msgid "Dossiers inaccessibles ({})"
+msgstr "アクセスできないフォルダー（{}）"
+
+#: src/ui/dialogs.rs
+msgid "Sans droits admin, ces dossiers ne sont pas comptés. Les tailles au-dessus d'eux sont donc des minimums."
+msgstr "管理者権限がないため、これらのフォルダーは集計されていません。そのため、上位のサイズは最小値です。"
+
+#: src/ui/dialogs.rs
+msgid "Copier la liste"
+msgstr "一覧をコピー"
+
+#: src/ui/dialogs.rs
+msgid "Suppression impossible ({})"
+msgstr "削除できません（{}）"
+
+#: src/ui/dialogs.rs
+msgid "Avant de supprimer"
+msgstr "削除する前に"
+
+#: src/ui/dialogs.rs
+msgid "Comment faire"
+msgstr "方法"
+
+#: src/ui/dialogs.rs
+msgid "Réessayer"
+msgstr "再試行"
+
+#: src/ui/dialogs.rs
+msgid "Confirmer : supprimer définitivement"
+msgstr "確認：完全に削除"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer en forçant"
+msgstr "強制的に削除"
+
+#: src/ui/dialogs.rs
+msgid "Supprime définitivement, sans passer par la Corbeille ni changer les droits : diskray utilise le droit de restauration de l'admin, comme une sauvegarde. Plus rapide que les commandes, avec la progression."
+msgstr "ごみ箱を経由せず、アクセス許可も変更せずに完全に削除します。diskray はバックアップ ツールと同様に、管理者の復元特権を使用します。コマンドより速く、進行状況も表示されます。"
+
+#: src/ui/dialogs.rs
+msgid "Ouvrir les réglages de performances"
+msgstr "パフォーマンスの設定を開く"
+
+#: src/ui/dialogs.rs
+msgid "Copier la commande"
+msgstr "コマンドをコピー"
+
+#: src/ui/extras.rs
+msgid "Soutenir diskray (Ko-fi)"
+msgstr "diskray を支援（Ko-fi）"
+
+#: src/ui/extras.rs
+msgid "Code source, problèmes et idées (GitHub)"
+msgstr "ソース コード、問題、アイデア（GitHub）"
+
+#: src/ui/extras.rs
+msgid "Réglages"
+msgstr "設定"
+
+#: src/ui/extras.rs
+msgid "Bandes"
+msgstr "バンド"
+
+#: src/ui/extras.rs
+msgid "Anneaux"
+msgstr "リング"
+
+#: src/ui/extras.rs
+msgid "Carte"
+msgstr "マップ"
+
+#: src/ui/extras.rs
+msgid "Par dossier"
+msgstr "フォルダー別"
+
+#: src/ui/extras.rs
+msgid "Par âge"
+msgstr "経過時間別"
+
+#: src/ui/extras.rs
+msgid "Évolution depuis le {}"
+msgstr "{} からの変化"
+
+#: src/ui/extras.rs
+msgid "Évolution"
+msgstr "変化"
+
+#: src/ui/extras.rs
+msgid "Couleur : {}"
+msgstr "色：{}"
+
+#: src/ui/extras.rs
+msgid "Date de la dernière modification : récent en gris, ancien en ambre vif"
+msgstr "最終更新日時：新しいものはグレー、古いものは鮮やかな琥珀色"
+
+#: src/ui/extras.rs
+msgid "Compare avec une analyse d'un autre jour. diskray en garde une par jour (les six dernières) quand « Garder les analyses entre deux lancements » est coché : revenez un autre jour."
+msgstr "別の日のスキャンと比較します。「スキャン」の「次回の起動まで保持」がオンのとき、diskray は 1 日 1 つ（直近 6 つ）のスキャンを保存します。別の日にもう一度開いてください。"
+
+#: src/ui/extras.rs
+msgid "Orange : a grossi · bleu : a diminué · violet : nouveau · gris : inchangé"
+msgstr "オレンジ：増加 · 青：減少 · 紫：新規 · グレー：変更なし"
+
+#: src/ui/extras.rs
+msgid "Exporter"
+msgstr "エクスポート"
+
+#: src/ui/extras.rs
+msgid "Export CSV du dossier affiché"
+msgstr "表示中のフォルダーを CSV にエクスポート"
+
+#: src/ui/extras.rs
+msgid "Une ligne par dossier et par fichier de 256 Mo et plus : chemin complet, tailles en octets, nombre de fichiers, date. Pour un tableur, ou à joindre dans un chat avec une IA."
+msgstr "フォルダーごと、および 256 MB 以上のファイルごとに 1 行：フル パス、サイズ（バイト）、ファイル数、日付。表計算ソフト用、または AI とのチャットに添付する用です。"
+
+#: src/ui/extras.rs
+msgid "Tout le contenu…"
+msgstr "すべての内容…"
+
+#: src/ui/extras.rs
+msgid "Seulement ce qui pèse 100 Mo et plus…"
+msgstr "100 MB 以上の項目のみ…"
+
+#: src/ui/extras.rs
+msgid "Fichier bien plus court, plus facile à lire pour une IA"
+msgstr "ファイルがずっと短くなり、AI が読みやすくなります"
+
+#: src/ui/extras.rs
+msgid "Un assistant qui tourne sur ce PC (Claude Code, Codex, Cursor…) n'a pas besoin d'export : le serveur MCP de diskray (diskray-cli mcp) lui donne les tailles directement."
+msgstr "この PC で動作するアシスタント（Claude Code、Codex、Cursor…）にはエクスポートは不要です：diskray の MCP サーバー（diskray-cli mcp）がサイズを直接提供します。"
+
+#: src/ui/extras.rs
+msgid "Comment brancher le serveur MCP"
+msgstr "MCP サーバーの接続方法"
+
+#: src/ui/extras.rs
+msgid "À propos"
+msgstr "バージョン情報"
+
+#: src/ui/extras.rs
+msgid "diskray {} · licence MIT"
+msgstr "diskray {} · MIT ライセンス"
+
+#: src/ui/extras.rs
+msgid "Taille affichée"
+msgstr "表示するサイズ"
+
+#: src/ui/extras.rs
+msgid "Taille des fichiers"
+msgstr "ファイル サイズ"
+
+#: src/ui/extras.rs
+msgid "Taille sur le disque"
+msgstr "ディスク上のサイズ"
+
+#: src/ui/extras.rs
+msgid "Place réellement occupée : tient compte de la compression NTFS, des fichiers creux et des fichiers OneDrive en ligne uniquement"
+msgstr "実際に使用されている容量：NTFS 圧縮、スパース ファイル、オンラインのみの OneDrive ファイルを考慮します"
+
+#: src/ui/extras.rs
+msgid "Dossiers exclus"
+msgstr "除外するフォルダー"
+
+#: src/ui/extras.rs
+msgid "Ni comptés, ni affichés, ni parcourus. Un chemin complet (D:\\Sauvegardes) ou un nom de dossier, avec * au besoin (node_modules, *.cache)."
+msgstr "集計、表示、走査のいずれも行いません。フル パス（D:\\Backups）またはフォルダー名を指定します。必要に応じて * を使用できます（node_modules, *.cache）。"
+
+#: src/ui/extras.rs
+msgid "Retirer (visible à la prochaine analyse)"
+msgstr "解除（次回のスキャンから表示）"
+
+#: src/ui/extras.rs
+msgid "node_modules, D:\\Sauvegardes…"
+msgstr "node_modules, D:\\Backups…"
+
+#: src/ui/extras.rs
+msgid "Exclure"
+msgstr "除外"
+
+#: src/ui/extras.rs
+msgid "Analyses"
+msgstr "スキャン"
+
+#: src/ui/extras.rs
+msgid "Lancé en admin : les analyses ne sont pas enregistrées (elles contiennent des dossiers que vous ne pouvez pas lire sans admin)."
+msgstr "管理者として実行中：スキャンは保存されません（管理者でないと読み取れないフォルダーが含まれるため）。"
+
+#: src/ui/extras.rs
+msgid "Rouvre un lecteur sans attendre au lancement suivant ; le journal NTFS dit ce qui a changé entre-temps. Environ 12 Mo par lecteur, dans votre profil. Les analyses faites en admin ne sont pas enregistrées."
+msgstr "次回の起動時にドライブをすぐに開きます。その間の変更は NTFS ジャーナルからわかります。ドライブあたり約 12 MB をユーザー プロファイルに保存します。管理者として実行したスキャンは保存されません。"
+
+#: src/ui/extras.rs
+msgid "Garder entre deux lancements"
+msgstr "次回の起動まで保持"
+
+#: src/ui/extras.rs
+msgid "Une analyse par jour est aussi gardée (les six dernières) : Couleur > Évolution montre ce qui a grossi depuis."
+msgstr "1 日 1 つのスキャン（直近 6 つ）も保存されます：色 > 変化 で、それ以降に増えたものがわかります。"
+
+#: src/ui/extras.rs
+msgid "Effacer les analyses enregistrées"
+msgstr "保存されたスキャンを削除"
+
+#: src/ui/extras.rs
+msgid "Mises à jour"
+msgstr "更新"
+
+#: src/ui/extras.rs
+msgid "Vérifier au démarrage"
+msgstr "起動時に確認"
+
+#: src/ui/extras.rs
+msgid "Vérifier maintenant"
+msgstr "今すぐ確認"
+
+#: src/ui/extras.rs
+msgid "Langue"
+msgstr "言語"
+
+#: src/ui/extras.rs
+msgid "Dernière modification"
+msgstr "最終更新"
+
+#: src/ui/extras.rs
+msgid "récent"
+msgstr "新しい"
+
+#: src/ui/extras.rs
+msgid "plus de 5 ans"
+msgstr "5 年以上"
+
+#: src/ui/extras.rs
+msgid "Depuis le {}"
+msgstr "{} 以降"
+
+#: src/ui/extras.rs
+msgid "baisse"
+msgstr "減少"
+
+#: src/ui/extras.rs
+msgid "hausse · nouveau"
+msgstr "増加 · 新規"
+
+#: src/ui/finder.rs
+msgid "Filtrer ou chercher : steam, *.mp4|*.mkv, >1Go, >2ans…  (Ctrl+F)"
+msgstr "フィルターまたは検索：steam, *.mp4|*.mkv, >1GB, >2年…  (Ctrl+F)"
+
+#: src/ui/finder.rs
+msgid "Filtrer ou chercher, termes combinés :\n• steam : nom qui contient « steam »\n• \"Temp\" : nom exact\n• *.mp4|*.mkv : motifs, | pour « ou »\n• >1Go, <500Mo : taille\n• >2ans, <3mois : plus vieux, plus récent que\n• :vides : dossiers sans aucun fichier\n• :doublons : gros fichiers (256 Mo et plus) de même taille, à vérifier par empreinte\nCe qui ne correspond pas s'efface. ↑ ↓ puis Entrée : aller à un résultat. Échap : effacer."
+msgstr "フィルターまたは検索（条件は組み合わせ可能）：\n• steam：名前に「steam」を含む\n• \"Temp\"：名前が完全に一致\n• *.mp4|*.mkv：パターン、| は「または」\n• >1GB, <500MB：サイズ\n• >2年, <3か月：これより古い、これより新しい\n• :空：ファイルを 1 つも含まないフォルダー\n• :重複：同じサイズの大きなファイル（256 MB 以上）、ハッシュで確認\n一致しないものは薄く表示されます。↑ ↓ のあと Enter：結果に移動。Esc：クリア。"
+
+#: src/ui/finder.rs
+msgid "Effacer le filtre (Échap)"
+msgstr "フィルターをクリア（Esc）"
+
+#: src/ui/finder.rs
+msgid "Terme incompris : {}"
+msgstr "認識できない条件：{}"
+
+#: src/ui/finder.rs
+msgid "Vérifier par empreinte"
+msgstr "ハッシュで確認"
+
+#: src/ui/finder.rs
+msgid "Lit les fichiers de même taille (quel que soit le nom) et ne garde que ceux au contenu identique (SHA-256). Les fichiers OneDrive en ligne uniquement ne sont pas téléchargés."
+msgstr "同じサイズのファイルを（名前に関係なく）読み取り、内容が同一（SHA-256）のものだけを残します。オンラインのみの OneDrive ファイルはダウンロードされません。"
+
+#: src/ui/finder.rs
+msgid "Supprimer les dossiers vides"
+msgstr "空のフォルダーを削除"
+
+#: src/ui/finder.rs
+msgid "Tout sélectionner"
+msgstr "すべて選択"
+
+#: src/ui/finder.rs
+msgid "Ajoute à la sélection les copies en trop, pas l'original (le plus ancien)"
+msgstr "余分なコピーを選択に追加します（元のファイル（最も古いもの）は除く）"
+
+#: src/ui/finder.rs
+msgid "Ajoute à la sélection les éléments trouvés (200 au plus)"
+msgstr "見つかった項目を選択に追加します（最大 200 個）"
+
+#: src/ui/finder.rs
+msgid "rien trouvé"
+msgstr "見つかりません"
+
+#: src/ui/finder.rs
+msgid "1 copie confirmée · {} récupérables"
+msgstr "確認済みのコピー 1 個 · {} 回収可能"
+
+#: src/ui/finder.rs
+msgid "{} copies confirmées · {} récupérables"
+msgstr "確認済みのコピー {} 個 · {} 回収可能"
+
+#: src/ui/finder.rs
+msgid "1 copie probable · {}"
+msgstr "コピーの可能性 1 個 · {}"
+
+#: src/ui/finder.rs
+msgid "{} copies probables · {}"
+msgstr "コピーの可能性 {} 個 · {}"
+
+#: src/ui/finder.rs
+msgid "1 dossier vide"
+msgstr "空のフォルダー 1 個"
+
+#: src/ui/finder.rs
+msgid "{} dossiers vides"
+msgstr "空のフォルダー {} 個"
+
+#: src/ui/finder.rs
+msgid "1 élément · {}"
+msgstr "1 個の項目 · {}"
+
+#: src/ui/finder.rs
+msgid "{} éléments · {}"
+msgstr "{} 個の項目 · {}"
+
+#: src/ui/map_view.rs src/ui/sidebar.rs
+msgid "Dossier"
+msgstr "フォルダー"
+
+#: src/ui/map_view.rs
+msgid "Fichiers de ce dossier"
+msgstr "このフォルダーのファイル"
+
+#: src/ui/map_view.rs
+msgid "Fichier"
+msgstr "ファイル"
+
+#: src/ui/map_view.rs
+msgid "{} · {} · {} % de l'analyse"
+msgstr "{} · {} · スキャンの {}%"
+
+#: src/ui/map_view.rs
+msgid "{} · {} · {} fichiers · {} % de l'analyse"
+msgstr "{} · {} · {} ファイル · スキャンの {}%"
+
+#: src/ui/map_view.rs
+msgid "Surtout des .{}"
+msgstr "主に .{}"
+
+#: src/ui/map_view.rs
+msgid "Nouveau depuis le {}"
+msgstr "{} 以降の新規"
+
+#: src/ui/map_view.rs
+msgid "Inchangé depuis le {}"
+msgstr "{} 以降変更なし"
+
+#: src/ui/map_view.rs
+msgid "+{} depuis le {}"
+msgstr "+{}（{} 以降）"
+
+#: src/ui/map_view.rs
+msgid "−{} depuis le {}"
+msgstr "−{}（{} 以降）"
+
+#: src/ui/map_view.rs
+msgid "Modifié il y a {}"
+msgstr "{} 前に更新"
+
+#: src/ui/map_view.rs
+msgid "Dernière modification il y a {}"
+msgstr "最終更新：{} 前"
+
+#: src/ui/map_view.rs
+msgid "Double-clic : entrer · Espace : aperçu · Ctrl+clic : sélection · ? : raccourcis"
+msgstr "ダブルクリック：開く · Space：プレビュー · Ctrl+クリック：選択 · ?：ショートカット"
+
+#: src/ui/menu.rs
+msgid "Zoomer ici"
+msgstr "ここをズーム"
+
+#: src/ui/menu.rs
+msgid "Ouvrir dans l'Explorateur"
+msgstr "エクスプローラーで開く"
+
+#: src/ui/menu.rs
+msgid "Afficher dans l'Explorateur"
+msgstr "エクスプローラーで表示"
+
+#: src/ui/menu.rs
+msgid "Copier le chemin"
+msgstr "パスをコピー"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Aperçu"
+msgstr "プレビュー"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Espace"
+msgstr "Space"
+
+#: src/ui/menu.rs
+msgid "Rafraîchir ce dossier"
+msgstr "このフォルダーを最新の情報に更新"
+
+#: src/ui/menu.rs
+msgid "Exporter en CSV…"
+msgstr "CSV にエクスポート…"
+
+#: src/ui/menu.rs
+msgid "Exclure des analyses"
+msgstr "スキャンから除外"
+
+#: src/ui/menu.rs
+msgid "Analyser le contenu (ext4)"
+msgstr "内容をスキャン（ext4）"
+
+#: src/ui/menu.rs src/ui/sidebar.rs
+msgid "Retirer de la sélection"
+msgstr "選択から削除"
+
+#: src/ui/menu.rs
+msgid "Ajouter à la sélection"
+msgstr "選択に追加"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "M ou Ctrl+clic"
+msgstr "M または Ctrl+クリック"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Suppr"
+msgstr "Del"
+
+#: src/ui/menu.rs src/ui/panels.rs src/ui/sidebar.rs
+msgid "Supprimer définitivement"
+msgstr "完全に削除"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Maj+Suppr"
+msgstr "Shift+Del"
+
+#: src/ui/mod.rs
+msgid "{} (sur disque : {})"
+msgstr "{}（ディスク上：{}）"
+
+#: src/ui/palette.rs
+msgid "moins d'un jour"
+msgstr "1 日未満"
+
+#: src/ui/palette.rs
+msgid "{} jours"
+msgstr "{} 日"
+
+#: src/ui/palette.rs
+msgid "{} mois"
+msgstr "{} か月"
+
+#: src/ui/palette.rs
+msgid "{} ans"
+msgstr "{} 年"
+
+#: src/ui/panels.rs src/ui/tree_panel.rs
+msgid "Taille"
+msgstr "サイズ"
+
+#: src/ui/panels.rs
+msgid "Part de l'analyse"
+msgstr "スキャン全体に占める割合"
+
+#: src/ui/panels.rs
+msgid "Fichiers"
+msgstr "ファイル"
+
+#: src/ui/panels.rs
+msgid "Sous-dossiers"
+msgstr "サブフォルダー"
+
+#: src/ui/panels.rs
+msgid "Surtout"
+msgstr "主な種類"
+
+#: src/ui/panels.rs
+msgid "Type"
+msgstr "種類"
+
+#: src/ui/panels.rs
+msgid "Modifié il y a"
+msgstr "最終更新からの経過"
+
+#: src/ui/panels.rs
+msgid "Contenu le plus lourd"
+msgstr "最も大きい内容"
+
+#: src/ui/panels.rs
+msgid "Espace : fermer · suit la souris"
+msgstr "Space：閉じる · マウスに追従"
+
+#: src/ui/panels.rs
+msgid "Flèches"
+msgstr "方向キー"
+
+#: src/ui/panels.rs
+msgid "Case voisine sur la carte (frère ou parent dans les anneaux et bandes)"
+msgstr "マップ上の隣のブロック（リングとバンドでは兄弟または親）"
+
+#: src/ui/panels.rs
+msgid "Entrée"
+msgstr "Enter"
+
+#: src/ui/panels.rs
+msgid "Entrer dans le dossier choisi"
+msgstr "選択したフォルダーを開く"
+
+#: src/ui/panels.rs
+msgid "Retour arrière"
+msgstr "BackSpace"
+
+#: src/ui/panels.rs
+msgid "Dossier parent"
+msgstr "親フォルダー"
+
+#: src/ui/panels.rs
+msgid "Alt+← / Alt+→"
+msgstr "Alt+← / Alt+→"
+
+#: src/ui/panels.rs
+msgid "Précédent / suivant"
+msgstr "戻る / 進む"
+
+#: src/ui/panels.rs
+msgid "Aperçu de l'élément survolé ou choisi"
+msgstr "マウスの下にある項目、または選択した項目のプレビュー"
+
+#: src/ui/panels.rs
+msgid "Ctrl+F"
+msgstr "Ctrl+F"
+
+#: src/ui/panels.rs
+msgid "Filtrer ou chercher"
+msgstr "フィルターまたは検索"
+
+#: src/ui/panels.rs
+msgid "Échap"
+msgstr "Esc"
+
+#: src/ui/panels.rs
+msgid "Effacer le filtre, fermer"
+msgstr "フィルターをクリア、閉じる"
+
+#: src/ui/panels.rs
+msgid "Ajouter à la sélection, ou retirer"
+msgstr "選択に追加、または選択から削除"
+
+#: src/ui/panels.rs
+msgid "Maj+clic"
+msgstr "Shift+クリック"
+
+#: src/ui/panels.rs
+msgid "Ajouter une plage de lignes à la sélection"
+msgstr "行の範囲を選択に追加"
+
+#: src/ui/panels.rs
+msgid "Ctrl+Z"
+msgstr "Ctrl+Z"
+
+#: src/ui/panels.rs
+msgid "Annuler l'envoi à la Corbeille"
+msgstr "ごみ箱への移動を元に戻す"
+
+#: src/ui/panels.rs
+msgid "F5"
+msgstr "F5"
+
+#: src/ui/panels.rs
+msgid "Rafraîchir le dossier affiché"
+msgstr "表示中のフォルダーを最新の情報に更新"
+
+#: src/ui/panels.rs
+msgid "F2"
+msgstr "F2"
+
+#: src/ui/panels.rs
+msgid "Ctrl+molette"
+msgstr "Ctrl+ホイール"
+
+#: src/ui/panels.rs
+msgid "Taille du texte"
+msgstr "文字のサイズ"
+
+#: src/ui/panels.rs
+msgid "Double-clic"
+msgstr "ダブルクリック"
+
+#: src/ui/panels.rs
+msgid "Entrer dans le dossier"
+msgstr "フォルダーを開く"
+
+#: src/ui/panels.rs
+msgid "?"
+msgstr "?"
+
+#: src/ui/panels.rs
+msgid "Cette aide"
+msgstr "このヘルプ"
+
+#: src/ui/panels.rs
+msgid "Raccourcis"
+msgstr "ショートカット"
+
+#: src/ui/panels.rs src/ui/sidebar.rs
+msgid "Types de fichiers"
+msgstr "ファイルの種類"
+
+#: src/ui/panels.rs
+msgid "Sur toute l'analyse. Sur la carte, les petits fichiers d'un dossier sont repérés par leur extension majoritaire."
+msgstr "スキャン全体が対象です。マップでは、フォルダー内の小さなファイルは最も多い拡張子で分類されます。"
+
+#: src/ui/panels.rs
+msgid "Dans {}, estimation : les gros fichiers (256 Mo et plus) sont comptés exactement, les petits fichiers d'un dossier comptent pour son extension majoritaire."
+msgstr "{} 内の推定値：大きなファイル（256 MB 以上）は正確に集計され、フォルダー内の小さなファイルはそのフォルダーで最も多い拡張子として数えられます。"
+
+#: src/ui/panels.rs src/ui/sidebar.rs
+msgid "(sans extension)"
+msgstr "（拡張子なし）"
+
+#: src/ui/panels.rs
+msgid "{} fichiers"
+msgstr "{} ファイル"
+
+#: src/ui/panels.rs
+msgid "Restaurer"
+msgstr "元に戻す"
+
+#: src/ui/panels.rs
+msgid "Remettre en place depuis la Corbeille (Ctrl+Z)"
+msgstr "ごみ箱から元に戻す（Ctrl+Z）"
+
+#: src/ui/partition.rs
+msgid "Clic : remonter"
+msgstr "クリック：上の階層へ"
+
+#: src/ui/sidebar.rs
+msgid "Lecteurs"
+msgstr "ドライブ"
+
+#: src/ui/sidebar.rs
+msgid "Analyser {}"
+msgstr "{} をスキャン"
+
+#: src/ui/sidebar.rs
+msgid "Analyser {} en même temps"
+msgstr "{} も同時にスキャン"
+
+#: src/ui/sidebar.rs
+msgid "C:\\chemin\\…"
+msgstr "C:\\パス\\…"
+
+#: src/ui/sidebar.rs
+msgid "Analyser ce dossier"
+msgstr "このフォルダーをスキャン"
+
+#: src/ui/sidebar.rs
+msgid "Sélection · {}"
+msgstr "選択 · {}"
+
+#: src/ui/sidebar.rs
+msgid "Vider"
+msgstr "クリア"
+
+#: src/ui/sidebar.rs
+msgid "Sans passer par la Corbeille (Maj+Suppr)"
+msgstr "ごみ箱を経由しない（Shift+Del）"
+
+#: src/ui/sidebar.rs
+msgid "Pistes de ménage"
+msgstr "クリーンアップのヒント"
+
+#: src/ui/sidebar.rs
+msgid "{} éléments · {} % de l'analyse\nClic : filtrer la carte ({})"
+msgstr "{} 個の項目 · スキャンの {}%\nクリック：マップを絞り込む（{}）"
+
+#: src/ui/sidebar.rs
+msgid "Dans {} · estimation"
+msgstr "{} 内 · 推定値"
+
+#: src/ui/sidebar.rs
+msgid "Les gros fichiers (256 Mo et plus) sont comptés exactement. Les petits fichiers d'un dossier comptent pour son extension majoritaire."
+msgstr "大きなファイル（256 MB 以上）は正確に集計されます。フォルダー内の小さなファイルは、そのフォルダーで最も多い拡張子として数えられます。"
+
+#: src/ui/sidebar.rs
+msgid "{} fichiers · clic : les montrer sur la carte"
+msgstr "{} ファイル · クリック：マップに表示"
+
+#: src/ui/sidebar.rs
+msgid "Tous les types…"
+msgstr "すべての種類…"
+
+#: src/ui/tree_panel.rs
+msgid "Arborescence"
+msgstr "ツリー"
+
+#: src/ui/tree_panel.rs
+msgid "{}\n{} · {} % du parent · {} fichiers"
+msgstr "{}\n{} · 親の {}% · {} ファイル"
+
+#: src/ui/widgets.rs
+msgid "{} libres sur {}"
+msgstr "空き {} / {}"
+
+#: src/ui/widgets.rs
+msgid "disque virtuel · {}"
+msgstr "仮想ディスク · {}"
+
+#: src/update.rs
+msgid "Réponse {} de {}"
+msgstr "応答 {}（{}）"
+
+#: src/update.rs
+msgid "Cette copie de diskray n'est pas signée : télécharge la nouvelle version sur GitHub"
+msgstr "この diskray は署名されていません：新しいバージョンを GitHub からダウンロードしてください"
+
+#: src/update.rs
+msgid "Fichier absent de la release : {}"
+msgstr "リリースにファイルがありません：{}"
+
+#: src/update.rs
+msgid "Pas d'empreinte pour {} dans la release"
+msgstr "リリースに {} のチェックサムがありません"
+
+#: src/update.rs
+msgid "Empreinte incorrecte pour {} : téléchargement corrompu"
+msgstr "{} のチェックサムが正しくありません：ダウンロードが破損しています"
+
+#: src/update.rs
+msgid "Écriture impossible dans {} : {}"
+msgstr "{} に書き込めません：{}"
+
+#: src/update.rs
+msgid "{} n'est pas signé correctement"
+msgstr "{} は正しく署名されていません"
+
+#: src/update.rs
+msgid "{} est signé par « {} », pas par « {} »"
+msgstr "{} の署名者は「{}」で、「{}」ではありません"
+
+#: src/update.rs
+msgid "Remplacement de {} impossible : {}"
+msgstr "{} を置き換えられません：{}"
+
+#: src/update.rs
+msgid "Réseau ({}) : {}"
+msgstr "ネットワーク（{}）：{}"
+
+#: src/update.rs
+msgid "lecture"
+msgstr "読み取り"

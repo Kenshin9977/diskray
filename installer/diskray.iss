@@ -44,16 +44,25 @@ Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
+Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
+Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [CustomMessages]
 fr.ScanWith=Analyser avec diskray
 en.ScanWith=Scan with diskray
 es.ScanWith=Analizar con diskray
 de.ScanWith=Mit diskray analysieren
+ptbr.ScanWith=Analisar com o diskray
+ja.ScanWith=diskray でスキャン
+ru.ScanWith=Анализировать в diskray
 fr.ExplorerMenu=Ajouter « Analyser avec diskray » au clic droit de l'Explorateur
 en.ExplorerMenu=Add "Scan with diskray" to the Explorer right-click menu
 es.ExplorerMenu=Añadir «Analizar con diskray» al menú contextual del Explorador
 de.ExplorerMenu=„Mit diskray analysieren“ zum Kontextmenü des Explorers hinzufügen
+ptbr.ExplorerMenu=Adicionar "Analisar com o diskray" ao menu de contexto do Explorador de Arquivos
+ja.ExplorerMenu=エクスプローラーの右クリック メニューに「diskray でスキャン」を追加する
+ru.ExplorerMenu=Добавить «Анализировать в diskray» в контекстное меню Проводника
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

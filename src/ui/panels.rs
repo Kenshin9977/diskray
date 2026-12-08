@@ -5,7 +5,7 @@ use super::palette::age_text;
 use super::sizes_text;
 use super::style::{ACCENT, MUTED, PANEL, TEXT};
 use super::widgets;
-use diskray::i18n::{fmt_count, fmt_size, fnum, tr, trf};
+use diskray::i18n::{fmt_count, fmt_size, fnum, n_, tr, trf};
 use diskray::tree::{Ext, ExtStat, Kind, Tree, ext_str};
 use eframe::egui::{
     self, Align2, CornerRadius, FontId, Frame, Margin, Pos2, Rect, RichText, Sense, Vec2,
@@ -127,25 +127,31 @@ pub fn preview(ctx: &egui::Context, area: Rect, tree: &Tree, n: u32) -> bool {
 
 const KEYS: [(&str, &str); 17] = [
     (
-        "Flèches",
-        "Case voisine sur la carte (frère ou parent dans les anneaux et bandes)",
+        n_("Flèches"),
+        n_("Case voisine sur la carte (frère ou parent dans les anneaux et bandes)"),
     ),
-    ("Entrée", "Entrer dans le dossier choisi"),
-    ("Retour arrière", "Dossier parent"),
-    ("Alt+← / Alt+→", "Précédent / suivant"),
-    ("Espace", "Aperçu de l'élément survolé ou choisi"),
-    ("Ctrl+F", "Filtrer ou chercher"),
-    ("Échap", "Effacer le filtre, fermer"),
-    ("M ou Ctrl+clic", "Ajouter à la sélection, ou retirer"),
-    ("Maj+clic", "Ajouter une plage de lignes à la sélection"),
-    ("Suppr", "Envoyer à la Corbeille"),
-    ("Maj+Suppr", "Supprimer définitivement"),
-    ("Ctrl+Z", "Annuler l'envoi à la Corbeille"),
-    ("F5", "Rafraîchir le dossier affiché"),
-    ("F2", "Renommer"),
-    ("Ctrl+molette", "Taille du texte"),
-    ("Double-clic", "Entrer dans le dossier"),
-    ("?", "Cette aide"),
+    (n_("Entrée"), n_("Entrer dans le dossier choisi")),
+    (n_("Retour arrière"), n_("Dossier parent")),
+    (n_("Alt+← / Alt+→"), n_("Précédent / suivant")),
+    (n_("Espace"), n_("Aperçu de l'élément survolé ou choisi")),
+    (n_("Ctrl+F"), n_("Filtrer ou chercher")),
+    (n_("Échap"), n_("Effacer le filtre, fermer")),
+    (
+        n_("M ou Ctrl+clic"),
+        n_("Ajouter à la sélection, ou retirer"),
+    ),
+    (
+        n_("Maj+clic"),
+        n_("Ajouter une plage de lignes à la sélection"),
+    ),
+    (n_("Suppr"), n_("Envoyer à la Corbeille")),
+    (n_("Maj+Suppr"), n_("Supprimer définitivement")),
+    (n_("Ctrl+Z"), n_("Annuler l'envoi à la Corbeille")),
+    (n_("F5"), n_("Rafraîchir le dossier affiché")),
+    (n_("F2"), n_("Renommer")),
+    (n_("Ctrl+molette"), n_("Taille du texte")),
+    (n_("Double-clic"), n_("Entrer dans le dossier")),
+    (n_("?"), n_("Cette aide")),
 ];
 
 /// Liste des raccourcis. Renvoie false pour la fermer.

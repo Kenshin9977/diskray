@@ -36,7 +36,7 @@ pub fn semibold(size: f32) -> FontId {
 
 /// Segoe UI et Segoe UI Semibold, comme Windows et rustyfiles ; les polices
 /// d'egui restent en secours (symboles, autres écritures).
-fn fonts(ctx: &egui::Context) {
+pub fn fonts(ctx: &egui::Context) {
     let mut fd = egui::FontDefinitions::default();
     let defaults = fd
         .families
@@ -60,7 +60,12 @@ fn fonts(ctx: &egui::Context) {
     let mut bold: Vec<String> = found.into_iter().chain(defaults).collect();
     let mut regular = regular;
     // Chinois, japonais, coréen (noms de fichiers, interface en chinois) : en dernier recours.
-    for (name, file, index) in [("cjk", "msyh.ttc", 1), ("hangul", "malgun.ttf", 0)] {
+    // Interface en japonais : Yu Gothic d'abord, pour des kanji dessinés à la japonaise.
+    let mut cjk = vec![("cjk", "msyh.ttc", 1), ("hangul", "malgun.ttf", 0)];
+    if diskray::i18n::lang().code().starts_with("ja") {
+        cjk.insert(0, ("jp", "YuGothR.ttc", 1));
+    }
+    for (name, file, index) in cjk {
         if let Some(bytes) = mapped(&format!(r"C:\Windows\Fonts\{file}")) {
             let mut data = egui::FontData::from_static(bytes);
             data.index = index;

@@ -198,8 +198,10 @@ its path or with the right-click *Scan contents (ext4)*.
   marks them `unreadable`.
 - **Links**: the GitHub and Ko-fi icons at the top right lead to the source code (issues and ideas
   welcome) and to a page to support the project.
-- **Languages**: Français, English, Español, Deutsch, 简体中文. Chinese, Japanese and Korean file
-  names are drawn with Windows' own fonts (Microsoft YaHei, Malgun Gothic), mapped from disk
+- **Languages**: Français, English, Español, Deutsch, Português (Brasil), Русский, 日本語, 简体中文
+  ([add one or fix one](../CONTRIBUTING.md#translations): a single text file). A text not yet
+  translated shows in English. Chinese, Japanese and Korean file names are drawn with Windows' own
+  fonts (Microsoft YaHei, Yu Gothic for the Japanese interface, Malgun Gothic), mapped from disk
   rather than loaded in RAM. Windows' language by default, a choice in the
   settings (kept in `%APPDATA%\diskray\langue.txt`); units and separators follow the language. The
   command line and the MCP server follow the same setting.

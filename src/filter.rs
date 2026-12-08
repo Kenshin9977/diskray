@@ -2,6 +2,7 @@
 //! la disposition bouge, et les éléments trouvés sont listés. Syntaxe : voir l'aide
 //! du champ (`HELP`) et le README.
 
+use crate::i18n::n_;
 use crate::tree::{FILES_BIT, Kind, NONE, Tree, ext_str};
 use std::collections::HashMap;
 
@@ -72,11 +73,26 @@ pub struct Filter {
     dups: bool,
 }
 
-/// Mots-clés `:…`, dans les quatre langues.
-const EMPTY_WORDS: [&str; 9] = [
-    "vide", "vides", "empty", "vacio", "vacios", "vacío", "vacíos", "leer", "leere",
+/// Mots-clés `:…`, dans toutes les langues de l'interface.
+const EMPTY_WORDS: &[&str] = &[
+    "vide",
+    "vides",
+    "empty",
+    "vacio",
+    "vacios",
+    "vacío",
+    "vacíos",
+    "leer",
+    "leere",
+    "vazio",
+    "vazios",
+    "vazia",
+    "vazias",
+    "пустые",
+    "пустой",
+    "空",
 ];
-const DUP_WORDS: [&str; 9] = [
+const DUP_WORDS: &[&str] = &[
     "doublon",
     "doublons",
     "dup",
@@ -86,6 +102,10 @@ const DUP_WORDS: [&str; 9] = [
     "duplikate",
     "copies",
     "copias",
+    "cópias",
+    "дубликаты",
+    "дубли",
+    "重複",
 ];
 
 /// `*` et `?` (motif et texte déjà en minuscules).
@@ -129,18 +149,23 @@ fn bound(s: &str) -> Option<Bound> {
     let size = |m: f64| Some(Bound::Size((v * m) as u64));
     let age = |d: f64| Some(Bound::Age((v * d * 86_400.0) as u64));
     match unit.to_lowercase().as_str() {
-        "" | "o" | "b" => size(1.0),
-        "k" | "ko" | "kb" | "kio" | "kib" => size(1024.0),
-        "m" | "mo" | "mb" | "mio" | "mib" => size(1024f64.powi(2)),
-        "g" | "go" | "gb" | "gio" | "gib" => size(1024f64.powi(3)),
-        "t" | "to" | "tb" | "tio" | "tib" => size(1024f64.powi(4)),
-        "j" | "jour" | "jours" | "d" | "day" | "days" | "dia" | "dias" | "tag" | "tage" => age(1.0),
+        "" | "o" | "b" | "б" => size(1.0),
+        "k" | "ko" | "kb" | "kio" | "kib" | "кб" => size(1024.0),
+        "m" | "mo" | "mb" | "mio" | "mib" | "мб" => size(1024f64.powi(2)),
+        "g" | "go" | "gb" | "gio" | "gib" | "гб" => size(1024f64.powi(3)),
+        "t" | "to" | "tb" | "tio" | "tib" | "тб" => size(1024f64.powi(4)),
+        "j" | "jour" | "jours" | "d" | "day" | "days" | "dia" | "dias" | "día" | "días" | "tag"
+        | "tage" | "д" | "дн" | "день" | "дня" | "дней" | "日" => age(1.0),
         "sem" | "semaine" | "semaines" | "w" | "week" | "weeks" | "semana" | "semanas"
-        | "woche" | "wochen" => age(7.0),
-        "mois" | "month" | "months" | "mes" | "meses" | "monat" | "monate" => age(30.44),
-        "an" | "ans" | "a" | "y" | "year" | "years" | "año" | "años" | "jahr" | "jahre" => {
-            age(365.25)
+        | "woche" | "wochen" | "нед" | "неделя" | "недели" | "недель" | "週" | "週間" => {
+            age(7.0)
         }
+        "mois" | "month" | "months" | "mes" | "meses" | "mês" | "monat" | "monate" | "мес"
+        | "месяц" | "месяца" | "месяцев" | "か月" | "ヶ月" | "ヵ月" => {
+            age(30.44)
+        }
+        "an" | "ans" | "a" | "y" | "year" | "years" | "año" | "años" | "ano" | "anos" | "jahr"
+        | "jahre" | "г" | "год" | "года" | "лет" | "年" => age(365.25),
         _ => None,
     }
 }
@@ -519,21 +544,21 @@ pub struct Tip {
 
 /// Dossiers connus pour grossir sans qu'on y pense (nom en minuscules, libellé).
 const KNOWN: [(&str, &str); 15] = [
-    ("node_modules", "Dépendances JavaScript (node_modules)"),
-    ("__pycache__", "Caches Python (__pycache__)"),
-    (".cache", "Caches (.cache)"),
-    ("temp", "Fichiers temporaires (Temp)"),
-    ("tmp", "Fichiers temporaires (tmp)"),
-    ("windows.old", "Ancien Windows (Windows.old)"),
-    ("$recycle.bin", "Corbeille ($Recycle.Bin)"),
-    (".gradle", "Cache Gradle (.gradle)"),
-    (".nuget", "Paquets NuGet (.nuget)"),
-    ("npm-cache", "Cache npm (npm-cache)"),
-    ("crashdumps", "Rapports de plantage (CrashDumps)"),
-    ("cache", "Caches d'applications (Cache)"),
-    ("code cache", "Caches de code (Code Cache)"),
-    ("gpucache", "Caches GPU (GPUCache)"),
-    ("downloads", "Téléchargements (Downloads)"),
+    ("node_modules", n_("Dépendances JavaScript (node_modules)")),
+    ("__pycache__", n_("Caches Python (__pycache__)")),
+    (".cache", n_("Caches (.cache)")),
+    ("temp", n_("Fichiers temporaires (Temp)")),
+    ("tmp", n_("Fichiers temporaires (tmp)")),
+    ("windows.old", n_("Ancien Windows (Windows.old)")),
+    ("$recycle.bin", n_("Corbeille ($Recycle.Bin)")),
+    (".gradle", n_("Cache Gradle (.gradle)")),
+    (".nuget", n_("Paquets NuGet (.nuget)")),
+    ("npm-cache", n_("Cache npm (npm-cache)")),
+    ("crashdumps", n_("Rapports de plantage (CrashDumps)")),
+    ("cache", n_("Caches d'applications (Cache)")),
+    ("code cache", n_("Caches de code (Code Cache)")),
+    ("gpucache", n_("Caches GPU (GPUCache)")),
+    ("downloads", n_("Téléchargements (Downloads)")),
 ];
 
 /// Seuil d'affichage d'une piste.
@@ -573,11 +598,11 @@ pub fn tips(tree: &Tree, now: u32) -> Vec<Tip> {
         })
         .collect();
     for (label, text) in [
-        ("Fichiers de 1 Go et plus", ">1Go"),
-        ("Rien de modifié depuis 2 ans", ">2ans"),
-        ("Gros fichiers en double", ":doublons"),
+        (n_("Fichiers de 1 Go et plus"), n_(">1Go")),
+        (n_("Rien de modifié depuis 2 ans"), n_(">2ans")),
+        (n_("Gros fichiers en double"), n_(":doublons")),
         (
-            "Archives et images disque",
+            n_("Archives et images disque"),
             "*.iso|*.zip|*.7z|*.rar|*.msi|*.cab|*.img|*.vhd|*.vhdx",
         ),
     ] {
@@ -602,6 +627,17 @@ pub fn tips(tree: &Tree, now: u32) -> Vec<Tip> {
 mod tests {
     use super::*;
     use crate::tree::{Builder, Method, Own, ext_key_bytes};
+
+    #[test]
+    fn tip_filters_parse_in_every_language() {
+        use crate::i18n::{Lang, translate};
+        for l in Lang::all() {
+            for t in [">1Go", ">2ans", ":doublons"] {
+                let text = translate(l, t);
+                assert!(Filter::parse(text).is_ok(), "{}: {text:?}", l.code());
+            }
+        }
+    }
 
     #[test]
     fn parse_terms() {

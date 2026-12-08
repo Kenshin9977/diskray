@@ -22,7 +22,7 @@
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square">
   <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-b7410e?style=flat-square">
   <img alt="Platform: Windows 10 and 11 x64" src="https://img.shields.io/badge/platform-Windows%2010%20%C2%B7%2011%20x64-555?style=flat-square">
-  <img alt="Languages: English, French, Spanish, German, Simplified Chinese" src="https://img.shields.io/badge/languages-EN%20%C2%B7%20FR%20%C2%B7%20ES%20%C2%B7%20DE%20%C2%B7%20%E4%B8%AD%E6%96%87-2b2d31?style=flat-square">
+  <a href="CONTRIBUTING.md#translations"><img alt="Languages: English, French, Spanish, German, Brazilian Portuguese, Russian, Japanese, Simplified Chinese; help translate" src="https://img.shields.io/badge/languages-EN%20%C2%B7%20FR%20%C2%B7%20ES%20%C2%B7%20DE%20%C2%B7%20PT%20%C2%B7%20RU%20%C2%B7%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%C2%B7%20%E4%B8%AD%E6%96%87-2b2d31?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -127,6 +127,12 @@ target\release\diskray.exe ::all      # all local drives
 ```
 
 Rust stable, Windows only. A copy you build yourself is unsigned and does not update itself.
+
+## Contributing
+
+Issues and pull requests are welcome. **Translations need no Rust**: each language is one text file
+in [`locales`](locales), and a new language is one new file. See
+[CONTRIBUTING.md](CONTRIBUTING.md#translations).
 
 ## License
 

@@ -1,0 +1,1504 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: diskray\n"
+"Report-Msgid-Bugs-To: https://github.com/Kenshin9977/diskray/issues\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Source-Language: fr\n"
+"Language: ru\n"
+"X-Language-Name: Русский\n"
+"X-Decimal-Separator: ,\n"
+"X-Thousands-Separator: U+00A0\n"
+
+#: src/app.rs src/scan.rs src/ui/sidebar.rs
+msgid "Tous les lecteurs"
+msgstr "Все диски"
+
+#: src/app.rs
+msgid "À jour : rien n'a changé depuis l'analyse (il y a {})"
+msgstr "Актуально: ничего не изменилось после анализа ({} назад)"
+
+#: src/app.rs
+msgid "Mis à jour : nouvelle analyse terminée"
+msgstr "Обновлено: новый анализ завершён"
+
+#: src/app.rs
+msgid "Mis à jour : 1 dossier modifié depuis l'analyse"
+msgstr "Обновлено: 1 папка изменилась после анализа"
+
+#: src/app.rs
+msgid "Mis à jour : {} dossiers modifiés depuis l'analyse"
+msgstr "Обновлено: изменённых после анализа папок: {}"
+
+#: src/app.rs
+msgid "Relance en admin refusée ou annulée"
+msgstr "Перезапуск от имени администратора отклонён или отменён"
+
+#: src/app.rs
+msgid "diskray {} est à jour"
+msgstr "diskray {} — последняя версия"
+
+#: src/app.rs
+msgid "Vérification des mises à jour impossible : {}"
+msgstr "Не удалось проверить обновления: {}"
+
+#: src/app.rs
+msgid "diskray {} est disponible (version actuelle : {})"
+msgstr "Доступна версия diskray {} (текущая: {})"
+
+#: src/app.rs
+msgid "Installer"
+msgstr "Установить"
+
+#: src/app.rs
+msgid "Nouveautés"
+msgstr "Что нового"
+
+#: src/app.rs
+msgid "Plus tard"
+msgstr "Позже"
+
+#: src/app.rs
+msgid "Téléchargement de diskray {}…"
+msgstr "Загрузка diskray {}…"
+
+#: src/app.rs
+msgid "diskray {} est installé et démarrera au prochain lancement"
+msgstr "diskray {} установлен и будет использоваться при следующем запуске"
+
+#: src/app.rs
+msgid "Redémarrer maintenant"
+msgstr "Перезапустить сейчас"
+
+#: src/app.rs
+msgid "Mise à jour impossible : {}"
+msgstr "Не удалось обновить: {}"
+
+#: src/app.rs
+msgid "Page de la release"
+msgstr "Страница выпуска"
+
+#: src/app.rs
+msgid "Fermer"
+msgstr "Закрыть"
+
+#: src/app.rs
+msgid "Relance impossible : ferme et rouvre diskray"
+msgstr "Не удалось перезапустить: закройте и снова откройте diskray"
+
+#: src/app.rs
+msgid "Déjà dans la sélection avec {}"
+msgstr "Уже выбрано вместе с {}"
+
+#: src/app.rs
+msgid "1 élément ajouté à la sélection"
+msgstr "1 элемент добавлен к выбранному"
+
+#: src/app.rs
+msgid "{} éléments ajoutés à la sélection"
+msgstr "Добавлено к выбранному элементов: {}"
+
+#: src/app.rs
+msgid "Supprimé : {} ({} libérés)"
+msgstr "Удалено: {} (освобождено {})"
+
+#: src/app.rs
+msgid "{} éléments supprimés ({} libérés)"
+msgstr "Удалено элементов: {} (освобождено {})"
+
+#: src/app.rs
+msgid "Suppression impossible : {}"
+msgstr "Не удалось удалить: {}"
+
+#: src/app.rs
+msgid "{} suppressions impossibles"
+msgstr "Не удалось удалить элементов: {}"
+
+#: src/app.rs
+msgid "Échec pour {} : {}"
+msgstr "Ошибка для {}: {}"
+
+#: src/app.rs
+msgid "Remis en place : {}"
+msgstr "Восстановлено: {}"
+
+#: src/app.rs
+msgid "{} éléments remis en place"
+msgstr "Восстановлено элементов: {}"
+
+#: src/app.rs
+msgid "Rafraîchi : {}"
+msgstr "Обновлено: {}"
+
+#: src/app.rs
+msgid "Introuvable : {}"
+msgstr "Не найдено: {}"
+
+#: src/app.rs
+msgid "Commande copiée"
+msgstr "Команда скопирована"
+
+#: src/app.rs
+msgid "Déposer pour analyser"
+msgstr "Отпустите для анализа"
+
+#: src/app.rs
+msgid "Envoyé à la Corbeille : {} ({})"
+msgstr "Перемещено в Корзину: {} ({})"
+
+#: src/app.rs
+msgid "{} éléments envoyés à la Corbeille ({})"
+msgstr "Перемещено в Корзину элементов: {} ({})"
+
+#: src/app.rs
+msgid "Nom invalide : il ne peut contenir aucun de ces caractères \\ / : * ? \" < > |"
+msgstr "Недопустимое имя: оно не может содержать символы \\ / : * ? \" < > |"
+
+#: src/app.rs
+msgid "{} existe déjà"
+msgstr "{} уже существует"
+
+#: src/app.rs
+msgid "Renommé : {}"
+msgstr "Переименовано: {}"
+
+#: src/app.rs
+msgid "Dossier · {} · {} fichiers"
+msgstr "Папка · {} · файлов: {}"
+
+#: src/app.rs
+msgid "Fichier · {}"
+msgstr "Файл · {}"
+
+#: src/app.rs
+msgid "{} éléments · {} · {} fichiers"
+msgstr "Элементов: {} · {} · файлов: {}"
+
+#: src/app.rs
+msgid "{} dossiers vides, sans aucun fichier"
+msgstr "Пустых папок (без единого файла): {}"
+
+#: src/app.rs src/ui/finder.rs
+msgid "Chaque dossier est vérifié de nouveau sur le disque. Ceux qui contiennent un fichier, une jonction ou un lien sont gardés, comme les dossiers du système."
+msgstr "Каждая папка заново проверяется на диске. Папки, содержащие файл, точку соединения или ссылку, сохраняются, как и системные папки."
+
+#: src/app.rs
+msgid "Précédent (Alt+←)"
+msgstr "Назад (Alt+←)"
+
+#: src/app.rs
+msgid "Suivant (Alt+→)"
+msgstr "Вперёд (Alt+→)"
+
+#: src/app.rs
+msgid "Dossier parent (Retour arrière)"
+msgstr "Родительская папка (Backspace)"
+
+#: src/app.rs
+msgid "Rafraîchir le dossier affiché (F5)"
+msgstr "Обновить текущую папку (F5)"
+
+#: src/app.rs
+msgid "Rescanner"
+msgstr "Повторить анализ"
+
+#: src/app.rs
+msgid "Chemin à analyser, par ex. C:\\Users"
+msgstr "Путь для анализа, например C:\\Users"
+
+#: src/app.rs
+msgid "Analyser"
+msgstr "Анализировать"
+
+#: src/app.rs
+msgid "{} éléments"
+msgstr "Элементов: {}"
+
+#: src/app.rs
+msgid "Suppression forcée de {}… {} % ({} / {} fichiers)"
+msgstr "Принудительное удаление {}… {} % (файлов: {} / {})"
+
+#: src/app.rs
+msgid "Suppression de {}…"
+msgstr "Удаление {}…"
+
+#: src/app.rs
+msgid "Doublons : comparaison d'échantillons… {} %"
+msgstr "Дубликаты: сравнение фрагментов… {} %"
+
+#: src/app.rs
+msgid "Doublons : lecture des fichiers entiers… {} % ({} / {})"
+msgstr "Дубликаты: чтение файлов целиком… {} % ({} / {})"
+
+#: src/app.rs src/i18n.rs src/ui/dialogs.rs
+msgid "Annuler"
+msgstr "Отмена"
+
+#: src/app.rs
+msgid "Suppression des dossiers vides…"
+msgstr "Удаление пустых папок…"
+
+#: src/app.rs
+msgid "Export CSV…"
+msgstr "Экспорт в CSV…"
+
+#: src/app.rs
+msgid "Rafraîchissement de {}… {} dossiers"
+msgstr "Обновление {}… папок: {}"
+
+#: src/app.rs
+msgid "Vérification des modifications depuis l'analyse…"
+msgstr "Проверка изменений после анализа…"
+
+#: src/app.rs
+msgid "Mise à jour en arrière-plan… {} dossiers"
+msgstr "Фоновое обновление… папок: {}"
+
+#: src/app.rs
+msgid "Choisissez un lecteur ou un dossier à analyser"
+msgstr "Выберите диск или папку для анализа"
+
+#: src/app.rs
+msgid "Analyse… {} dossiers · {} fichiers · {} · {} s"
+msgstr "Анализ… папок: {} · файлов: {} · {} · {} с"
+
+#: src/app.rs
+msgid "{} fichiers · {}   ·   {} dossiers analysés en {} s · arbre {}"
+msgstr "Файлов: {} · {}   ·   папок: {}, анализ за {} с · дерево {}"
+
+#: src/app.rs
+msgid "·  {} dossiers inaccessibles"
+msgstr "·  недоступных папок: {}"
+
+#: src/app.rs
+msgid "Voir la liste et la raison"
+msgstr "Показать список и причину"
+
+#: src/app.rs
+msgid "Cliquer pour relancer en admin."
+msgstr "Нажмите, чтобы перезапустить от имени администратора."
+
+#: src/app.rs src/bin/diskray-cli.rs
+msgid "~{}× plus rapide en admin"
+msgstr "~{}× быстрее с правами администратора"
+
+#: src/app.rs
+msgid "RAM {} (privée {})"
+msgstr "ОЗУ {} (частная {})"
+
+#: src/app.rs
+msgid "Mémoire de diskray : working set et mémoire privée"
+msgstr "Память diskray: рабочий набор и частная память"
+
+#: src/app.rs
+msgid "Raccourcis clavier (?)"
+msgstr "Сочетания клавиш (?)"
+
+#: src/app.rs
+msgid "Analyses enregistrées effacées"
+msgstr "Сохранённые анализы удалены"
+
+#: src/app.rs
+msgid "Cliquez sur un lecteur à gauche pour voir ce qui prend de la place"
+msgstr "Нажмите на диск слева, чтобы увидеть, что занимает место"
+
+#: src/app.rs
+msgid "Ouverture de {}…"
+msgstr "Открытие {}…"
+
+#: src/app.rs
+msgid "Analyse de {}\n\n{} dossiers · {} fichiers · {}\n{} s"
+msgstr "Анализ {}\n\nПапок: {} · файлов: {} · {}\n{} с"
+
+#: src/app.rs
+msgid "Sans droits admin, ce scan parcourt les dossiers un par un.\nEn admin, diskray lit directement la table du disque (MFT) : ~{}× plus rapide."
+msgstr "Без прав администратора анализ обходит папки по одной.\nС правами администратора diskray читает таблицу файлов диска (MFT) напрямую: ~{}× быстрее."
+
+#: src/app.rs src/ui/dialogs.rs
+msgid "Relancer en admin"
+msgstr "Перезапустить от имени администратора"
+
+#: src/app.rs
+msgid "{} dossiers exclus des analyses"
+msgstr "Папок исключено из анализа: {}"
+
+#: src/app.rs
+msgid "Exclusion retirée : visible à la prochaine analyse"
+msgstr "Исключение снято: будет видно при следующем анализе"
+
+#: src/app.rs
+msgid "Doublons vérifiés · {} fichiers non lus (en ligne uniquement, verrouillés ou modifiés)"
+msgstr "Дубликаты проверены · не прочитано файлов: {} (только в сети, заблокированы или изменены)"
+
+#: src/app.rs
+msgid "Doublons vérifiés par empreinte"
+msgstr "Дубликаты проверены по хешу"
+
+#: src/app.rs
+msgid "{} dossiers vides supprimés"
+msgstr "Удалено пустых папок: {}"
+
+#: src/app.rs
+msgid "{} gardés (pas vides sur le disque)"
+msgstr "Оставлено: {} (на диске не пустые)"
+
+#: src/app.rs
+msgid "Exporté : {} lignes dans {}"
+msgstr "Экспортировано строк: {} в {}"
+
+#: src/app.rs
+msgid "Export impossible : {}"
+msgstr "Не удалось экспортировать: {}"
+
+#: src/app.rs
+msgid "Analyse précédente illisible"
+msgstr "Не удалось прочитать предыдущий анализ"
+
+#: src/bin/diskray-cli.rs
+msgid "{} : absent du scan de {}"
+msgstr "{}: отсутствует в анализе {}"
+
+#: src/bin/diskray-cli.rs
+msgid "À jour."
+msgstr "Установлена последняя версия."
+
+#: src/bin/diskray-cli.rs
+msgid "Nouvelle version : {} ({})"
+msgstr "Новая версия: {} ({})"
+
+#: src/bin/diskray-cli.rs
+msgid "Installé : {}. Les diskray et serveurs MCP déjà ouverts passeront à {} à leur redémarrage."
+msgstr "Установлено: {}. Уже открытые окна diskray и серверы MCP перейдут на {} после перезапуска."
+
+#: src/bin/diskray-cli.rs
+msgid "{} — {} ({} sur le disque) · {} fichiers · {} dossiers · scan {} s"
+msgstr "{} — {} ({} на диске) · файлов: {} · папок: {} · анализ {} с"
+
+#: src/bin/diskray-cli.rs
+msgid "en cache depuis {}"
+msgstr "в кэше: {}"
+
+#: src/bin/diskray-cli.rs
+msgid "{} dossiers inaccessibles (tailles minimales)"
+msgstr "Недоступных папок: {} (размеры минимальные)"
+
+#: src/bin/diskray-cli.rs
+msgid "[fichiers posés directement ici]"
+msgstr "[файлы непосредственно в этой папке]"
+
+#: src/bin/diskray-cli.rs
+msgid "(fichier)"
+msgstr "(файл)"
+
+#: src/bin/diskray-cli.rs
+msgid "… {} autres plus petits"
+msgstr "… и ещё {} поменьше"
+
+#: src/bin/diskray-cli.rs
+msgid "Plus gros fichiers sous {} ({} de 256 Mo et plus) :"
+msgstr "Самые большие файлы в {} (файлов от 256 МБ: {}):"
+
+#: src/bin/diskray-cli.rs
+msgid "{} dossiers inaccessibles sous {} (leur contenu n'est pas compté) :"
+msgstr "Недоступные папки ({}) в {} (их содержимое не учитывается):"
+
+#: src/bin/diskray-cli.rs
+msgid "{} : dossier introuvable (ou fichier : donner son dossier ; les images .vhdx sont acceptées)"
+msgstr "{}: папка не найдена (если это файл, укажите его папку; образы .vhdx принимаются)"
+
+#: src/bin/diskray-cli.rs
+msgid "paramètre « path » manquant"
+msgstr "отсутствует параметр «path»"
+
+#: src/bin/diskray-cli.rs
+msgid "min_size : taille attendue, ex. « 500M », « 1G »"
+msgstr "min_size: ожидается размер, например «500M», «1G»"
+
+#: src/bin/diskray-cli.rs
+msgid "outil inconnu : {}"
+msgstr "неизвестный инструмент: {}"
+
+#: src/blocked.rs
+msgid "Fichier d'échange (mémoire virtuelle) du Windows en cours : il sert en ce moment."
+msgstr "Файл подкачки (виртуальная память) работающей Windows: он используется прямо сейчас."
+
+#: src/blocked.rs
+msgid "Fichier d'échange des applications du Microsoft Store, utilisé par le Windows en cours."
+msgstr "Файл подкачки приложений Microsoft Store, используемый работающей Windows."
+
+#: src/blocked.rs
+msgid "Windows y range la mémoire qui ne tient pas en RAM. On ne peut pas le supprimer tant qu'il sert. S'en passer complètement peut faire planter les programmes gourmands quand la mémoire manque."
+msgstr "Windows хранит в нём память, которая не помещается в ОЗУ. Его нельзя удалить, пока он используется. Если полностью отказаться от него, требовательные к памяти программы могут аварийно завершаться при её нехватке."
+
+#: src/blocked.rs
+msgid "Pour le déplacer sur un autre lecteur ou le réduire : onglet Avancé, Mémoire virtuelle, Modifier. Décocher « Gestion automatique du fichier d'échange pour tous les lecteurs », choisir le lecteur et une taille (ou « Aucun fichier d'échange »), puis redémarrer : Windows retire alors le fichier lui-même."
+msgstr "Чтобы перенести его на другой диск или уменьшить: вкладка «Дополнительно», «Виртуальная память», «Изменить». Снимите флажок «Автоматически выбирать объем файла подкачки», выберите диск и размер (или «Без файла подкачки»), затем перезагрузите компьютер: Windows сама удалит файл."
+
+#: src/blocked.rs
+msgid "Fichier de la veille prolongée et du démarrage rapide du Windows en cours."
+msgstr "Файл гибернации и быстрого запуска работающей Windows."
+
+#: src/blocked.rs
+msgid "Le supprimer désactive la veille prolongée et le démarrage rapide : le PC démarre un peu moins vite après un arrêt. Rien d'autre ne change."
+msgstr "Его удаление отключает гибернацию и быстрый запуск: после завершения работы ПК включается чуть медленнее. Больше ничего не меняется."
+
+#: src/blocked.rs
+msgid "Dans un terminal en admin, cette commande le supprime (« powercfg /hibernate on » le remet) :"
+msgstr "В терминале от имени администратора эта команда удаляет его («powercfg /hibernate on» возвращает обратно):"
+
+#: src/blocked.rs
+msgid "Reste d'une autre installation de Windows (par exemple un ancien disque système) : le Windows en cours ne s'en sert pas."
+msgstr "Остался от другой установки Windows (например, со старого системного диска): работающая Windows его не использует."
+
+#: src/blocked.rs
+msgid "Le supprimer est sans risque pour ce Windows. Si vous redémarrez un jour sur le Windows de ce disque, il le recréera."
+msgstr "Его удаление безопасно для этой Windows. Если вы когда-нибудь снова загрузите Windows с того диска, она создаст его заново."
+
+#: src/blocked.rs
+msgid "Même en admin, Windows le protège. Pour en prendre possession, dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "Windows защищает его даже от администратора. Чтобы стать его владельцем, выполните в терминале от имени администратора, затем удалите снова:"
+
+#: src/blocked.rs
+msgid "Windows le protège : il faut les droits admin. Relancez diskray en admin, puis supprimez-le à nouveau."
+msgstr "Windows защищает его: нужны права администратора. Перезапустите diskray от имени администратора и удалите снова."
+
+#: src/blocked.rs
+msgid "Fait partie d'une autre installation de Windows, présente sur {} : le Windows en cours ne s'en sert pas."
+msgstr "Относится к другой установке Windows на {}: работающая Windows его не использует."
+
+#: src/blocked.rs
+msgid "Sans risque pour ce Windows. En revanche, l'ancien Windows de ce disque ne démarrera plus, et les programmes installés sur ce disque ne fonctionneront plus."
+msgstr "Безопасно для этой Windows. Однако старая Windows на том диске больше не запустится, а установленные на нём программы перестанут работать."
+
+#: src/blocked.rs
+msgid "Ses fichiers appartiennent à TrustedInstaller, que même l'admin ne peut pas supprimer. Pour en prendre possession (plusieurs minutes pour un dossier Windows), dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "Его файлы принадлежат TrustedInstaller, и даже администратор не может их удалить. Чтобы стать владельцем (для папки Windows это займёт несколько минут), выполните в терминале от имени администратора, затем удалите снова:"
+
+#: src/blocked.rs
+msgid "Relancez diskray en admin, puis supprimez-le à nouveau."
+msgstr "Перезапустите diskray от имени администратора и удалите снова."
+
+#: src/blocked.rs
+msgid "Il fait partie de Windows ou d'un programme installé : le supprimer à la main peut casser ce programme, voire Windows. Préférez la désinstallation (Paramètres, Applications) ou le Nettoyage de disque."
+msgstr "Он относится к Windows или к установленной программе: удаление вручную может повредить эту программу и даже Windows. Лучше удалите программу (Параметры, Приложения) или воспользуйтесь «Очисткой диска»."
+
+#: src/blocked.rs
+msgid "Vérifiez qu'il n'appartient pas à un programme encore utilisé."
+msgstr "Убедитесь, что он не относится к программе, которой вы ещё пользуетесь."
+
+#: src/blocked.rs
+msgid "Un fichier de ce dossier est ouvert par : {}"
+msgstr "Файл из этой папки открыт в программе: {}"
+
+#: src/blocked.rs
+msgid "Ouvert par : {}"
+msgstr "Открыт в программе: {}"
+
+#: src/blocked.rs
+msgid "Enregistrez votre travail et fermez ce programme (ou terminez-le dans le Gestionnaire des tâches), puis cliquez sur Réessayer."
+msgstr "Сохраните работу и закройте эту программу (или снимите задачу в Диспетчере задач), затем нажмите «Повторить»."
+
+#: src/blocked.rs
+msgid "Ouvert par un programme en ce moment."
+msgstr "Сейчас открыт в какой-то программе."
+
+#: src/blocked.rs
+msgid "Windows ne dit pas lequel (souvent un service ou un antivirus). Redémarrez le PC, puis supprimez-le à nouveau."
+msgstr "Windows не сообщает, в какой именно (часто это служба или антивирус). Перезагрузите ПК, затем удалите снова."
+
+#: src/blocked.rs
+msgid "Accès refusé : Windows protège cet élément."
+msgstr "Отказано в доступе: Windows защищает этот элемент."
+
+#: src/blocked.rs
+msgid "Accès refusé : il appartient au système ou à un autre compte."
+msgstr "Отказано в доступе: элемент принадлежит системе или другой учётной записи."
+
+#: src/blocked.rs
+msgid "Accès refusé même en admin : son propriétaire (souvent SYSTEM ou TrustedInstaller) le protège."
+msgstr "Отказано в доступе даже администратору: элемент защищает его владелец (часто SYSTEM или TrustedInstaller)."
+
+#: src/blocked.rs
+msgid "Pour en prendre possession, dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "Чтобы стать владельцем, выполните в терминале от имени администратора, затем удалите снова:"
+
+#: src/blocked.rs
+msgid "Accès refusé à des fichiers à l'intérieur : ils appartiennent au système ou à TrustedInstaller."
+msgstr "Отказано в доступе к файлам внутри: они принадлежат системе или TrustedInstaller."
+
+#: src/blocked.rs
+msgid "Un fichier à l'intérieur est protégé ou ouvert : analysez ce dossier pour le trouver."
+msgstr "Файл внутри защищён или открыт: проанализируйте эту папку, чтобы найти его."
+
+#: src/blocked.rs
+msgid "Échec : {}"
+msgstr "Ошибка: {}"
+
+#: src/filter.rs
+msgid "Dépendances JavaScript (node_modules)"
+msgstr "Зависимости JavaScript (node_modules)"
+
+#: src/filter.rs
+msgid "Caches Python (__pycache__)"
+msgstr "Кэши Python (__pycache__)"
+
+#: src/filter.rs
+msgid "Caches (.cache)"
+msgstr "Кэши (.cache)"
+
+#: src/filter.rs
+msgid "Fichiers temporaires (Temp)"
+msgstr "Временные файлы (Temp)"
+
+#: src/filter.rs
+msgid "Fichiers temporaires (tmp)"
+msgstr "Временные файлы (tmp)"
+
+#: src/filter.rs
+msgid "Ancien Windows (Windows.old)"
+msgstr "Предыдущая установка Windows (Windows.old)"
+
+#: src/filter.rs
+msgid "Corbeille ($Recycle.Bin)"
+msgstr "Корзина ($Recycle.Bin)"
+
+#: src/filter.rs
+msgid "Cache Gradle (.gradle)"
+msgstr "Кэш Gradle (.gradle)"
+
+#: src/filter.rs
+msgid "Paquets NuGet (.nuget)"
+msgstr "Пакеты NuGet (.nuget)"
+
+#: src/filter.rs
+msgid "Cache npm (npm-cache)"
+msgstr "Кэш npm (npm-cache)"
+
+#: src/filter.rs
+msgid "Rapports de plantage (CrashDumps)"
+msgstr "Аварийные дампы (CrashDumps)"
+
+#: src/filter.rs
+msgid "Caches d'applications (Cache)"
+msgstr "Кэши приложений (Cache)"
+
+#: src/filter.rs
+msgid "Caches de code (Code Cache)"
+msgstr "Кэши кода (Code Cache)"
+
+#: src/filter.rs
+msgid "Caches GPU (GPUCache)"
+msgstr "Кэши GPU (GPUCache)"
+
+#: src/filter.rs
+msgid "Téléchargements (Downloads)"
+msgstr "Загрузки (Downloads)"
+
+#: src/filter.rs
+msgid "Fichiers de 1 Go et plus"
+msgstr "Файлы от 1 ГБ"
+
+#: src/filter.rs
+msgid ">1Go"
+msgstr ">1ГБ"
+
+#: src/filter.rs
+msgid "Rien de modifié depuis 2 ans"
+msgstr "Без изменений более 2 лет"
+
+#: src/filter.rs
+msgid ">2ans"
+msgstr ">2лет"
+
+#: src/filter.rs
+msgid "Gros fichiers en double"
+msgstr "Большие файлы-дубликаты"
+
+#: src/filter.rs
+msgid ":doublons"
+msgstr ":дубликаты"
+
+#: src/filter.rs
+msgid "Archives et images disque"
+msgstr "Архивы и образы дисков"
+
+#: src/force.rs
+msgid "Il faut lancer diskray en admin pour forcer la suppression."
+msgstr "Для принудительного удаления запустите diskray от имени администратора."
+
+#: src/force.rs
+msgid "{} éléments non supprimés (premier : {})"
+msgstr "Не удалено элементов: {} (первый: {})"
+
+#: src/i18n.rs
+msgid "o Ko Mo Go To"
+msgstr "Б КБ МБ ГБ ТБ"
+
+#: src/linux.rs
+msgid "pas de système ext4 dans ce disque"
+msgstr "на этом диске нет файловой системы ext4"
+
+#: src/scan.rs
+msgid "Dossier introuvable : {}"
+msgstr "Папка не найдена: {}"
+
+#: src/scan.rs
+msgid "{} est utilisé par une machine virtuelle : impossible de le lire"
+msgstr "{} используется виртуальной машиной: прочитать невозможно"
+
+#: src/scan.rs
+msgid "Analyse annulée"
+msgstr "Анализ отменён"
+
+#: src/sys.rs
+msgid "Lecteur USB"
+msgstr "USB-накопитель"
+
+#: src/sys.rs
+msgid "Disque local"
+msgstr "Локальный диск"
+
+#: src/sys.rs
+msgid "Erreur Windows {}"
+msgstr "Ошибка Windows {}"
+
+#: src/sys.rs
+msgid "Refusé : c'est la racine d'un lecteur"
+msgstr "Отказано: это корень диска"
+
+#: src/sys.rs
+msgid "échec de la suppression (code {})"
+msgstr "ошибка удаления (код {})"
+
+#: src/sys.rs
+msgid "suppression annulée"
+msgstr "удаление отменено"
+
+#: src/sys.rs
+msgid "pas de Corbeille ici"
+msgstr "здесь нет Корзины"
+
+#: src/sys.rs
+msgid "introuvable dans la Corbeille"
+msgstr "не найдено в Корзине"
+
+#: src/sys.rs
+msgid "un élément du même nom existe déjà"
+msgstr "элемент с таким именем уже существует"
+
+#: src/tree.rs
+msgid "lecture directe de la MFT"
+msgstr "прямое чтение MFT"
+
+#: src/tree.rs
+msgid "lecture directe de l'image disque (ext4)"
+msgstr "прямое чтение образа диска (ext4)"
+
+#: src/tree.rs
+msgid "image disque de WSL (en marche)"
+msgstr "образ диска WSL (запущена)"
+
+#: src/tree.rs
+msgid "mode lent : partage réseau de WSL"
+msgstr "медленный режим: сетевой ресурс WSL"
+
+#: src/tree.rs
+msgid "Lancé en admin : la table du disque a été lue d'un bloc. Les liens physiques ne sont comptés qu'une fois."
+msgstr "Запуск от имени администратора: таблица файлов диска прочитана за один проход. Жёсткие ссылки учитываются только один раз."
+
+#: src/tree.rs
+msgid "Image disque en lecture seule : la suppression est désactivée."
+msgstr "Образ диска только для чтения: удаление отключено."
+
+#: src/tree.rs
+msgid "WSL tourne : son disque a été lu directement, mais les toutes dernières écritures, encore en mémoire dans WSL, peuvent manquer."
+msgstr "WSL запущена: её диск прочитан напрямую, но самые последние записи, ещё находящиеся в памяти WSL, могут отсутствовать."
+
+#: src/tree.rs
+msgid "Mode lent : WSL verrouille son disque ext4.vhdx, l'analyse passe donc par son partage réseau. Elle est plus lente et ne lit pas les dossiers réservés à root.\nArrêtez WSL (wsl --shutdown) pour que diskray lise directement le disque, en entier."
+msgstr "Медленный режим: WSL блокирует свой диск ext4.vhdx, поэтому анализ идёт через её сетевой ресурс. Так медленнее, и папки, доступные только root, не читаются.\nОстановите WSL (wsl --shutdown), чтобы diskray прочитал весь диск напрямую."
+
+#: src/tree.rs
+msgid "Sans droits admin, diskray parcourt les dossiers un par un. En admin, il lit directement la table du disque (MFT), et plus aucun dossier n'est inaccessible."
+msgstr "Без прав администратора diskray обходит папки по одной. С правами администратора он читает таблицу файлов диска (MFT) напрямую, и недоступных папок не остаётся."
+
+#: src/tree.rs src/ui/finder.rs src/ui/panels.rs
+msgid "[fichiers]"
+msgstr "[файлы]"
+
+#: src/ui/dialogs.rs
+msgid "Envoyer à la Corbeille ?"
+msgstr "Переместить в Корзину?"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer définitivement ?"
+msgstr "Удалить безвозвратно?"
+
+#: src/ui/dialogs.rs
+msgid "Cette action est irréversible."
+msgstr "Это действие нельзя отменить."
+
+#: src/ui/dialogs.rs src/ui/menu.rs src/ui/panels.rs src/ui/sidebar.rs
+msgid "Envoyer à la Corbeille"
+msgstr "Переместить в Корзину"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer"
+msgstr "Удалить"
+
+#: src/ui/dialogs.rs src/ui/menu.rs src/ui/panels.rs
+msgid "Renommer"
+msgstr "Переименовать"
+
+#: src/ui/dialogs.rs
+msgid "Dossiers inaccessibles ({})"
+msgstr "Недоступные папки ({})"
+
+#: src/ui/dialogs.rs
+msgid "Sans droits admin, ces dossiers ne sont pas comptés. Les tailles au-dessus d'eux sont donc des minimums."
+msgstr "Без прав администратора эти папки не учитываются, поэтому размеры папок уровнем выше — минимальные."
+
+#: src/ui/dialogs.rs
+msgid "Copier la liste"
+msgstr "Копировать список"
+
+#: src/ui/dialogs.rs
+msgid "Suppression impossible ({})"
+msgstr "Не удалось удалить ({})"
+
+#: src/ui/dialogs.rs
+msgid "Avant de supprimer"
+msgstr "Перед удалением"
+
+#: src/ui/dialogs.rs
+msgid "Comment faire"
+msgstr "Как это сделать"
+
+#: src/ui/dialogs.rs
+msgid "Réessayer"
+msgstr "Повторить"
+
+#: src/ui/dialogs.rs
+msgid "Confirmer : supprimer définitivement"
+msgstr "Подтвердить: удалить безвозвратно"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer en forçant"
+msgstr "Удалить принудительно"
+
+#: src/ui/dialogs.rs
+msgid "Supprime définitivement, sans passer par la Corbeille ni changer les droits : diskray utilise le droit de restauration de l'admin, comme une sauvegarde. Plus rapide que les commandes, avec la progression."
+msgstr "Удаляет безвозвратно, минуя Корзину и не меняя разрешения: diskray использует право администратора на восстановление, как программа резервного копирования. Быстрее команд, с отображением хода выполнения."
+
+#: src/ui/dialogs.rs
+msgid "Ouvrir les réglages de performances"
+msgstr "Открыть параметры быстродействия"
+
+#: src/ui/dialogs.rs
+msgid "Copier la commande"
+msgstr "Копировать команду"
+
+#: src/ui/extras.rs
+msgid "Soutenir diskray (Ko-fi)"
+msgstr "Поддержать diskray (Ko-fi)"
+
+#: src/ui/extras.rs
+msgid "Code source, problèmes et idées (GitHub)"
+msgstr "Исходный код, проблемы и идеи (GitHub)"
+
+#: src/ui/extras.rs
+msgid "Réglages"
+msgstr "Настройки"
+
+#: src/ui/extras.rs
+msgid "Bandes"
+msgstr "Полосы"
+
+#: src/ui/extras.rs
+msgid "Anneaux"
+msgstr "Кольца"
+
+#: src/ui/extras.rs
+msgid "Carte"
+msgstr "Карта"
+
+#: src/ui/extras.rs
+msgid "Par dossier"
+msgstr "По папкам"
+
+#: src/ui/extras.rs
+msgid "Par âge"
+msgstr "По возрасту"
+
+#: src/ui/extras.rs
+msgid "Évolution depuis le {}"
+msgstr "Изменения с {}"
+
+#: src/ui/extras.rs
+msgid "Évolution"
+msgstr "Изменения"
+
+#: src/ui/extras.rs
+msgid "Couleur : {}"
+msgstr "Цвет: {}"
+
+#: src/ui/extras.rs
+msgid "Date de la dernière modification : récent en gris, ancien en ambre vif"
+msgstr "Дата последнего изменения: недавнее — серым, старое — ярко-янтарным"
+
+#: src/ui/extras.rs
+msgid "Compare avec une analyse d'un autre jour. diskray en garde une par jour (les six dernières) quand « Garder les analyses entre deux lancements » est coché : revenez un autre jour."
+msgstr "Сравнение с анализом за другой день. diskray хранит по одному анализу в день (последние шесть), если отмечено «Сохранять между запусками»: загляните в другой день."
+
+#: src/ui/extras.rs
+msgid "Orange : a grossi · bleu : a diminué · violet : nouveau · gris : inchangé"
+msgstr "Оранжевый: вырос · синий: уменьшился · фиолетовый: новый · серый: без изменений"
+
+#: src/ui/extras.rs
+msgid "Exporter"
+msgstr "Экспорт"
+
+#: src/ui/extras.rs
+msgid "Export CSV du dossier affiché"
+msgstr "Экспорт текущей папки в CSV"
+
+#: src/ui/extras.rs
+msgid "Une ligne par dossier et par fichier de 256 Mo et plus : chemin complet, tailles en octets, nombre de fichiers, date. Pour un tableur, ou à joindre dans un chat avec une IA."
+msgstr "По строке на каждую папку и каждый файл от 256 МБ: полный путь, размеры в байтах, число файлов, дата. Для электронной таблицы или чтобы приложить в чат с ИИ."
+
+#: src/ui/extras.rs
+msgid "Tout le contenu…"
+msgstr "Всё содержимое…"
+
+#: src/ui/extras.rs
+msgid "Seulement ce qui pèse 100 Mo et plus…"
+msgstr "Только объекты от 100 МБ…"
+
+#: src/ui/extras.rs
+msgid "Fichier bien plus court, plus facile à lire pour une IA"
+msgstr "Файл намного короче, ИИ его проще прочитать"
+
+#: src/ui/extras.rs
+msgid "Un assistant qui tourne sur ce PC (Claude Code, Codex, Cursor…) n'a pas besoin d'export : le serveur MCP de diskray (diskray-cli mcp) lui donne les tailles directement."
+msgstr "Ассистенту, работающему на этом ПК (Claude Code, Codex, Cursor…), экспорт не нужен: MCP-сервер diskray (diskray-cli mcp) передаёт ему размеры напрямую."
+
+#: src/ui/extras.rs
+msgid "Comment brancher le serveur MCP"
+msgstr "Как подключить MCP-сервер"
+
+#: src/ui/extras.rs
+msgid "À propos"
+msgstr "О программе"
+
+#: src/ui/extras.rs
+msgid "diskray {} · licence MIT"
+msgstr "diskray {} · лицензия MIT"
+
+#: src/ui/extras.rs
+msgid "Taille affichée"
+msgstr "Отображаемый размер"
+
+#: src/ui/extras.rs
+msgid "Taille des fichiers"
+msgstr "Размер файлов"
+
+#: src/ui/extras.rs
+msgid "Taille sur le disque"
+msgstr "Размер на диске"
+
+#: src/ui/extras.rs
+msgid "Place réellement occupée : tient compte de la compression NTFS, des fichiers creux et des fichiers OneDrive en ligne uniquement"
+msgstr "Реально занятое место: учитывает сжатие NTFS, разреженные файлы и файлы OneDrive, доступные только в сети"
+
+#: src/ui/extras.rs
+msgid "Dossiers exclus"
+msgstr "Исключённые папки"
+
+#: src/ui/extras.rs
+msgid "Ni comptés, ni affichés, ni parcourus. Un chemin complet (D:\\Sauvegardes) ou un nom de dossier, avec * au besoin (node_modules, *.cache)."
+msgstr "Не учитываются, не отображаются и не обходятся. Полный путь (D:\\Backup) или имя папки, при необходимости с * (node_modules, *.cache)."
+
+#: src/ui/extras.rs
+msgid "Retirer (visible à la prochaine analyse)"
+msgstr "Убрать (будет видно при следующем анализе)"
+
+#: src/ui/extras.rs
+msgid "node_modules, D:\\Sauvegardes…"
+msgstr "node_modules, D:\\Backup…"
+
+#: src/ui/extras.rs
+msgid "Exclure"
+msgstr "Исключить"
+
+#: src/ui/extras.rs
+msgid "Analyses"
+msgstr "Анализы"
+
+#: src/ui/extras.rs
+msgid "Lancé en admin : les analyses ne sont pas enregistrées (elles contiennent des dossiers que vous ne pouvez pas lire sans admin)."
+msgstr "Запуск от имени администратора: анализы не сохраняются (в них есть папки, которые нельзя прочитать без прав администратора)."
+
+#: src/ui/extras.rs
+msgid "Rouvre un lecteur sans attendre au lancement suivant ; le journal NTFS dit ce qui a changé entre-temps. Environ 12 Mo par lecteur, dans votre profil. Les analyses faites en admin ne sont pas enregistrées."
+msgstr "При следующем запуске диск открывается без ожидания; журнал NTFS сообщает, что изменилось за это время. Около 12 МБ на диск, в вашем профиле. Анализы, выполненные от имени администратора, не сохраняются."
+
+#: src/ui/extras.rs
+msgid "Garder entre deux lancements"
+msgstr "Сохранять между запусками"
+
+#: src/ui/extras.rs
+msgid "Une analyse par jour est aussi gardée (les six dernières) : Couleur > Évolution montre ce qui a grossi depuis."
+msgstr "Также хранится по одному анализу в день (последние шесть): Цвет > Изменения показывает, что выросло с тех пор."
+
+#: src/ui/extras.rs
+msgid "Effacer les analyses enregistrées"
+msgstr "Удалить сохранённые анализы"
+
+#: src/ui/extras.rs
+msgid "Mises à jour"
+msgstr "Обновления"
+
+#: src/ui/extras.rs
+msgid "Vérifier au démarrage"
+msgstr "Проверять при запуске"
+
+#: src/ui/extras.rs
+msgid "Vérifier maintenant"
+msgstr "Проверить сейчас"
+
+#: src/ui/extras.rs
+msgid "Langue"
+msgstr "Язык"
+
+#: src/ui/extras.rs
+msgid "Dernière modification"
+msgstr "Последнее изменение"
+
+#: src/ui/extras.rs
+msgid "récent"
+msgstr "недавно"
+
+#: src/ui/extras.rs
+msgid "plus de 5 ans"
+msgstr "более 5 лет"
+
+#: src/ui/extras.rs
+msgid "Depuis le {}"
+msgstr "С {}"
+
+#: src/ui/extras.rs
+msgid "baisse"
+msgstr "уменьшение"
+
+#: src/ui/extras.rs
+msgid "hausse · nouveau"
+msgstr "рост · новое"
+
+#: src/ui/finder.rs
+msgid "Filtrer ou chercher : steam, *.mp4|*.mkv, >1Go, >2ans…  (Ctrl+F)"
+msgstr "Фильтр или поиск: steam, *.mp4|*.mkv, >1ГБ, >2лет…  (Ctrl+F)"
+
+#: src/ui/finder.rs
+msgid "Filtrer ou chercher, termes combinés :\n• steam : nom qui contient « steam »\n• \"Temp\" : nom exact\n• *.mp4|*.mkv : motifs, | pour « ou »\n• >1Go, <500Mo : taille\n• >2ans, <3mois : plus vieux, plus récent que\n• :vides : dossiers sans aucun fichier\n• :doublons : gros fichiers (256 Mo et plus) de même taille, à vérifier par empreinte\nCe qui ne correspond pas s'efface. ↑ ↓ puis Entrée : aller à un résultat. Échap : effacer."
+msgstr "Фильтр или поиск, условия сочетаются:\n• steam: имя содержит «steam»\n• \"Temp\": точное имя\n• *.mp4|*.mkv: шаблоны, | означает «или»\n• >1ГБ, <500МБ: размер\n• >2лет, <3мес: старше, новее чем\n• :пустые: папки без единого файла\n• :дубликаты: большие файлы (от 256 МБ) одинакового размера, проверяются по хешу\nНеподходящее затеняется. ↑ ↓, затем Enter: перейти к результату. Esc: очистить."
+
+#: src/ui/finder.rs
+msgid "Effacer le filtre (Échap)"
+msgstr "Очистить фильтр (Esc)"
+
+#: src/ui/finder.rs
+msgid "Terme incompris : {}"
+msgstr "Непонятное условие: {}"
+
+#: src/ui/finder.rs
+msgid "Vérifier par empreinte"
+msgstr "Проверить по хешу"
+
+#: src/ui/finder.rs
+msgid "Lit les fichiers de même taille (quel que soit le nom) et ne garde que ceux au contenu identique (SHA-256). Les fichiers OneDrive en ligne uniquement ne sont pas téléchargés."
+msgstr "Читает файлы одинакового размера (независимо от имени) и оставляет только файлы с одинаковым содержимым (SHA-256). Файлы OneDrive, доступные только в сети, не скачиваются."
+
+#: src/ui/finder.rs
+msgid "Supprimer les dossiers vides"
+msgstr "Удалить пустые папки"
+
+#: src/ui/finder.rs
+msgid "Tout sélectionner"
+msgstr "Выбрать все"
+
+#: src/ui/finder.rs
+msgid "Ajoute à la sélection les copies en trop, pas l'original (le plus ancien)"
+msgstr "Добавляет к выбранному лишние копии, но не оригинал (самый старый)"
+
+#: src/ui/finder.rs
+msgid "Ajoute à la sélection les éléments trouvés (200 au plus)"
+msgstr "Добавляет к выбранному найденные элементы (не более 200)"
+
+#: src/ui/finder.rs
+msgid "rien trouvé"
+msgstr "ничего не найдено"
+
+#: src/ui/finder.rs
+msgid "1 copie confirmée · {} récupérables"
+msgstr "1 подтверждённая копия · можно освободить {}"
+
+#: src/ui/finder.rs
+msgid "{} copies confirmées · {} récupérables"
+msgstr "Подтверждённых копий: {} · можно освободить {}"
+
+#: src/ui/finder.rs
+msgid "1 copie probable · {}"
+msgstr "1 вероятная копия · {}"
+
+#: src/ui/finder.rs
+msgid "{} copies probables · {}"
+msgstr "Вероятных копий: {} · {}"
+
+#: src/ui/finder.rs
+msgid "1 dossier vide"
+msgstr "1 пустая папка"
+
+#: src/ui/finder.rs
+msgid "{} dossiers vides"
+msgstr "Пустых папок: {}"
+
+#: src/ui/finder.rs
+msgid "1 élément · {}"
+msgstr "1 элемент · {}"
+
+#: src/ui/finder.rs
+msgid "{} éléments · {}"
+msgstr "Элементов: {} · {}"
+
+#: src/ui/map_view.rs src/ui/sidebar.rs
+msgid "Dossier"
+msgstr "Папка"
+
+#: src/ui/map_view.rs
+msgid "Fichiers de ce dossier"
+msgstr "Файлы этой папки"
+
+#: src/ui/map_view.rs
+msgid "Fichier"
+msgstr "Файл"
+
+#: src/ui/map_view.rs
+msgid "{} · {} · {} % de l'analyse"
+msgstr "{} · {} · {} % от анализа"
+
+#: src/ui/map_view.rs
+msgid "{} · {} · {} fichiers · {} % de l'analyse"
+msgstr "{} · {} · файлов: {} · {} % от анализа"
+
+#: src/ui/map_view.rs
+msgid "Surtout des .{}"
+msgstr "В основном .{}"
+
+#: src/ui/map_view.rs
+msgid "Nouveau depuis le {}"
+msgstr "Новое с {}"
+
+#: src/ui/map_view.rs
+msgid "Inchangé depuis le {}"
+msgstr "Без изменений с {}"
+
+#: src/ui/map_view.rs
+msgid "+{} depuis le {}"
+msgstr "+{} с {}"
+
+#: src/ui/map_view.rs
+msgid "−{} depuis le {}"
+msgstr "−{} с {}"
+
+#: src/ui/map_view.rs
+msgid "Modifié il y a {}"
+msgstr "Изменено {} назад"
+
+#: src/ui/map_view.rs
+msgid "Dernière modification il y a {}"
+msgstr "Последнее изменение {} назад"
+
+#: src/ui/map_view.rs
+msgid "Double-clic : entrer · Espace : aperçu · Ctrl+clic : sélection · ? : raccourcis"
+msgstr "Двойной щелчок: открыть · Пробел: просмотр · Ctrl+щелчок: выбрать · ?: сочетания клавиш"
+
+#: src/ui/menu.rs
+msgid "Zoomer ici"
+msgstr "Приблизить"
+
+#: src/ui/menu.rs
+msgid "Ouvrir dans l'Explorateur"
+msgstr "Открыть в Проводнике"
+
+#: src/ui/menu.rs
+msgid "Afficher dans l'Explorateur"
+msgstr "Показать в Проводнике"
+
+#: src/ui/menu.rs
+msgid "Copier le chemin"
+msgstr "Копировать путь"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Aperçu"
+msgstr "Просмотр"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Espace"
+msgstr "Пробел"
+
+#: src/ui/menu.rs
+msgid "Rafraîchir ce dossier"
+msgstr "Обновить эту папку"
+
+#: src/ui/menu.rs
+msgid "Exporter en CSV…"
+msgstr "Экспорт в CSV…"
+
+#: src/ui/menu.rs
+msgid "Exclure des analyses"
+msgstr "Исключить из анализа"
+
+#: src/ui/menu.rs
+msgid "Analyser le contenu (ext4)"
+msgstr "Анализировать содержимое (ext4)"
+
+#: src/ui/menu.rs src/ui/sidebar.rs
+msgid "Retirer de la sélection"
+msgstr "Убрать из выбранного"
+
+#: src/ui/menu.rs
+msgid "Ajouter à la sélection"
+msgstr "Добавить к выбранному"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "M ou Ctrl+clic"
+msgstr "M или Ctrl+щелчок"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Suppr"
+msgstr "Del"
+
+#: src/ui/menu.rs src/ui/panels.rs src/ui/sidebar.rs
+msgid "Supprimer définitivement"
+msgstr "Удалить безвозвратно"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Maj+Suppr"
+msgstr "Shift+Del"
+
+#: src/ui/mod.rs
+msgid "{} (sur disque : {})"
+msgstr "{} (на диске: {})"
+
+#: src/ui/palette.rs
+msgid "moins d'un jour"
+msgstr "менее суток"
+
+#: src/ui/palette.rs
+msgid "{} jours"
+msgstr "{} дн."
+
+#: src/ui/palette.rs
+msgid "{} mois"
+msgstr "{} мес."
+
+#: src/ui/palette.rs
+msgid "{} ans"
+msgstr "{} г."
+
+#: src/ui/panels.rs src/ui/tree_panel.rs
+msgid "Taille"
+msgstr "Размер"
+
+#: src/ui/panels.rs
+msgid "Part de l'analyse"
+msgstr "Доля от анализа"
+
+#: src/ui/panels.rs
+msgid "Fichiers"
+msgstr "Файлы"
+
+#: src/ui/panels.rs
+msgid "Sous-dossiers"
+msgstr "Подпапки"
+
+#: src/ui/panels.rs
+msgid "Surtout"
+msgstr "В основном"
+
+#: src/ui/panels.rs
+msgid "Type"
+msgstr "Тип"
+
+#: src/ui/panels.rs
+msgid "Modifié il y a"
+msgstr "Изменено"
+
+#: src/ui/panels.rs
+msgid "Contenu le plus lourd"
+msgstr "Самое объёмное содержимое"
+
+#: src/ui/panels.rs
+msgid "Espace : fermer · suit la souris"
+msgstr "Пробел: закрыть · следует за мышью"
+
+#: src/ui/panels.rs
+msgid "Flèches"
+msgstr "Стрелки"
+
+#: src/ui/panels.rs
+msgid "Case voisine sur la carte (frère ou parent dans les anneaux et bandes)"
+msgstr "Соседний блок на карте (соседний или родительский элемент в кольцах и полосах)"
+
+#: src/ui/panels.rs
+msgid "Entrée"
+msgstr "Enter"
+
+#: src/ui/panels.rs
+msgid "Entrer dans le dossier choisi"
+msgstr "Открыть выбранную папку"
+
+#: src/ui/panels.rs
+msgid "Retour arrière"
+msgstr "Backspace"
+
+#: src/ui/panels.rs
+msgid "Dossier parent"
+msgstr "Родительская папка"
+
+#: src/ui/panels.rs
+msgid "Alt+← / Alt+→"
+msgstr "Alt+← / Alt+→"
+
+#: src/ui/panels.rs
+msgid "Précédent / suivant"
+msgstr "Назад / вперёд"
+
+#: src/ui/panels.rs
+msgid "Aperçu de l'élément survolé ou choisi"
+msgstr "Просмотр элемента под указателем или выбранного"
+
+#: src/ui/panels.rs
+msgid "Ctrl+F"
+msgstr "Ctrl+F"
+
+#: src/ui/panels.rs
+msgid "Filtrer ou chercher"
+msgstr "Фильтр или поиск"
+
+#: src/ui/panels.rs
+msgid "Échap"
+msgstr "Esc"
+
+#: src/ui/panels.rs
+msgid "Effacer le filtre, fermer"
+msgstr "Очистить фильтр, закрыть"
+
+#: src/ui/panels.rs
+msgid "Ajouter à la sélection, ou retirer"
+msgstr "Добавить к выбранному или убрать"
+
+#: src/ui/panels.rs
+msgid "Maj+clic"
+msgstr "Shift+щелчок"
+
+#: src/ui/panels.rs
+msgid "Ajouter une plage de lignes à la sélection"
+msgstr "Добавить к выбранному диапазон строк"
+
+#: src/ui/panels.rs
+msgid "Ctrl+Z"
+msgstr "Ctrl+Z"
+
+#: src/ui/panels.rs
+msgid "Annuler l'envoi à la Corbeille"
+msgstr "Отменить перемещение в Корзину"
+
+#: src/ui/panels.rs
+msgid "F5"
+msgstr "F5"
+
+#: src/ui/panels.rs
+msgid "Rafraîchir le dossier affiché"
+msgstr "Обновить текущую папку"
+
+#: src/ui/panels.rs
+msgid "F2"
+msgstr "F2"
+
+#: src/ui/panels.rs
+msgid "Ctrl+molette"
+msgstr "Ctrl+колесо мыши"
+
+#: src/ui/panels.rs
+msgid "Taille du texte"
+msgstr "Размер текста"
+
+#: src/ui/panels.rs
+msgid "Double-clic"
+msgstr "Двойной щелчок"
+
+#: src/ui/panels.rs
+msgid "Entrer dans le dossier"
+msgstr "Открыть папку"
+
+#: src/ui/panels.rs
+msgid "?"
+msgstr "?"
+
+#: src/ui/panels.rs
+msgid "Cette aide"
+msgstr "Эта справка"
+
+#: src/ui/panels.rs
+msgid "Raccourcis"
+msgstr "Сочетания клавиш"
+
+#: src/ui/panels.rs src/ui/sidebar.rs
+msgid "Types de fichiers"
+msgstr "Типы файлов"
+
+#: src/ui/panels.rs
+msgid "Sur toute l'analyse. Sur la carte, les petits fichiers d'un dossier sont repérés par leur extension majoritaire."
+msgstr "По всему анализу. На карте мелкие файлы папки обозначаются по их преобладающему расширению."
+
+#: src/ui/panels.rs
+msgid "Dans {}, estimation : les gros fichiers (256 Mo et plus) sont comptés exactement, les petits fichiers d'un dossier comptent pour son extension majoritaire."
+msgstr "В {}, оценка: большие файлы (от 256 МБ) учитываются точно, мелкие файлы папки относятся к её преобладающему расширению."
+
+#: src/ui/panels.rs src/ui/sidebar.rs
+msgid "(sans extension)"
+msgstr "(без расширения)"
+
+#: src/ui/panels.rs
+msgid "{} fichiers"
+msgstr "файлов: {}"
+
+#: src/ui/panels.rs
+msgid "Restaurer"
+msgstr "Восстановить"
+
+#: src/ui/panels.rs
+msgid "Remettre en place depuis la Corbeille (Ctrl+Z)"
+msgstr "Восстановить из Корзины (Ctrl+Z)"
+
+#: src/ui/partition.rs
+msgid "Clic : remonter"
+msgstr "Щелчок: на уровень выше"
+
+#: src/ui/sidebar.rs
+msgid "Lecteurs"
+msgstr "Диски"
+
+#: src/ui/sidebar.rs
+msgid "Analyser {}"
+msgstr "Анализировать {}"
+
+#: src/ui/sidebar.rs
+msgid "Analyser {} en même temps"
+msgstr "Анализировать {} одновременно"
+
+#: src/ui/sidebar.rs
+msgid "C:\\chemin\\…"
+msgstr "C:\\путь\\…"
+
+#: src/ui/sidebar.rs
+msgid "Analyser ce dossier"
+msgstr "Анализировать эту папку"
+
+#: src/ui/sidebar.rs
+msgid "Sélection · {}"
+msgstr "Выбрано · {}"
+
+#: src/ui/sidebar.rs
+msgid "Vider"
+msgstr "Очистить"
+
+#: src/ui/sidebar.rs
+msgid "Sans passer par la Corbeille (Maj+Suppr)"
+msgstr "Минуя Корзину (Shift+Del)"
+
+#: src/ui/sidebar.rs
+msgid "Pistes de ménage"
+msgstr "Идеи для очистки"
+
+#: src/ui/sidebar.rs
+msgid "{} éléments · {} % de l'analyse\nClic : filtrer la carte ({})"
+msgstr "Элементов: {} · {} % от анализа\nЩелчок: фильтровать карту ({})"
+
+#: src/ui/sidebar.rs
+msgid "Dans {} · estimation"
+msgstr "В {} · оценка"
+
+#: src/ui/sidebar.rs
+msgid "Les gros fichiers (256 Mo et plus) sont comptés exactement. Les petits fichiers d'un dossier comptent pour son extension majoritaire."
+msgstr "Большие файлы (от 256 МБ) учитываются точно. Мелкие файлы папки относятся к её преобладающему расширению."
+
+#: src/ui/sidebar.rs
+msgid "{} fichiers · clic : les montrer sur la carte"
+msgstr "Файлов: {} · щелчок: показать на карте"
+
+#: src/ui/sidebar.rs
+msgid "Tous les types…"
+msgstr "Все типы…"
+
+#: src/ui/tree_panel.rs
+msgid "Arborescence"
+msgstr "Дерево папок"
+
+#: src/ui/tree_panel.rs
+msgid "{}\n{} · {} % du parent · {} fichiers"
+msgstr "{}\n{} · {} % от родительской · файлов: {}"
+
+#: src/ui/widgets.rs
+msgid "{} libres sur {}"
+msgstr "{} свободно из {}"
+
+#: src/ui/widgets.rs
+msgid "disque virtuel · {}"
+msgstr "виртуальный диск · {}"
+
+#: src/update.rs
+msgid "Réponse {} de {}"
+msgstr "Ответ {} от {}"
+
+#: src/update.rs
+msgid "Cette copie de diskray n'est pas signée : télécharge la nouvelle version sur GitHub"
+msgstr "Эта копия diskray не подписана: скачайте новую версию на GitHub"
+
+#: src/update.rs
+msgid "Fichier absent de la release : {}"
+msgstr "В выпуске нет файла: {}"
+
+#: src/update.rs
+msgid "Pas d'empreinte pour {} dans la release"
+msgstr "В выпуске нет контрольной суммы для {}"
+
+#: src/update.rs
+msgid "Empreinte incorrecte pour {} : téléchargement corrompu"
+msgstr "Неверная контрольная сумма для {}: загрузка повреждена"
+
+#: src/update.rs
+msgid "Écriture impossible dans {} : {}"
+msgstr "Не удалось записать в {}: {}"
+
+#: src/update.rs
+msgid "{} n'est pas signé correctement"
+msgstr "{} подписан неправильно"
+
+#: src/update.rs
+msgid "{} est signé par « {} », pas par « {} »"
+msgstr "{} подписан «{}», а не «{}»"
+
+#: src/update.rs
+msgid "Remplacement de {} impossible : {}"
+msgstr "Не удалось заменить {}: {}"
+
+#: src/update.rs
+msgid "Réseau ({}) : {}"
+msgstr "Сеть ({}): {}"
+
+#: src/update.rs
+msgid "lecture"
+msgstr "чтение"

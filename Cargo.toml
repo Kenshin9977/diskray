@@ -8,7 +8,7 @@ description = "Fast, light disk space analyzer for Windows: treemap of a whole d
 readme = "README.md"
 keywords = ["disk-usage", "treemap", "windows", "ntfs", "disk-space"]
 categories = ["command-line-utilities", "filesystem", "visualization"]
-include = ["/src", "/assets", "/build.rs", "/examples", "/README.md", "/LICENSE"]
+include = ["/src", "/assets", "/locales", "/build.rs", "/examples", "/README.md", "/LICENSE"]
 
 [package.metadata.docs.rs]
 default-target = "x86_64-pc-windows-msvc"

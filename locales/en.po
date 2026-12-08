@@ -1,0 +1,1504 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: diskray\n"
+"Report-Msgid-Bugs-To: https://github.com/Kenshin9977/diskray/issues\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Source-Language: fr\n"
+"Language: en\n"
+"X-Language-Name: English\n"
+"X-Decimal-Separator: .\n"
+"X-Thousands-Separator: ,\n"
+
+#: src/app.rs src/scan.rs src/ui/sidebar.rs
+msgid "Tous les lecteurs"
+msgstr "All drives"
+
+#: src/app.rs
+msgid "À jour : rien n'a changé depuis l'analyse (il y a {})"
+msgstr "Up to date: nothing has changed since the scan ({} ago)"
+
+#: src/app.rs
+msgid "Mis à jour : nouvelle analyse terminée"
+msgstr "Updated: new scan finished"
+
+#: src/app.rs
+msgid "Mis à jour : 1 dossier modifié depuis l'analyse"
+msgstr "Updated: 1 folder changed since the scan"
+
+#: src/app.rs
+msgid "Mis à jour : {} dossiers modifiés depuis l'analyse"
+msgstr "Updated: {} folders changed since the scan"
+
+#: src/app.rs
+msgid "Relance en admin refusée ou annulée"
+msgstr "Relaunch as admin refused or cancelled"
+
+#: src/app.rs
+msgid "diskray {} est à jour"
+msgstr "diskray {} is up to date"
+
+#: src/app.rs
+msgid "Vérification des mises à jour impossible : {}"
+msgstr "Could not check for updates: {}"
+
+#: src/app.rs
+msgid "diskray {} est disponible (version actuelle : {})"
+msgstr "diskray {} is available (current version: {})"
+
+#: src/app.rs
+msgid "Installer"
+msgstr "Install"
+
+#: src/app.rs
+msgid "Nouveautés"
+msgstr "What's new"
+
+#: src/app.rs
+msgid "Plus tard"
+msgstr "Later"
+
+#: src/app.rs
+msgid "Téléchargement de diskray {}…"
+msgstr "Downloading diskray {}…"
+
+#: src/app.rs
+msgid "diskray {} est installé et démarrera au prochain lancement"
+msgstr "diskray {} is installed and will start next time"
+
+#: src/app.rs
+msgid "Redémarrer maintenant"
+msgstr "Restart now"
+
+#: src/app.rs
+msgid "Mise à jour impossible : {}"
+msgstr "Update failed: {}"
+
+#: src/app.rs
+msgid "Page de la release"
+msgstr "Release page"
+
+#: src/app.rs
+msgid "Fermer"
+msgstr "Close"
+
+#: src/app.rs
+msgid "Relance impossible : ferme et rouvre diskray"
+msgstr "Could not restart: close and reopen diskray"
+
+#: src/app.rs
+msgid "Déjà dans la sélection avec {}"
+msgstr "Already in the selection with {}"
+
+#: src/app.rs
+msgid "1 élément ajouté à la sélection"
+msgstr "1 item added to the selection"
+
+#: src/app.rs
+msgid "{} éléments ajoutés à la sélection"
+msgstr "{} items added to the selection"
+
+#: src/app.rs
+msgid "Supprimé : {} ({} libérés)"
+msgstr "Deleted: {} ({} freed)"
+
+#: src/app.rs
+msgid "{} éléments supprimés ({} libérés)"
+msgstr "{} items deleted ({} freed)"
+
+#: src/app.rs
+msgid "Suppression impossible : {}"
+msgstr "Cannot delete: {}"
+
+#: src/app.rs
+msgid "{} suppressions impossibles"
+msgstr "{} items could not be deleted"
+
+#: src/app.rs
+msgid "Échec pour {} : {}"
+msgstr "Failed for {}: {}"
+
+#: src/app.rs
+msgid "Remis en place : {}"
+msgstr "Put back: {}"
+
+#: src/app.rs
+msgid "{} éléments remis en place"
+msgstr "{} items put back"
+
+#: src/app.rs
+msgid "Rafraîchi : {}"
+msgstr "Refreshed: {}"
+
+#: src/app.rs
+msgid "Introuvable : {}"
+msgstr "Not found: {}"
+
+#: src/app.rs
+msgid "Commande copiée"
+msgstr "Command copied"
+
+#: src/app.rs
+msgid "Déposer pour analyser"
+msgstr "Drop to scan"
+
+#: src/app.rs
+msgid "Envoyé à la Corbeille : {} ({})"
+msgstr "Sent to the Recycle Bin: {} ({})"
+
+#: src/app.rs
+msgid "{} éléments envoyés à la Corbeille ({})"
+msgstr "{} items sent to the Recycle Bin ({})"
+
+#: src/app.rs
+msgid "Nom invalide : il ne peut contenir aucun de ces caractères \\ / : * ? \" < > |"
+msgstr "Invalid name: it cannot contain any of these characters \\ / : * ? \" < > |"
+
+#: src/app.rs
+msgid "{} existe déjà"
+msgstr "{} already exists"
+
+#: src/app.rs
+msgid "Renommé : {}"
+msgstr "Renamed: {}"
+
+#: src/app.rs
+msgid "Dossier · {} · {} fichiers"
+msgstr "Folder · {} · {} files"
+
+#: src/app.rs
+msgid "Fichier · {}"
+msgstr "File · {}"
+
+#: src/app.rs
+msgid "{} éléments · {} · {} fichiers"
+msgstr "{} items · {} · {} files"
+
+#: src/app.rs
+msgid "{} dossiers vides, sans aucun fichier"
+msgstr "{} empty folders, with no file at all"
+
+#: src/app.rs src/ui/finder.rs
+msgid "Chaque dossier est vérifié de nouveau sur le disque. Ceux qui contiennent un fichier, une jonction ou un lien sont gardés, comme les dossiers du système."
+msgstr "Each folder is checked again on disk. Those holding a file, a junction or a link are kept, as are system folders."
+
+#: src/app.rs
+msgid "Précédent (Alt+←)"
+msgstr "Back (Alt+←)"
+
+#: src/app.rs
+msgid "Suivant (Alt+→)"
+msgstr "Forward (Alt+→)"
+
+#: src/app.rs
+msgid "Dossier parent (Retour arrière)"
+msgstr "Parent folder (Backspace)"
+
+#: src/app.rs
+msgid "Rafraîchir le dossier affiché (F5)"
+msgstr "Refresh the folder shown (F5)"
+
+#: src/app.rs
+msgid "Rescanner"
+msgstr "Rescan"
+
+#: src/app.rs
+msgid "Chemin à analyser, par ex. C:\\Users"
+msgstr "Path to scan, e.g. C:\\Users"
+
+#: src/app.rs
+msgid "Analyser"
+msgstr "Scan"
+
+#: src/app.rs
+msgid "{} éléments"
+msgstr "{} items"
+
+#: src/app.rs
+msgid "Suppression forcée de {}… {} % ({} / {} fichiers)"
+msgstr "Force-deleting {}… {} % ({} / {} files)"
+
+#: src/app.rs
+msgid "Suppression de {}…"
+msgstr "Deleting {}…"
+
+#: src/app.rs
+msgid "Doublons : comparaison d'échantillons… {} %"
+msgstr "Duplicates: comparing samples… {}%"
+
+#: src/app.rs
+msgid "Doublons : lecture des fichiers entiers… {} % ({} / {})"
+msgstr "Duplicates: reading whole files… {}% ({} / {})"
+
+#: src/app.rs src/i18n.rs src/ui/dialogs.rs
+msgid "Annuler"
+msgstr "Cancel"
+
+#: src/app.rs
+msgid "Suppression des dossiers vides…"
+msgstr "Deleting empty folders…"
+
+#: src/app.rs
+msgid "Export CSV…"
+msgstr "CSV export…"
+
+#: src/app.rs
+msgid "Rafraîchissement de {}… {} dossiers"
+msgstr "Refreshing {}… {} folders"
+
+#: src/app.rs
+msgid "Vérification des modifications depuis l'analyse…"
+msgstr "Checking for changes since the scan…"
+
+#: src/app.rs
+msgid "Mise à jour en arrière-plan… {} dossiers"
+msgstr "Updating in the background… {} folders"
+
+#: src/app.rs
+msgid "Choisissez un lecteur ou un dossier à analyser"
+msgstr "Choose a drive or folder to scan"
+
+#: src/app.rs
+msgid "Analyse… {} dossiers · {} fichiers · {} · {} s"
+msgstr "Scanning… {} folders · {} files · {} · {} s"
+
+#: src/app.rs
+msgid "{} fichiers · {}   ·   {} dossiers analysés en {} s · arbre {}"
+msgstr "{} files · {}   ·   {} folders scanned in {} s · tree {}"
+
+#: src/app.rs
+msgid "·  {} dossiers inaccessibles"
+msgstr "·  {} inaccessible folders"
+
+#: src/app.rs
+msgid "Voir la liste et la raison"
+msgstr "Show the list and the reason"
+
+#: src/app.rs
+msgid "Cliquer pour relancer en admin."
+msgstr "Click to relaunch as admin."
+
+#: src/app.rs src/bin/diskray-cli.rs
+msgid "~{}× plus rapide en admin"
+msgstr "~{}× faster as admin"
+
+#: src/app.rs
+msgid "RAM {} (privée {})"
+msgstr "RAM {} (private {})"
+
+#: src/app.rs
+msgid "Mémoire de diskray : working set et mémoire privée"
+msgstr "diskray memory: working set and private memory"
+
+#: src/app.rs
+msgid "Raccourcis clavier (?)"
+msgstr "Keyboard shortcuts (?)"
+
+#: src/app.rs
+msgid "Analyses enregistrées effacées"
+msgstr "Saved scans deleted"
+
+#: src/app.rs
+msgid "Cliquez sur un lecteur à gauche pour voir ce qui prend de la place"
+msgstr "Click a drive on the left to see what takes up space"
+
+#: src/app.rs
+msgid "Ouverture de {}…"
+msgstr "Opening {}…"
+
+#: src/app.rs
+msgid "Analyse de {}\n\n{} dossiers · {} fichiers · {}\n{} s"
+msgstr "Scanning {}\n\n{} folders · {} files · {}\n{} s"
+
+#: src/app.rs
+msgid "Sans droits admin, ce scan parcourt les dossiers un par un.\nEn admin, diskray lit directement la table du disque (MFT) : ~{}× plus rapide."
+msgstr "Without admin rights, this scan walks folders one by one.\nAs admin, diskray reads the disk's file table (MFT) directly: ~{}× faster."
+
+#: src/app.rs src/ui/dialogs.rs
+msgid "Relancer en admin"
+msgstr "Relaunch as admin"
+
+#: src/app.rs
+msgid "{} dossiers exclus des analyses"
+msgstr "{} folders excluded from scans"
+
+#: src/app.rs
+msgid "Exclusion retirée : visible à la prochaine analyse"
+msgstr "Exclusion removed: visible at the next scan"
+
+#: src/app.rs
+msgid "Doublons vérifiés · {} fichiers non lus (en ligne uniquement, verrouillés ou modifiés)"
+msgstr "Duplicates verified · {} files not read (online-only, locked or changed)"
+
+#: src/app.rs
+msgid "Doublons vérifiés par empreinte"
+msgstr "Duplicates verified by hash"
+
+#: src/app.rs
+msgid "{} dossiers vides supprimés"
+msgstr "{} empty folders deleted"
+
+#: src/app.rs
+msgid "{} gardés (pas vides sur le disque)"
+msgstr "{} kept (not empty on disk)"
+
+#: src/app.rs
+msgid "Exporté : {} lignes dans {}"
+msgstr "Exported: {} rows to {}"
+
+#: src/app.rs
+msgid "Export impossible : {}"
+msgstr "Export failed: {}"
+
+#: src/app.rs
+msgid "Analyse précédente illisible"
+msgstr "Previous scan unreadable"
+
+#: src/bin/diskray-cli.rs
+msgid "{} : absent du scan de {}"
+msgstr "{}: not in the scan of {}"
+
+#: src/bin/diskray-cli.rs
+msgid "À jour."
+msgstr "Up to date."
+
+#: src/bin/diskray-cli.rs
+msgid "Nouvelle version : {} ({})"
+msgstr "New version: {} ({})"
+
+#: src/bin/diskray-cli.rs
+msgid "Installé : {}. Les diskray et serveurs MCP déjà ouverts passeront à {} à leur redémarrage."
+msgstr "Installed: {}. diskray windows and MCP servers already open will switch to {} when they restart."
+
+#: src/bin/diskray-cli.rs
+msgid "{} — {} ({} sur le disque) · {} fichiers · {} dossiers · scan {} s"
+msgstr "{} — {} ({} on disk) · {} files · {} folders · scan {} s"
+
+#: src/bin/diskray-cli.rs
+msgid "en cache depuis {}"
+msgstr "cached for {}"
+
+#: src/bin/diskray-cli.rs
+msgid "{} dossiers inaccessibles (tailles minimales)"
+msgstr "{} inaccessible folders (sizes are minimums)"
+
+#: src/bin/diskray-cli.rs
+msgid "[fichiers posés directement ici]"
+msgstr "[files directly in this folder]"
+
+#: src/bin/diskray-cli.rs
+msgid "(fichier)"
+msgstr "(file)"
+
+#: src/bin/diskray-cli.rs
+msgid "… {} autres plus petits"
+msgstr "… {} smaller others"
+
+#: src/bin/diskray-cli.rs
+msgid "Plus gros fichiers sous {} ({} de 256 Mo et plus) :"
+msgstr "Largest files under {} ({} of 256 MB or more):"
+
+#: src/bin/diskray-cli.rs
+msgid "{} dossiers inaccessibles sous {} (leur contenu n'est pas compté) :"
+msgstr "{} inaccessible folders under {} (their contents are not counted):"
+
+#: src/bin/diskray-cli.rs
+msgid "{} : dossier introuvable (ou fichier : donner son dossier ; les images .vhdx sont acceptées)"
+msgstr "{}: folder not found (or a file: give its folder; .vhdx images are accepted)"
+
+#: src/bin/diskray-cli.rs
+msgid "paramètre « path » manquant"
+msgstr "missing “path” parameter"
+
+#: src/bin/diskray-cli.rs
+msgid "min_size : taille attendue, ex. « 500M », « 1G »"
+msgstr "min_size: expected a size, e.g. “500M”, “1G”"
+
+#: src/bin/diskray-cli.rs
+msgid "outil inconnu : {}"
+msgstr "unknown tool: {}"
+
+#: src/blocked.rs
+msgid "Fichier d'échange (mémoire virtuelle) du Windows en cours : il sert en ce moment."
+msgstr "Page file (virtual memory) of the running Windows: it is in use right now."
+
+#: src/blocked.rs
+msgid "Fichier d'échange des applications du Microsoft Store, utilisé par le Windows en cours."
+msgstr "Swap file for Microsoft Store apps, used by the running Windows."
+
+#: src/blocked.rs
+msgid "Windows y range la mémoire qui ne tient pas en RAM. On ne peut pas le supprimer tant qu'il sert. S'en passer complètement peut faire planter les programmes gourmands quand la mémoire manque."
+msgstr "Windows stores there the memory that does not fit in RAM. It cannot be deleted while in use. Going without one entirely can make memory-hungry programs crash when memory runs out."
+
+#: src/blocked.rs
+msgid "Pour le déplacer sur un autre lecteur ou le réduire : onglet Avancé, Mémoire virtuelle, Modifier. Décocher « Gestion automatique du fichier d'échange pour tous les lecteurs », choisir le lecteur et une taille (ou « Aucun fichier d'échange »), puis redémarrer : Windows retire alors le fichier lui-même."
+msgstr "To move it to another drive or shrink it: Advanced tab, Virtual memory, Change. Untick “Automatically manage paging file size for all drives”, pick the drive and a size (or “No paging file”), then restart: Windows then removes the file itself."
+
+#: src/blocked.rs
+msgid "Fichier de la veille prolongée et du démarrage rapide du Windows en cours."
+msgstr "Hibernation and fast startup file of the running Windows."
+
+#: src/blocked.rs
+msgid "Le supprimer désactive la veille prolongée et le démarrage rapide : le PC démarre un peu moins vite après un arrêt. Rien d'autre ne change."
+msgstr "Deleting it turns off hibernation and fast startup: the PC starts a little slower after a shutdown. Nothing else changes."
+
+#: src/blocked.rs
+msgid "Dans un terminal en admin, cette commande le supprime (« powercfg /hibernate on » le remet) :"
+msgstr "In an admin terminal, this command deletes it (“powercfg /hibernate on” brings it back):"
+
+#: src/blocked.rs
+msgid "Reste d'une autre installation de Windows (par exemple un ancien disque système) : le Windows en cours ne s'en sert pas."
+msgstr "Left over from another Windows installation (an old system drive, for example): the running Windows does not use it."
+
+#: src/blocked.rs
+msgid "Le supprimer est sans risque pour ce Windows. Si vous redémarrez un jour sur le Windows de ce disque, il le recréera."
+msgstr "Deleting it is safe for this Windows. If you ever boot the Windows on that drive again, it will recreate it."
+
+#: src/blocked.rs
+msgid "Même en admin, Windows le protège. Pour en prendre possession, dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "Even as admin, Windows protects it. To take ownership, run this in an admin terminal, then delete it again:"
+
+#: src/blocked.rs
+msgid "Windows le protège : il faut les droits admin. Relancez diskray en admin, puis supprimez-le à nouveau."
+msgstr "Windows protects it: admin rights are needed. Restart diskray as admin, then delete it again."
+
+#: src/blocked.rs
+msgid "Fait partie d'une autre installation de Windows, présente sur {} : le Windows en cours ne s'en sert pas."
+msgstr "Part of another Windows installation, on {}: the running Windows does not use it."
+
+#: src/blocked.rs
+msgid "Sans risque pour ce Windows. En revanche, l'ancien Windows de ce disque ne démarrera plus, et les programmes installés sur ce disque ne fonctionneront plus."
+msgstr "Safe for this Windows. However, the old Windows on that drive will no longer start, and programs installed on that drive will stop working."
+
+#: src/blocked.rs
+msgid "Ses fichiers appartiennent à TrustedInstaller, que même l'admin ne peut pas supprimer. Pour en prendre possession (plusieurs minutes pour un dossier Windows), dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "Its files belong to TrustedInstaller, which even admins cannot delete. To take ownership (several minutes for a Windows folder), run this in an admin terminal, then delete it again:"
+
+#: src/blocked.rs
+msgid "Relancez diskray en admin, puis supprimez-le à nouveau."
+msgstr "Restart diskray as admin, then delete it again."
+
+#: src/blocked.rs
+msgid "Il fait partie de Windows ou d'un programme installé : le supprimer à la main peut casser ce programme, voire Windows. Préférez la désinstallation (Paramètres, Applications) ou le Nettoyage de disque."
+msgstr "It belongs to Windows or an installed program: deleting it by hand can break that program, or even Windows. Prefer uninstalling (Settings, Apps) or Disk Cleanup."
+
+#: src/blocked.rs
+msgid "Vérifiez qu'il n'appartient pas à un programme encore utilisé."
+msgstr "Check that it does not belong to a program you still use."
+
+#: src/blocked.rs
+msgid "Un fichier de ce dossier est ouvert par : {}"
+msgstr "A file in this folder is open in: {}"
+
+#: src/blocked.rs
+msgid "Ouvert par : {}"
+msgstr "Open in: {}"
+
+#: src/blocked.rs
+msgid "Enregistrez votre travail et fermez ce programme (ou terminez-le dans le Gestionnaire des tâches), puis cliquez sur Réessayer."
+msgstr "Save your work and close this program (or end it in Task Manager), then click Retry."
+
+#: src/blocked.rs
+msgid "Ouvert par un programme en ce moment."
+msgstr "Open in a program right now."
+
+#: src/blocked.rs
+msgid "Windows ne dit pas lequel (souvent un service ou un antivirus). Redémarrez le PC, puis supprimez-le à nouveau."
+msgstr "Windows does not say which one (often a service or an antivirus). Restart the PC, then delete it again."
+
+#: src/blocked.rs
+msgid "Accès refusé : Windows protège cet élément."
+msgstr "Access denied: Windows protects this item."
+
+#: src/blocked.rs
+msgid "Accès refusé : il appartient au système ou à un autre compte."
+msgstr "Access denied: it belongs to the system or to another account."
+
+#: src/blocked.rs
+msgid "Accès refusé même en admin : son propriétaire (souvent SYSTEM ou TrustedInstaller) le protège."
+msgstr "Access denied even as admin: its owner (often SYSTEM or TrustedInstaller) protects it."
+
+#: src/blocked.rs
+msgid "Pour en prendre possession, dans un terminal en admin, puis supprimez-le à nouveau :"
+msgstr "To take ownership, run this in an admin terminal, then delete it again:"
+
+#: src/blocked.rs
+msgid "Accès refusé à des fichiers à l'intérieur : ils appartiennent au système ou à TrustedInstaller."
+msgstr "Access denied to files inside: they belong to the system or to TrustedInstaller."
+
+#: src/blocked.rs
+msgid "Un fichier à l'intérieur est protégé ou ouvert : analysez ce dossier pour le trouver."
+msgstr "A file inside is protected or open: scan this folder to find it."
+
+#: src/blocked.rs
+msgid "Échec : {}"
+msgstr "Failed: {}"
+
+#: src/filter.rs
+msgid "Dépendances JavaScript (node_modules)"
+msgstr "JavaScript dependencies (node_modules)"
+
+#: src/filter.rs
+msgid "Caches Python (__pycache__)"
+msgstr "Python caches (__pycache__)"
+
+#: src/filter.rs
+msgid "Caches (.cache)"
+msgstr "Caches (.cache)"
+
+#: src/filter.rs
+msgid "Fichiers temporaires (Temp)"
+msgstr "Temporary files (Temp)"
+
+#: src/filter.rs
+msgid "Fichiers temporaires (tmp)"
+msgstr "Temporary files (tmp)"
+
+#: src/filter.rs
+msgid "Ancien Windows (Windows.old)"
+msgstr "Previous Windows (Windows.old)"
+
+#: src/filter.rs
+msgid "Corbeille ($Recycle.Bin)"
+msgstr "Recycle Bin ($Recycle.Bin)"
+
+#: src/filter.rs
+msgid "Cache Gradle (.gradle)"
+msgstr "Gradle cache (.gradle)"
+
+#: src/filter.rs
+msgid "Paquets NuGet (.nuget)"
+msgstr "NuGet packages (.nuget)"
+
+#: src/filter.rs
+msgid "Cache npm (npm-cache)"
+msgstr "npm cache (npm-cache)"
+
+#: src/filter.rs
+msgid "Rapports de plantage (CrashDumps)"
+msgstr "Crash dumps (CrashDumps)"
+
+#: src/filter.rs
+msgid "Caches d'applications (Cache)"
+msgstr "App caches (Cache)"
+
+#: src/filter.rs
+msgid "Caches de code (Code Cache)"
+msgstr "Code caches (Code Cache)"
+
+#: src/filter.rs
+msgid "Caches GPU (GPUCache)"
+msgstr "GPU caches (GPUCache)"
+
+#: src/filter.rs
+msgid "Téléchargements (Downloads)"
+msgstr "Downloads"
+
+#: src/filter.rs
+msgid "Fichiers de 1 Go et plus"
+msgstr "Files of 1 GB and more"
+
+#: src/filter.rs
+msgid ">1Go"
+msgstr ">1GB"
+
+#: src/filter.rs
+msgid "Rien de modifié depuis 2 ans"
+msgstr "Nothing changed for 2 years"
+
+#: src/filter.rs
+msgid ">2ans"
+msgstr ">2y"
+
+#: src/filter.rs
+msgid "Gros fichiers en double"
+msgstr "Duplicate big files"
+
+#: src/filter.rs
+msgid ":doublons"
+msgstr ":duplicates"
+
+#: src/filter.rs
+msgid "Archives et images disque"
+msgstr "Archives and disk images"
+
+#: src/force.rs
+msgid "Il faut lancer diskray en admin pour forcer la suppression."
+msgstr "diskray must run as admin to force deletion."
+
+#: src/force.rs
+msgid "{} éléments non supprimés (premier : {})"
+msgstr "{} items not deleted (first: {})"
+
+#: src/i18n.rs
+msgid "o Ko Mo Go To"
+msgstr "B KB MB GB TB"
+
+#: src/linux.rs
+msgid "pas de système ext4 dans ce disque"
+msgstr "no ext4 file system on this disk"
+
+#: src/scan.rs
+msgid "Dossier introuvable : {}"
+msgstr "Folder not found: {}"
+
+#: src/scan.rs
+msgid "{} est utilisé par une machine virtuelle : impossible de le lire"
+msgstr "{} is in use by a virtual machine and cannot be read"
+
+#: src/scan.rs
+msgid "Analyse annulée"
+msgstr "Scan cancelled"
+
+#: src/sys.rs
+msgid "Lecteur USB"
+msgstr "USB drive"
+
+#: src/sys.rs
+msgid "Disque local"
+msgstr "Local disk"
+
+#: src/sys.rs
+msgid "Erreur Windows {}"
+msgstr "Windows error {}"
+
+#: src/sys.rs
+msgid "Refusé : c'est la racine d'un lecteur"
+msgstr "Refused: this is a drive root"
+
+#: src/sys.rs
+msgid "échec de la suppression (code {})"
+msgstr "deletion failed (code {})"
+
+#: src/sys.rs
+msgid "suppression annulée"
+msgstr "deletion cancelled"
+
+#: src/sys.rs
+msgid "pas de Corbeille ici"
+msgstr "no Recycle Bin here"
+
+#: src/sys.rs
+msgid "introuvable dans la Corbeille"
+msgstr "not found in the Recycle Bin"
+
+#: src/sys.rs
+msgid "un élément du même nom existe déjà"
+msgstr "an item with the same name already exists"
+
+#: src/tree.rs
+msgid "lecture directe de la MFT"
+msgstr "direct MFT read"
+
+#: src/tree.rs
+msgid "lecture directe de l'image disque (ext4)"
+msgstr "direct disk image read (ext4)"
+
+#: src/tree.rs
+msgid "image disque de WSL (en marche)"
+msgstr "WSL disk image (running)"
+
+#: src/tree.rs
+msgid "mode lent : partage réseau de WSL"
+msgstr "slow mode: WSL network share"
+
+#: src/tree.rs
+msgid "Lancé en admin : la table du disque a été lue d'un bloc. Les liens physiques ne sont comptés qu'une fois."
+msgstr "Running as admin: the disk's file table was read in one pass. Hard links are counted only once."
+
+#: src/tree.rs
+msgid "Image disque en lecture seule : la suppression est désactivée."
+msgstr "Read-only disk image: deletion is disabled."
+
+#: src/tree.rs
+msgid "WSL tourne : son disque a été lu directement, mais les toutes dernières écritures, encore en mémoire dans WSL, peuvent manquer."
+msgstr "WSL is running: its disk was read directly, but the very latest writes, still in WSL's memory, may be missing."
+
+#: src/tree.rs
+msgid "Mode lent : WSL verrouille son disque ext4.vhdx, l'analyse passe donc par son partage réseau. Elle est plus lente et ne lit pas les dossiers réservés à root.\nArrêtez WSL (wsl --shutdown) pour que diskray lise directement le disque, en entier."
+msgstr "Slow mode: WSL is locking its ext4.vhdx disk, so the scan goes through its network share. It is slower and cannot read folders reserved for root.\nStop WSL (wsl --shutdown) so diskray can read the whole disk directly."
+
+#: src/tree.rs
+msgid "Sans droits admin, diskray parcourt les dossiers un par un. En admin, il lit directement la table du disque (MFT), et plus aucun dossier n'est inaccessible."
+msgstr "Without admin rights, diskray walks folders one by one. As admin, it reads the disk's file table (MFT) directly, and no folder is left inaccessible."
+
+#: src/tree.rs src/ui/finder.rs src/ui/panels.rs
+msgid "[fichiers]"
+msgstr "[files]"
+
+#: src/ui/dialogs.rs
+msgid "Envoyer à la Corbeille ?"
+msgstr "Move to Recycle Bin?"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer définitivement ?"
+msgstr "Delete permanently?"
+
+#: src/ui/dialogs.rs
+msgid "Cette action est irréversible."
+msgstr "This cannot be undone."
+
+#: src/ui/dialogs.rs src/ui/menu.rs src/ui/panels.rs src/ui/sidebar.rs
+msgid "Envoyer à la Corbeille"
+msgstr "Move to Recycle Bin"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer"
+msgstr "Delete"
+
+#: src/ui/dialogs.rs src/ui/menu.rs src/ui/panels.rs
+msgid "Renommer"
+msgstr "Rename"
+
+#: src/ui/dialogs.rs
+msgid "Dossiers inaccessibles ({})"
+msgstr "Inaccessible folders ({})"
+
+#: src/ui/dialogs.rs
+msgid "Sans droits admin, ces dossiers ne sont pas comptés. Les tailles au-dessus d'eux sont donc des minimums."
+msgstr "Without admin rights these folders are not counted, so the sizes above them are minimums."
+
+#: src/ui/dialogs.rs
+msgid "Copier la liste"
+msgstr "Copy list"
+
+#: src/ui/dialogs.rs
+msgid "Suppression impossible ({})"
+msgstr "Cannot delete ({})"
+
+#: src/ui/dialogs.rs
+msgid "Avant de supprimer"
+msgstr "Before deleting"
+
+#: src/ui/dialogs.rs
+msgid "Comment faire"
+msgstr "How to"
+
+#: src/ui/dialogs.rs
+msgid "Réessayer"
+msgstr "Retry"
+
+#: src/ui/dialogs.rs
+msgid "Confirmer : supprimer définitivement"
+msgstr "Confirm: delete permanently"
+
+#: src/ui/dialogs.rs
+msgid "Supprimer en forçant"
+msgstr "Force delete"
+
+#: src/ui/dialogs.rs
+msgid "Supprime définitivement, sans passer par la Corbeille ni changer les droits : diskray utilise le droit de restauration de l'admin, comme une sauvegarde. Plus rapide que les commandes, avec la progression."
+msgstr "Deletes permanently, without the Recycle Bin and without changing permissions: diskray uses the admin's restore privilege, like a backup tool. Faster than the commands, with progress."
+
+#: src/ui/dialogs.rs
+msgid "Ouvrir les réglages de performances"
+msgstr "Open performance settings"
+
+#: src/ui/dialogs.rs
+msgid "Copier la commande"
+msgstr "Copy the command"
+
+#: src/ui/extras.rs
+msgid "Soutenir diskray (Ko-fi)"
+msgstr "Support diskray (Ko-fi)"
+
+#: src/ui/extras.rs
+msgid "Code source, problèmes et idées (GitHub)"
+msgstr "Source code, issues and ideas (GitHub)"
+
+#: src/ui/extras.rs
+msgid "Réglages"
+msgstr "Settings"
+
+#: src/ui/extras.rs
+msgid "Bandes"
+msgstr "Bands"
+
+#: src/ui/extras.rs
+msgid "Anneaux"
+msgstr "Rings"
+
+#: src/ui/extras.rs
+msgid "Carte"
+msgstr "Map"
+
+#: src/ui/extras.rs
+msgid "Par dossier"
+msgstr "By folder"
+
+#: src/ui/extras.rs
+msgid "Par âge"
+msgstr "By age"
+
+#: src/ui/extras.rs
+msgid "Évolution depuis le {}"
+msgstr "Change since {}"
+
+#: src/ui/extras.rs
+msgid "Évolution"
+msgstr "Change over time"
+
+#: src/ui/extras.rs
+msgid "Couleur : {}"
+msgstr "Color: {}"
+
+#: src/ui/extras.rs
+msgid "Date de la dernière modification : récent en gris, ancien en ambre vif"
+msgstr "Date of last change: recent in grey, old in bright amber"
+
+#: src/ui/extras.rs
+msgid "Compare avec une analyse d'un autre jour. diskray en garde une par jour (les six dernières) quand « Garder les analyses entre deux lancements » est coché : revenez un autre jour."
+msgstr "Compares with a scan from another day. diskray keeps one per day (the last six) when “Keep between launches” is ticked: come back another day."
+
+#: src/ui/extras.rs
+msgid "Orange : a grossi · bleu : a diminué · violet : nouveau · gris : inchangé"
+msgstr "Orange: grew · blue: shrank · purple: new · gray: unchanged"
+
+#: src/ui/extras.rs
+msgid "Exporter"
+msgstr "Export"
+
+#: src/ui/extras.rs
+msgid "Export CSV du dossier affiché"
+msgstr "CSV export of the folder shown"
+
+#: src/ui/extras.rs
+msgid "Une ligne par dossier et par fichier de 256 Mo et plus : chemin complet, tailles en octets, nombre de fichiers, date. Pour un tableur, ou à joindre dans un chat avec une IA."
+msgstr "One row per folder and per file of 256 MB or more: full path, sizes in bytes, file count, date. For a spreadsheet, or to attach in a chat with an AI."
+
+#: src/ui/extras.rs
+msgid "Tout le contenu…"
+msgstr "Everything…"
+
+#: src/ui/extras.rs
+msgid "Seulement ce qui pèse 100 Mo et plus…"
+msgstr "Only items of 100 MB or more…"
+
+#: src/ui/extras.rs
+msgid "Fichier bien plus court, plus facile à lire pour une IA"
+msgstr "Much shorter file, easier for an AI to read"
+
+#: src/ui/extras.rs
+msgid "Un assistant qui tourne sur ce PC (Claude Code, Codex, Cursor…) n'a pas besoin d'export : le serveur MCP de diskray (diskray-cli mcp) lui donne les tailles directement."
+msgstr "An assistant running on this PC (Claude Code, Codex, Cursor…) needs no export: diskray's MCP server (diskray-cli mcp) gives it the sizes directly."
+
+#: src/ui/extras.rs
+msgid "Comment brancher le serveur MCP"
+msgstr "How to connect the MCP server"
+
+#: src/ui/extras.rs
+msgid "À propos"
+msgstr "About"
+
+#: src/ui/extras.rs
+msgid "diskray {} · licence MIT"
+msgstr "diskray {} · MIT license"
+
+#: src/ui/extras.rs
+msgid "Taille affichée"
+msgstr "Displayed size"
+
+#: src/ui/extras.rs
+msgid "Taille des fichiers"
+msgstr "File size"
+
+#: src/ui/extras.rs
+msgid "Taille sur le disque"
+msgstr "Size on disk"
+
+#: src/ui/extras.rs
+msgid "Place réellement occupée : tient compte de la compression NTFS, des fichiers creux et des fichiers OneDrive en ligne uniquement"
+msgstr "Space actually used: accounts for NTFS compression, sparse files and online-only OneDrive files"
+
+#: src/ui/extras.rs
+msgid "Dossiers exclus"
+msgstr "Excluded folders"
+
+#: src/ui/extras.rs
+msgid "Ni comptés, ni affichés, ni parcourus. Un chemin complet (D:\\Sauvegardes) ou un nom de dossier, avec * au besoin (node_modules, *.cache)."
+msgstr "Not counted, shown or walked. A full path (D:\\Backups) or a folder name, with * if needed (node_modules, *.cache)."
+
+#: src/ui/extras.rs
+msgid "Retirer (visible à la prochaine analyse)"
+msgstr "Remove (visible at the next scan)"
+
+#: src/ui/extras.rs
+msgid "node_modules, D:\\Sauvegardes…"
+msgstr "node_modules, D:\\Backups…"
+
+#: src/ui/extras.rs
+msgid "Exclure"
+msgstr "Exclude"
+
+#: src/ui/extras.rs
+msgid "Analyses"
+msgstr "Scans"
+
+#: src/ui/extras.rs
+msgid "Lancé en admin : les analyses ne sont pas enregistrées (elles contiennent des dossiers que vous ne pouvez pas lire sans admin)."
+msgstr "Running as admin: scans are not saved (they include folders you cannot read without admin)."
+
+#: src/ui/extras.rs
+msgid "Rouvre un lecteur sans attendre au lancement suivant ; le journal NTFS dit ce qui a changé entre-temps. Environ 12 Mo par lecteur, dans votre profil. Les analyses faites en admin ne sont pas enregistrées."
+msgstr "Reopens a drive instantly next time; the NTFS journal tells what changed in between. About 12 MB per drive, in your profile. Scans run as admin are not saved."
+
+#: src/ui/extras.rs
+msgid "Garder entre deux lancements"
+msgstr "Keep between launches"
+
+#: src/ui/extras.rs
+msgid "Une analyse par jour est aussi gardée (les six dernières) : Couleur > Évolution montre ce qui a grossi depuis."
+msgstr "One scan per day is also kept (the last six): Color > Change over time shows what grew since."
+
+#: src/ui/extras.rs
+msgid "Effacer les analyses enregistrées"
+msgstr "Delete saved scans"
+
+#: src/ui/extras.rs
+msgid "Mises à jour"
+msgstr "Updates"
+
+#: src/ui/extras.rs
+msgid "Vérifier au démarrage"
+msgstr "Check at startup"
+
+#: src/ui/extras.rs
+msgid "Vérifier maintenant"
+msgstr "Check now"
+
+#: src/ui/extras.rs
+msgid "Langue"
+msgstr "Language"
+
+#: src/ui/extras.rs
+msgid "Dernière modification"
+msgstr "Last modified"
+
+#: src/ui/extras.rs
+msgid "récent"
+msgstr "recent"
+
+#: src/ui/extras.rs
+msgid "plus de 5 ans"
+msgstr "over 5 years"
+
+#: src/ui/extras.rs
+msgid "Depuis le {}"
+msgstr "Since {}"
+
+#: src/ui/extras.rs
+msgid "baisse"
+msgstr "shrank"
+
+#: src/ui/extras.rs
+msgid "hausse · nouveau"
+msgstr "grew · new"
+
+#: src/ui/finder.rs
+msgid "Filtrer ou chercher : steam, *.mp4|*.mkv, >1Go, >2ans…  (Ctrl+F)"
+msgstr "Filter or search: steam, *.mp4|*.mkv, >1GB, >2y…  (Ctrl+F)"
+
+#: src/ui/finder.rs
+msgid "Filtrer ou chercher, termes combinés :\n• steam : nom qui contient « steam »\n• \"Temp\" : nom exact\n• *.mp4|*.mkv : motifs, | pour « ou »\n• >1Go, <500Mo : taille\n• >2ans, <3mois : plus vieux, plus récent que\n• :vides : dossiers sans aucun fichier\n• :doublons : gros fichiers (256 Mo et plus) de même taille, à vérifier par empreinte\nCe qui ne correspond pas s'efface. ↑ ↓ puis Entrée : aller à un résultat. Échap : effacer."
+msgstr "Filter or search, terms combined:\n• steam: name containing “steam”\n• \"Temp\": exact name\n• *.mp4|*.mkv: patterns, | for “or”\n• >1GB, <500MB: size\n• >2y, <3months: older, newer than\n• :empty: folders without any file\n• :dups: big files (256 MB and more) of the same size, to verify by hash\nWhat does not match fades out. ↑ ↓ then Enter: go to a result. Esc: clear."
+
+#: src/ui/finder.rs
+msgid "Effacer le filtre (Échap)"
+msgstr "Clear the filter (Esc)"
+
+#: src/ui/finder.rs
+msgid "Terme incompris : {}"
+msgstr "Not understood: {}"
+
+#: src/ui/finder.rs
+msgid "Vérifier par empreinte"
+msgstr "Verify by hash"
+
+#: src/ui/finder.rs
+msgid "Lit les fichiers de même taille (quel que soit le nom) et ne garde que ceux au contenu identique (SHA-256). Les fichiers OneDrive en ligne uniquement ne sont pas téléchargés."
+msgstr "Reads files of the same size (whatever their name) and keeps only those with identical content (SHA-256). OneDrive online-only files are not downloaded."
+
+#: src/ui/finder.rs
+msgid "Supprimer les dossiers vides"
+msgstr "Delete empty folders"
+
+#: src/ui/finder.rs
+msgid "Tout sélectionner"
+msgstr "Select all"
+
+#: src/ui/finder.rs
+msgid "Ajoute à la sélection les copies en trop, pas l'original (le plus ancien)"
+msgstr "Adds the extra copies to the selection, not the original (the oldest)"
+
+#: src/ui/finder.rs
+msgid "Ajoute à la sélection les éléments trouvés (200 au plus)"
+msgstr "Adds the items found to the selection (200 at most)"
+
+#: src/ui/finder.rs
+msgid "rien trouvé"
+msgstr "nothing found"
+
+#: src/ui/finder.rs
+msgid "1 copie confirmée · {} récupérables"
+msgstr "1 confirmed copy · {} recoverable"
+
+#: src/ui/finder.rs
+msgid "{} copies confirmées · {} récupérables"
+msgstr "{} confirmed copies · {} recoverable"
+
+#: src/ui/finder.rs
+msgid "1 copie probable · {}"
+msgstr "1 likely copy · {}"
+
+#: src/ui/finder.rs
+msgid "{} copies probables · {}"
+msgstr "{} likely copies · {}"
+
+#: src/ui/finder.rs
+msgid "1 dossier vide"
+msgstr "1 empty folder"
+
+#: src/ui/finder.rs
+msgid "{} dossiers vides"
+msgstr "{} empty folders"
+
+#: src/ui/finder.rs
+msgid "1 élément · {}"
+msgstr "1 item · {}"
+
+#: src/ui/finder.rs
+msgid "{} éléments · {}"
+msgstr "{} items · {}"
+
+#: src/ui/map_view.rs src/ui/sidebar.rs
+msgid "Dossier"
+msgstr "Folder"
+
+#: src/ui/map_view.rs
+msgid "Fichiers de ce dossier"
+msgstr "Files in this folder"
+
+#: src/ui/map_view.rs
+msgid "Fichier"
+msgstr "File"
+
+#: src/ui/map_view.rs
+msgid "{} · {} · {} % de l'analyse"
+msgstr "{} · {} · {} % of the scan"
+
+#: src/ui/map_view.rs
+msgid "{} · {} · {} fichiers · {} % de l'analyse"
+msgstr "{} · {} · {} files · {} % of the scan"
+
+#: src/ui/map_view.rs
+msgid "Surtout des .{}"
+msgstr "Mostly .{}"
+
+#: src/ui/map_view.rs
+msgid "Nouveau depuis le {}"
+msgstr "New since {}"
+
+#: src/ui/map_view.rs
+msgid "Inchangé depuis le {}"
+msgstr "Unchanged since {}"
+
+#: src/ui/map_view.rs
+msgid "+{} depuis le {}"
+msgstr "+{} since {}"
+
+#: src/ui/map_view.rs
+msgid "−{} depuis le {}"
+msgstr "−{} since {}"
+
+#: src/ui/map_view.rs
+msgid "Modifié il y a {}"
+msgstr "Modified {} ago"
+
+#: src/ui/map_view.rs
+msgid "Dernière modification il y a {}"
+msgstr "Last change {} ago"
+
+#: src/ui/map_view.rs
+msgid "Double-clic : entrer · Espace : aperçu · Ctrl+clic : sélection · ? : raccourcis"
+msgstr "Double-click: open · Space: preview · Ctrl+click: selection · ?: shortcuts"
+
+#: src/ui/menu.rs
+msgid "Zoomer ici"
+msgstr "Zoom here"
+
+#: src/ui/menu.rs
+msgid "Ouvrir dans l'Explorateur"
+msgstr "Open in Explorer"
+
+#: src/ui/menu.rs
+msgid "Afficher dans l'Explorateur"
+msgstr "Show in Explorer"
+
+#: src/ui/menu.rs
+msgid "Copier le chemin"
+msgstr "Copy path"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Aperçu"
+msgstr "Preview"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Espace"
+msgstr "Space"
+
+#: src/ui/menu.rs
+msgid "Rafraîchir ce dossier"
+msgstr "Refresh this folder"
+
+#: src/ui/menu.rs
+msgid "Exporter en CSV…"
+msgstr "Export to CSV…"
+
+#: src/ui/menu.rs
+msgid "Exclure des analyses"
+msgstr "Exclude from scans"
+
+#: src/ui/menu.rs
+msgid "Analyser le contenu (ext4)"
+msgstr "Scan contents (ext4)"
+
+#: src/ui/menu.rs src/ui/sidebar.rs
+msgid "Retirer de la sélection"
+msgstr "Remove from selection"
+
+#: src/ui/menu.rs
+msgid "Ajouter à la sélection"
+msgstr "Add to selection"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "M ou Ctrl+clic"
+msgstr "M or Ctrl+click"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Suppr"
+msgstr "Del"
+
+#: src/ui/menu.rs src/ui/panels.rs src/ui/sidebar.rs
+msgid "Supprimer définitivement"
+msgstr "Delete permanently"
+
+#: src/ui/menu.rs src/ui/panels.rs
+msgid "Maj+Suppr"
+msgstr "Shift+Del"
+
+#: src/ui/mod.rs
+msgid "{} (sur disque : {})"
+msgstr "{} (on disk: {})"
+
+#: src/ui/palette.rs
+msgid "moins d'un jour"
+msgstr "less than a day"
+
+#: src/ui/palette.rs
+msgid "{} jours"
+msgstr "{} days"
+
+#: src/ui/palette.rs
+msgid "{} mois"
+msgstr "{} months"
+
+#: src/ui/palette.rs
+msgid "{} ans"
+msgstr "{} years"
+
+#: src/ui/panels.rs src/ui/tree_panel.rs
+msgid "Taille"
+msgstr "Size"
+
+#: src/ui/panels.rs
+msgid "Part de l'analyse"
+msgstr "Share of the scan"
+
+#: src/ui/panels.rs
+msgid "Fichiers"
+msgstr "Files"
+
+#: src/ui/panels.rs
+msgid "Sous-dossiers"
+msgstr "Subfolders"
+
+#: src/ui/panels.rs
+msgid "Surtout"
+msgstr "Mostly"
+
+#: src/ui/panels.rs
+msgid "Type"
+msgstr "Type"
+
+#: src/ui/panels.rs
+msgid "Modifié il y a"
+msgstr "Modified"
+
+#: src/ui/panels.rs
+msgid "Contenu le plus lourd"
+msgstr "Largest contents"
+
+#: src/ui/panels.rs
+msgid "Espace : fermer · suit la souris"
+msgstr "Space: close · follows the mouse"
+
+#: src/ui/panels.rs
+msgid "Flèches"
+msgstr "Arrows"
+
+#: src/ui/panels.rs
+msgid "Case voisine sur la carte (frère ou parent dans les anneaux et bandes)"
+msgstr "Neighbouring block on the map (sibling or parent in rings and bands)"
+
+#: src/ui/panels.rs
+msgid "Entrée"
+msgstr "Enter"
+
+#: src/ui/panels.rs
+msgid "Entrer dans le dossier choisi"
+msgstr "Open the selected folder"
+
+#: src/ui/panels.rs
+msgid "Retour arrière"
+msgstr "Backspace"
+
+#: src/ui/panels.rs
+msgid "Dossier parent"
+msgstr "Parent folder"
+
+#: src/ui/panels.rs
+msgid "Alt+← / Alt+→"
+msgstr "Alt+← / Alt+→"
+
+#: src/ui/panels.rs
+msgid "Précédent / suivant"
+msgstr "Back / forward"
+
+#: src/ui/panels.rs
+msgid "Aperçu de l'élément survolé ou choisi"
+msgstr "Preview of the item under the mouse or selected"
+
+#: src/ui/panels.rs
+msgid "Ctrl+F"
+msgstr "Ctrl+F"
+
+#: src/ui/panels.rs
+msgid "Filtrer ou chercher"
+msgstr "Filter or search"
+
+#: src/ui/panels.rs
+msgid "Échap"
+msgstr "Esc"
+
+#: src/ui/panels.rs
+msgid "Effacer le filtre, fermer"
+msgstr "Clear the filter, close"
+
+#: src/ui/panels.rs
+msgid "Ajouter à la sélection, ou retirer"
+msgstr "Add to the selection, or remove"
+
+#: src/ui/panels.rs
+msgid "Maj+clic"
+msgstr "Shift+click"
+
+#: src/ui/panels.rs
+msgid "Ajouter une plage de lignes à la sélection"
+msgstr "Add a range of rows to the selection"
+
+#: src/ui/panels.rs
+msgid "Ctrl+Z"
+msgstr "Ctrl+Z"
+
+#: src/ui/panels.rs
+msgid "Annuler l'envoi à la Corbeille"
+msgstr "Undo sending to the Recycle Bin"
+
+#: src/ui/panels.rs
+msgid "F5"
+msgstr "F5"
+
+#: src/ui/panels.rs
+msgid "Rafraîchir le dossier affiché"
+msgstr "Refresh the folder shown"
+
+#: src/ui/panels.rs
+msgid "F2"
+msgstr "F2"
+
+#: src/ui/panels.rs
+msgid "Ctrl+molette"
+msgstr "Ctrl+wheel"
+
+#: src/ui/panels.rs
+msgid "Taille du texte"
+msgstr "Text size"
+
+#: src/ui/panels.rs
+msgid "Double-clic"
+msgstr "Double-click"
+
+#: src/ui/panels.rs
+msgid "Entrer dans le dossier"
+msgstr "Open the folder"
+
+#: src/ui/panels.rs
+msgid "?"
+msgstr "?"
+
+#: src/ui/panels.rs
+msgid "Cette aide"
+msgstr "This help"
+
+#: src/ui/panels.rs
+msgid "Raccourcis"
+msgstr "Shortcuts"
+
+#: src/ui/panels.rs src/ui/sidebar.rs
+msgid "Types de fichiers"
+msgstr "File types"
+
+#: src/ui/panels.rs
+msgid "Sur toute l'analyse. Sur la carte, les petits fichiers d'un dossier sont repérés par leur extension majoritaire."
+msgstr "Over the whole scan. On the map, a folder's small files are matched by their main extension."
+
+#: src/ui/panels.rs
+msgid "Dans {}, estimation : les gros fichiers (256 Mo et plus) sont comptés exactement, les petits fichiers d'un dossier comptent pour son extension majoritaire."
+msgstr "In {}, estimate: big files (256 MB and more) are counted exactly, a folder's small files count for its main extension."
+
+#: src/ui/panels.rs src/ui/sidebar.rs
+msgid "(sans extension)"
+msgstr "(no extension)"
+
+#: src/ui/panels.rs
+msgid "{} fichiers"
+msgstr "{} files"
+
+#: src/ui/panels.rs
+msgid "Restaurer"
+msgstr "Restore"
+
+#: src/ui/panels.rs
+msgid "Remettre en place depuis la Corbeille (Ctrl+Z)"
+msgstr "Put back from the Recycle Bin (Ctrl+Z)"
+
+#: src/ui/partition.rs
+msgid "Clic : remonter"
+msgstr "Click: go up"
+
+#: src/ui/sidebar.rs
+msgid "Lecteurs"
+msgstr "Drives"
+
+#: src/ui/sidebar.rs
+msgid "Analyser {}"
+msgstr "Scan {}"
+
+#: src/ui/sidebar.rs
+msgid "Analyser {} en même temps"
+msgstr "Scan {} at the same time"
+
+#: src/ui/sidebar.rs
+msgid "C:\\chemin\\…"
+msgstr "C:\\path\\…"
+
+#: src/ui/sidebar.rs
+msgid "Analyser ce dossier"
+msgstr "Scan this folder"
+
+#: src/ui/sidebar.rs
+msgid "Sélection · {}"
+msgstr "Selection · {}"
+
+#: src/ui/sidebar.rs
+msgid "Vider"
+msgstr "Empty"
+
+#: src/ui/sidebar.rs
+msgid "Sans passer par la Corbeille (Maj+Suppr)"
+msgstr "Without going through the Recycle Bin (Shift+Del)"
+
+#: src/ui/sidebar.rs
+msgid "Pistes de ménage"
+msgstr "Clean-up ideas"
+
+#: src/ui/sidebar.rs
+msgid "{} éléments · {} % de l'analyse\nClic : filtrer la carte ({})"
+msgstr "{} items · {} % of the scan\nClick: filter the map ({})"
+
+#: src/ui/sidebar.rs
+msgid "Dans {} · estimation"
+msgstr "In {} · estimate"
+
+#: src/ui/sidebar.rs
+msgid "Les gros fichiers (256 Mo et plus) sont comptés exactement. Les petits fichiers d'un dossier comptent pour son extension majoritaire."
+msgstr "Big files (256 MB and more) are counted exactly. A folder's small files count for its main extension."
+
+#: src/ui/sidebar.rs
+msgid "{} fichiers · clic : les montrer sur la carte"
+msgstr "{} files · click: show them on the map"
+
+#: src/ui/sidebar.rs
+msgid "Tous les types…"
+msgstr "All types…"
+
+#: src/ui/tree_panel.rs
+msgid "Arborescence"
+msgstr "Tree"
+
+#: src/ui/tree_panel.rs
+msgid "{}\n{} · {} % du parent · {} fichiers"
+msgstr "{}\n{} · {} % of parent · {} files"
+
+#: src/ui/widgets.rs
+msgid "{} libres sur {}"
+msgstr "{} free of {}"
+
+#: src/ui/widgets.rs
+msgid "disque virtuel · {}"
+msgstr "virtual disk · {}"
+
+#: src/update.rs
+msgid "Réponse {} de {}"
+msgstr "Response {} from {}"
+
+#: src/update.rs
+msgid "Cette copie de diskray n'est pas signée : télécharge la nouvelle version sur GitHub"
+msgstr "This copy of diskray is not signed: download the new version from GitHub"
+
+#: src/update.rs
+msgid "Fichier absent de la release : {}"
+msgstr "File missing from the release: {}"
+
+#: src/update.rs
+msgid "Pas d'empreinte pour {} dans la release"
+msgstr "No checksum for {} in the release"
+
+#: src/update.rs
+msgid "Empreinte incorrecte pour {} : téléchargement corrompu"
+msgstr "Wrong checksum for {}: corrupted download"
+
+#: src/update.rs
+msgid "Écriture impossible dans {} : {}"
+msgstr "Cannot write to {}: {}"
+
+#: src/update.rs
+msgid "{} n'est pas signé correctement"
+msgstr "{} is not properly signed"
+
+#: src/update.rs
+msgid "{} est signé par « {} », pas par « {} »"
+msgstr "{} is signed by “{}”, not by “{}”"
+
+#: src/update.rs
+msgid "Remplacement de {} impossible : {}"
+msgstr "Could not replace {}: {}"
+
+#: src/update.rs
+msgid "Réseau ({}) : {}"
+msgstr "Network ({}): {}"
+
+#: src/update.rs
+msgid "lecture"
+msgstr "read"
