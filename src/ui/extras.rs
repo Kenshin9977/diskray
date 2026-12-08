@@ -417,7 +417,8 @@ pub fn save_dialog(name: &str) -> Option<std::path::PathBuf> {
     }
     let filter: Vec<u16> = "CSV (*.csv)\0*.csv\0\0".encode_utf16().collect();
     let ext: Vec<u16> = "csv\0".encode_utf16().collect();
-    // SAFETY : structure remplie à zéro puis renseignée ; tampons vivants pendant l'appel.
+    // SAFETY: OPENFILENAMEW ne contient que des entiers, des pointeurs et une fonction
+    // facultative (Option) : tout à zéro est valide.
     let mut ofn: OPENFILENAMEW = unsafe { std::mem::zeroed() };
     ofn.lStructSize = size_of::<OPENFILENAMEW>() as u32;
     ofn.lpstrFilter = filter.as_ptr();
@@ -425,6 +426,8 @@ pub fn save_dialog(name: &str) -> Option<std::path::PathBuf> {
     ofn.nMaxFile = buf.len() as u32;
     ofn.lpstrDefExt = ext.as_ptr();
     ofn.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+    // SAFETY: `lStructSize` est exact ; `filter` (doubles zéros), `ext` et `buf` (terminé par
+    // un zéro, `nMaxFile` = sa longueur) vivent pendant l'appel ; pas de fenêtre parente.
     if unsafe { GetSaveFileNameW(&mut ofn) } == 0 {
         return None;
     }

@@ -21,6 +21,7 @@ use crate::tree::{Builder, Method, Own, Tally, Tree, ext_key, unix_time};
 use crate::usn::Mark;
 use rayon::prelude::*;
 use std::cell::RefCell;
+use std::mem::offset_of;
 use std::os::windows::io::OwnedHandle;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -28,9 +29,10 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use windows_sys::Win32::Foundation::{ERROR_NO_MORE_FILES, GetLastError};
 use windows_sys::Win32::Storage::FileSystem::{
     FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS,
-    FILE_FULL_DIR_INFO, FILE_ID_EXTD_DIR_INFO, FILE_LIST_DIRECTORY, FILE_SHARE_DELETE,
-    FILE_SHARE_READ, FILE_SHARE_WRITE, FileFullDirectoryInfo, FileFullDirectoryRestartInfo,
-    FileIdExtdDirectoryInfo, FileIdExtdDirectoryRestartInfo, GetFileInformationByHandleEx,
+    FILE_FULL_DIR_INFO, FILE_ID_BOTH_DIR_INFO, FILE_ID_EXTD_DIR_INFO, FILE_LIST_DIRECTORY,
+    FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FileFullDirectoryInfo,
+    FileFullDirectoryRestartInfo, FileIdExtdDirectoryInfo, FileIdExtdDirectoryRestartInfo,
+    GetFileInformationByHandleEx,
 };
 
 /// Fichiers à partir de cette taille gardés individuellement.
@@ -491,7 +493,7 @@ fn supports_ids(root: &[u16]) -> bool {
 }
 
 /// `f(nom, attributs, taille, taille sur disque, tag de reparse, numéro MFT, modification)`.
-type OnEntry<'a> = dyn FnMut(&[u16], u32, u64, u64, u32, u64, u32) + 'a;
+pub(crate) type OnEntry<'a> = dyn FnMut(&[u16], u32, u64, u64, u32, u64, u32) + 'a;
 
 /// Énumère un dossier. Avec `with_id`, donne aussi le numéro de fiche MFT (sinon 0).
 fn list_dir(h: &OwnedHandle, with_id: bool, f: &mut OnEntry) -> Result<(), u32> {
@@ -503,12 +505,16 @@ fn list_dir(h: &OwnedHandle, with_id: bool, f: &mut OnEntry) -> Result<(), u32> 
     BUF.with(|b| {
         let mut b = b.borrow_mut();
         let len = (b.len() * 8) as u32;
-        let ptr = b.as_mut_ptr().cast::<u8>();
         let mut class = first;
         loop {
-            let ok = unsafe { GetFileInformationByHandleEx(sys::raw(h), class, ptr.cast(), len) };
+            // SAFETY: `h` est un dossier ouvert et vivant ; le tampon fait `len` octets, est aligné
+            // sur 8 et reste emprunté pendant l'appel.
+            let ok = unsafe {
+                GetFileInformationByHandleEx(sys::raw(h), class, b.as_mut_ptr().cast(), len)
+            };
             class = then;
             if ok == 0 {
+                // SAFETY: simple lecture du code d'erreur du thread.
                 let e = unsafe { GetLastError() };
                 return if e == ERROR_NO_MORE_FILES {
                     Ok(())
@@ -516,21 +522,7 @@ fn list_dir(h: &OwnedHandle, with_id: bool, f: &mut OnEntry) -> Result<(), u32> 
                     Err(e)
                 };
             }
-            let mut off = 0usize;
-            loop {
-                // SAFETY : Windows a rempli le tampon d'entrées chaînées par NextEntryOffset.
-                let next = unsafe {
-                    if with_id {
-                        entry_extd(ptr.add(off), f)
-                    } else {
-                        entry_full(ptr.add(off), f)
-                    }
-                };
-                if next == 0 {
-                    break;
-                }
-                off += next;
-            }
+            entries(&b, if with_id { &EXTD } else { &FULL }, f);
         }
     })
 }
@@ -539,54 +531,184 @@ fn is_dot(name: &[u16]) -> bool {
     name == [u16::from(b'.')] || name == [u16::from(b'.'), u16::from(b'.')]
 }
 
-/// SAFETY : `p` pointe une entrée FILE_FULL_DIR_INFO complète.
-unsafe fn entry_full(p: *const u8, f: &mut OnEntry) -> usize {
-    unsafe {
-        let info = p.cast::<FILE_FULL_DIR_INFO>();
-        let name = std::slice::from_raw_parts(
-            std::ptr::addr_of!((*info).FileName).cast::<u16>(),
-            (*info).FileNameLength as usize / 2,
-        );
+/// Position des champs utiles dans une entrée FILE_FULL_DIR_INFO ou FILE_ID_EXTD_DIR_INFO.
+pub(crate) struct Fields {
+    write: usize,
+    size: usize,
+    alloc: usize,
+    attrs: usize,
+    name_len: usize,
+    /// EaSize pour FILE_FULL_DIR_INFO : il contient le tag de reparse d'un point d'analyse.
+    tag: usize,
+    id: Option<usize>,
+    name: usize,
+}
+
+pub(crate) const FULL: Fields = Fields {
+    write: offset_of!(FILE_FULL_DIR_INFO, LastWriteTime),
+    size: offset_of!(FILE_FULL_DIR_INFO, EndOfFile),
+    alloc: offset_of!(FILE_FULL_DIR_INFO, AllocationSize),
+    attrs: offset_of!(FILE_FULL_DIR_INFO, FileAttributes),
+    name_len: offset_of!(FILE_FULL_DIR_INFO, FileNameLength),
+    tag: offset_of!(FILE_FULL_DIR_INFO, EaSize),
+    id: None,
+    name: offset_of!(FILE_FULL_DIR_INFO, FileName),
+};
+
+pub(crate) const EXTD: Fields = Fields {
+    write: offset_of!(FILE_ID_EXTD_DIR_INFO, LastWriteTime),
+    size: offset_of!(FILE_ID_EXTD_DIR_INFO, EndOfFile),
+    alloc: offset_of!(FILE_ID_EXTD_DIR_INFO, AllocationSize),
+    attrs: offset_of!(FILE_ID_EXTD_DIR_INFO, FileAttributes),
+    name_len: offset_of!(FILE_ID_EXTD_DIR_INFO, FileNameLength),
+    tag: offset_of!(FILE_ID_EXTD_DIR_INFO, ReparsePointTag),
+    id: Some(offset_of!(FILE_ID_EXTD_DIR_INFO, FileId)),
+    name: offset_of!(FILE_ID_EXTD_DIR_INFO, FileName),
+};
+
+pub(crate) const BOTH: Fields = Fields {
+    write: offset_of!(FILE_ID_BOTH_DIR_INFO, LastWriteTime),
+    size: offset_of!(FILE_ID_BOTH_DIR_INFO, EndOfFile),
+    alloc: offset_of!(FILE_ID_BOTH_DIR_INFO, AllocationSize),
+    attrs: offset_of!(FILE_ID_BOTH_DIR_INFO, FileAttributes),
+    name_len: offset_of!(FILE_ID_BOTH_DIR_INFO, FileNameLength),
+    tag: offset_of!(FILE_ID_BOTH_DIR_INFO, EaSize),
+    id: Some(offset_of!(FILE_ID_BOTH_DIR_INFO, FileId)),
+    name: offset_of!(FILE_ID_BOTH_DIR_INFO, FileName),
+};
+
+/// Parcourt les entrées chaînées (NextEntryOffset) d'un tampon rempli par
+/// GetFileInformationByHandleEx. Toutes les lectures sont bornées : une entrée qui
+/// déborderait du tampon arrête le parcours au lieu de lire au-delà. « . » et « .. » sont omis.
+pub(crate) fn entries(buf: &[u64], k: &Fields, f: &mut OnEntry) {
+    // SAFETY: u8 et u16 acceptent toute suite d'octets et ont un alignement inférieur à celui
+    // de u64 ; les deux vues couvrent exactement les octets de `buf`, empruntés en lecture.
+    let bytes: &[u8] = unsafe { std::slice::from_raw_parts(buf.as_ptr().cast(), buf.len() * 8) };
+    // SAFETY: idem.
+    let words: &[u16] = unsafe { std::slice::from_raw_parts(buf.as_ptr().cast(), buf.len() * 4) };
+    let u32_at =
+        |o: usize| u32::from_le_bytes([bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]]);
+    let u64_at = |o: usize| u64::from_le_bytes(bytes[o..o + 8].try_into().unwrap_or_default());
+    let mut off = 0usize;
+    // Les entrées sont alignées sur 8 octets : le nom (UTF-16) commence sur un octet pair.
+    while off.is_multiple_of(8) && off + k.name <= bytes.len() {
+        let start = off + k.name;
+        let end = start + u32_at(off + k.name_len) as usize;
+        let Some(name) = words.get(start / 2..end / 2) else {
+            break;
+        };
         if !is_dot(name) {
-            // Pour un point d'analyse, EaSize contient le tag de reparse.
+            // Sur NTFS, les 48 bits de poids faible de l'identifiant sont le numéro de fiche MFT.
+            let id = k.id.map_or(0, |o| u64_at(off + o) & 0xFFFF_FFFF_FFFF);
             f(
                 name,
-                (*info).FileAttributes,
-                (*info).EndOfFile as u64,
-                (*info).AllocationSize as u64,
-                (*info).EaSize,
-                0,
-                unix_time((*info).LastWriteTime),
+                u32_at(off + k.attrs),
+                u64_at(off + k.size),
+                u64_at(off + k.alloc),
+                u32_at(off + k.tag),
+                id,
+                unix_time(u64_at(off + k.write) as i64),
             );
         }
-        (*info).NextEntryOffset as usize
+        match u32_at(off) as usize {
+            0 => break,
+            next => off += next,
+        }
     }
 }
 
-/// SAFETY : `p` pointe une entrée FILE_ID_EXTD_DIR_INFO complète.
-unsafe fn entry_extd(p: *const u8, f: &mut OnEntry) -> usize {
-    unsafe {
-        let info = p.cast::<FILE_ID_EXTD_DIR_INFO>();
-        let name = std::slice::from_raw_parts(
-            std::ptr::addr_of!((*info).FileName).cast::<u16>(),
-            (*info).FileNameLength as usize / 2,
+/// Ces tests ne font aucun appel à Windows : ils passent aussi sous Miri
+/// (`cargo +nightly miri test --lib miri_`).
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    type Seen = Vec<(String, u32, u64, u64, u32, u64, u32)>;
+
+    /// Écrit une entrée à `off` et renvoie l'offset de la suivante (aligné sur 8).
+    fn put(buf: &mut [u64], k: &Fields, off: usize, name: &str, id: u64, last: bool) -> usize {
+        let mut b: Vec<u8> = buf.iter().flat_map(|w| w.to_le_bytes()).collect();
+        let name: Vec<u16> = name.encode_utf16().collect();
+        let len = k.name + name.len() * 2;
+        let next = if last { 0 } else { len.div_ceil(8) * 8 };
+        let mut w = |o: usize, v: &[u8]| b[off + o..off + o + v.len()].copy_from_slice(v);
+        w(0, &(next as u32).to_le_bytes());
+        w(
+            k.write,
+            &(116_444_736_000_000_000i64 + 10_000_000).to_le_bytes(),
         );
-        if !is_dot(name) {
-            // Sur NTFS, les 48 bits de poids faible de l'identifiant sont le numéro de fiche MFT.
-            let id = std::ptr::addr_of!((*info).FileId)
-                .cast::<u64>()
-                .read_unaligned()
-                & 0xFFFF_FFFF_FFFF;
-            f(
-                name,
-                (*info).FileAttributes,
-                (*info).EndOfFile as u64,
-                (*info).AllocationSize as u64,
-                (*info).ReparsePointTag,
-                id,
-                unix_time((*info).LastWriteTime),
-            );
+        w(k.size, &1234u64.to_le_bytes());
+        w(k.alloc, &4096u64.to_le_bytes());
+        w(k.attrs, &0x20u32.to_le_bytes());
+        w(k.name_len, &((name.len() * 2) as u32).to_le_bytes());
+        w(k.tag, &7u32.to_le_bytes());
+        if let Some(o) = k.id {
+            w(o, &id.to_le_bytes());
         }
-        (*info).NextEntryOffset as usize
+        for (i, c) in name.iter().enumerate() {
+            w(k.name + i * 2, &c.to_le_bytes());
+        }
+        for (i, c) in b.chunks(8).enumerate() {
+            buf[i] = u64::from_le_bytes(c.try_into().unwrap());
+        }
+        off + next
+    }
+
+    fn read(buf: &[u64], k: &Fields) -> Seen {
+        let mut seen = Seen::new();
+        entries(buf, k, &mut |n, a, s, al, t, id, m| {
+            seen.push((String::from_utf16_lossy(n), a, s, al, t, id, m));
+        });
+        seen
+    }
+
+    #[test]
+    fn miri_reads_full_entries() {
+        let mut buf = vec![0u64; 64];
+        let o = put(&mut buf, &FULL, 0, ".", 0, false);
+        let o = put(&mut buf, &FULL, o, "..", 0, false);
+        put(&mut buf, &FULL, o, "été.txt", 0, true);
+        assert_eq!(
+            read(&buf, &FULL),
+            [("été.txt".into(), 0x20, 1234, 4096, 7, 0, 1)]
+        );
+    }
+
+    #[test]
+    fn miri_reads_ids_and_keeps_48_bits() {
+        let mut buf = vec![0u64; 64];
+        let o = put(&mut buf, &EXTD, 0, "a", 0xABCD_0000_0000_0042, false);
+        put(&mut buf, &EXTD, o, "b", 7, true);
+        let seen = read(&buf, &EXTD);
+        assert_eq!(seen.len(), 2);
+        assert_eq!((seen[0].5, seen[1].5), (0x42, 7));
+    }
+
+    /// Un tampon incohérent arrête le parcours sans lire au-delà ni paniquer.
+    #[test]
+    fn miri_stops_on_bad_entries() {
+        let k = &FULL;
+        let set = |buf: &mut Vec<u64>, at: usize, v: u32| {
+            let mut b: Vec<u8> = buf.iter().flat_map(|w| w.to_le_bytes()).collect();
+            b[at..at + 4].copy_from_slice(&v.to_le_bytes());
+            *buf = b
+                .chunks(8)
+                .map(|c| u64::from_le_bytes(c.try_into().unwrap()))
+                .collect();
+        };
+        // Nom plus long que le tampon.
+        let mut buf = vec![0u64; 16];
+        put(&mut buf, k, 0, "x", 0, true);
+        set(&mut buf, k.name_len, u32::MAX);
+        assert!(read(&buf, &FULL).is_empty());
+        // Entrée suivante hors du tampon, puis mal alignée.
+        for next in [10_000, 12] {
+            let mut buf = vec![0u64; 16];
+            put(&mut buf, k, 0, "x", 0, true);
+            set(&mut buf, 0, next);
+            assert_eq!(read(&buf, &FULL).len(), 1);
+        }
+        // Tampon plus petit qu'un en-tête.
+        assert!(read(&[0u64; 2], &EXTD).is_empty());
     }
 }

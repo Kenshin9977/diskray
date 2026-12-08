@@ -52,6 +52,8 @@ pub struct Taskbar {
 }
 
 unsafe extern "system" fn first_window(h: HWND, out: LPARAM) -> BOOL {
+    // SAFETY: appelée par EnumThreadWindows avec une fenêtre du fil ; `out` est l'adresse du
+    // `HWND` local de `Taskbar::new`, vivant pendant toute l'énumération.
     unsafe {
         // winit crée aussi des fenêtres auxiliaires visibles, sans titre.
         if IsWindowVisible(h) != 0
@@ -69,6 +71,8 @@ impl Taskbar {
     /// À appeler depuis le fil de la fenêtre (celui de l'interface), une fois qu'elle est visible.
     pub fn new() -> Option<Taskbar> {
         let mut hwnd: HWND = std::ptr::null_mut();
+        // SAFETY: `first_window` respecte la signature d'un WNDENUMPROC ; `hwnd` vit jusqu'au
+        // retour d'EnumThreadWindows, qui est synchrone.
         unsafe {
             EnumThreadWindows(
                 GetCurrentThreadId(),
@@ -81,9 +85,12 @@ impl Taskbar {
         }
         let mut obj: *mut c_void = std::ptr::null_mut();
         // Sans effet si la fenêtre a déjà initialisé COM sur ce fil (glisser-déposer).
+        // SAFETY: réservé nul comme l'exige l'API ; un échec (mode déjà choisi) est sans danger.
         unsafe {
             CoInitializeEx(std::ptr::null(), COINIT_APARTMENTTHREADED as u32);
         }
+        // SAFETY: CLSID et IID sont des constantes statiques ; `obj` est une variable locale où
+        // COM écrit un ITaskbarList3 dont on prend la référence.
         let hr = unsafe {
             CoCreateInstance(
                 &CLSID_TASKBAR_LIST,
@@ -101,6 +108,7 @@ impl Taskbar {
             hwnd,
             shown: State::None,
         };
+        // SAFETY: `obj` est un ITaskbarList3 valide, et HrInit est la 4e méthode de sa table.
         if unsafe { (t.vtbl().hr_init)(obj) } < 0 {
             return None;
         }
@@ -108,6 +116,8 @@ impl Taskbar {
     }
 
     fn vtbl(&self) -> &Vtbl {
+        // SAFETY: `obj` est un objet COM vivant (référence tenue jusqu'à `drop`) dont le premier
+        // champ pointe sa table de méthodes, déclarée dans l'ordre d'ITaskbarList3 par `Vtbl`.
         unsafe { &**(self.obj as *const *const Vtbl) }
     }
 
@@ -116,6 +126,8 @@ impl Taskbar {
             return;
         }
         let v = self.vtbl();
+        // SAFETY: méthodes d'un ITaskbarList3 vivant, appelées depuis le fil qui l'a créé
+        // (`Taskbar` n'est ni Send ni Sync) ; un `hwnd` périmé ne fait qu'échouer l'appel.
         unsafe {
             match s {
                 State::None => (v.set_progress_state)(self.obj, self.hwnd, TBPF_NOPROGRESS),
@@ -139,6 +151,7 @@ impl Taskbar {
 
 impl Drop for Taskbar {
     fn drop(&mut self) {
+        // SAFETY: rend la seule référence obtenue par CoCreateInstance ; `obj` n'est plus utilisé.
         unsafe {
             (self.vtbl().release)(self.obj);
         }

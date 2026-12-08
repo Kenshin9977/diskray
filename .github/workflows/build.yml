@@ -71,6 +71,24 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ startsWith(github.ref, 'refs/tags/v') && 30 || 7 }}
 
+  # The tests named miri_* parse raw Windows buffers (directory listings, USN journal) without
+  # calling Windows; Miri runs them to catch undefined behaviour (out-of-bounds or misaligned reads).
+  miri:
+    name: Miri
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Rust nightly with Miri
+        shell: pwsh
+        run: |
+          rustup toolchain install nightly --profile minimal --component miri,rust-src
+          cargo +nightly miri setup
+
+      - name: Miri
+        run: cargo +nightly miri test --lib --locked miri_
+
   # Run by hand (Actions > Build > Run workflow) to check the signing secrets without cutting a
   # release: signs this run's exes and uploads them as diskray-signed-x64.
   sign-check:

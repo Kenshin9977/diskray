@@ -108,7 +108,7 @@ impl Lang {
             fn LocaleNameToLCID(name: *const u16, flags: u32) -> u32;
         }
         let name: Vec<u16> = self.info().locale.encode_utf16().chain([0]).collect();
-        // SAFETY : chaîne terminée par un zéro, vivante pendant l'appel.
+        // SAFETY: chaîne terminée par un zéro, vivante pendant l'appel.
         unsafe { LocaleNameToLCID(name.as_ptr(), 0) & 0xFFFF }
     }
 }
@@ -157,7 +157,8 @@ pub fn detect() -> Lang {
         fn LCIDToLocaleName(lcid: u32, name: *mut u16, len: i32, flags: u32) -> i32;
     }
     let mut buf = [0u16; 85];
-    // SAFETY : tampon de LOCALE_NAME_MAX_LENGTH caractères.
+    // SAFETY: `buf` a LOCALE_NAME_MAX_LENGTH (85) caractères, longueur passée exacte ;
+    // GetUserDefaultUILanguage n'a pas de précondition.
     let n = unsafe {
         LCIDToLocaleName(
             GetUserDefaultUILanguage() as u32,

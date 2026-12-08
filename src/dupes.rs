@@ -49,7 +49,7 @@ impl Sha {
             BCRYPT_SHA256_ALG_HANDLE, BCryptCreateHash,
         };
         let mut h = std::ptr::null_mut();
-        // SAFETY : pseudo-handle d'algorithme (Windows 10), objet de hachage alloué par BCrypt.
+        // SAFETY: pseudo-handle d'algorithme (Windows 10), objet de hachage alloué par BCrypt.
         let st = unsafe {
             BCryptCreateHash(
                 BCRYPT_SHA256_ALG_HANDLE,
@@ -65,13 +65,13 @@ impl Sha {
     }
     fn update(&mut self, b: &[u8]) {
         use windows_sys::Win32::Security::Cryptography::BCryptHashData;
-        // SAFETY : tampon valide le temps de l'appel.
+        // SAFETY: tampon valide le temps de l'appel.
         unsafe { BCryptHashData(self.0, b.as_ptr(), b.len() as u32, 0) };
     }
     fn finish(self) -> [u8; 32] {
         use windows_sys::Win32::Security::Cryptography::BCryptFinishHash;
         let mut out = [0u8; 32];
-        // SAFETY : sortie de 32 octets pour SHA-256 ; le handle est détruit par Drop.
+        // SAFETY: sortie de 32 octets pour SHA-256 ; le handle est détruit par Drop.
         unsafe { BCryptFinishHash(self.0, out.as_mut_ptr(), 32, 0) };
         out
     }
@@ -79,7 +79,7 @@ impl Sha {
 
 impl Drop for Sha {
     fn drop(&mut self) {
-        // SAFETY : handle créé par BCryptCreateHash.
+        // SAFETY: handle créé par BCryptCreateHash.
         unsafe { windows_sys::Win32::Security::Cryptography::BCryptDestroyHash(self.0) };
     }
 }

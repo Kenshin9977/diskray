@@ -65,6 +65,8 @@ impl AlignedBuf {
 
 fn read_at(h: &OwnedHandle, off: u64, buf: &mut [u8]) -> Result<(), MftError> {
     let mut got = 0u32;
+    // SAFETY: `h` est un handle ouvert possédé par l'appelant ; `buf` fait `buf.len()` octets
+    // inscriptibles pendant l'appel ; lecture synchrone (pas d'OVERLAPPED).
     let ok = unsafe {
         SetFilePointerEx(sys::raw(h), off as i64, std::ptr::null_mut(), FILE_BEGIN) != 0
             && ReadFile(
@@ -295,6 +297,7 @@ struct Geometry {
 }
 
 fn geometry(h: &OwnedHandle) -> Result<Geometry, MftError> {
+    // SAFETY: structure C de simples entiers : tout à zéro est une valeur valide.
     let mut vd: NTFS_VOLUME_DATA_BUFFER = unsafe { std::mem::zeroed() };
     if !sys::ioctl(h, FSCTL_GET_NTFS_VOLUME_DATA, None::<&()>, &mut vd) {
         return Err(MftError::Unsupported); // pas NTFS

@@ -11,11 +11,14 @@ pub const FAST: COMPRESS_ALGORITHM = COMPRESS_ALGORITHM_XPRESS_HUFF;
 /// Compresse `data` (format « tampon » : la taille d'origine est dans l'en-tête).
 pub fn compress(algo: COMPRESS_ALGORITHM, data: &[u8]) -> Option<Vec<u8>> {
     let mut h = std::ptr::null_mut();
+    // SAFETY: `h` est une variable locale où Windows écrit le handle ; pas de routines d'allocation (null).
     if unsafe { CreateCompressor(algo, std::ptr::null(), &mut h) } == 0 {
         return None;
     }
     let mut need = 0usize;
     // Premier appel sans tampon : donne la taille maximale du résultat.
+    // SAFETY: `h` vient de CreateCompressor réussi ; `data` est lu sur `data.len()` octets ;
+    // sortie nulle de taille 0 autorisée, `need` est une variable locale.
     unsafe {
         Compress(
             h,
@@ -28,6 +31,7 @@ pub fn compress(algo: COMPRESS_ALGORITHM, data: &[u8]) -> Option<Vec<u8>> {
     }
     let mut out = vec![0u8; need.max(64)];
     let mut got = 0usize;
+    // SAFETY: `h` est valide ; `out` fait `out.len()` octets inscriptibles et vit pendant l'appel.
     let ok = unsafe {
         Compress(
             h,
@@ -38,6 +42,7 @@ pub fn compress(algo: COMPRESS_ALGORITHM, data: &[u8]) -> Option<Vec<u8>> {
             &mut got,
         )
     };
+    // SAFETY: `h` vient de CreateCompressor et n'est plus utilisé ensuite.
     unsafe { CloseCompressor(h) };
     if ok == 0 {
         return None;
@@ -50,10 +55,13 @@ pub fn compress(algo: COMPRESS_ALGORITHM, data: &[u8]) -> Option<Vec<u8>> {
 /// Décompresse un résultat de `compress` (même algorithme).
 pub fn decompress(algo: COMPRESS_ALGORITHM, data: &[u8]) -> Option<Vec<u8>> {
     let mut h = std::ptr::null_mut();
+    // SAFETY: `h` est une variable locale où Windows écrit le handle ; pas de routines d'allocation (null).
     if unsafe { CreateDecompressor(algo, std::ptr::null(), &mut h) } == 0 {
         return None;
     }
     let mut need = 0usize;
+    // SAFETY: `h` vient de CreateDecompressor réussi ; `data` est lu sur `data.len()` octets ;
+    // sortie nulle de taille 0 autorisée, `need` est une variable locale.
     unsafe {
         Decompress(
             h,
@@ -66,11 +74,13 @@ pub fn decompress(algo: COMPRESS_ALGORITHM, data: &[u8]) -> Option<Vec<u8>> {
     }
     // Taille annoncée par l'en-tête : bornée, un fichier abîmé ne doit pas tout réserver.
     if need > data.len().saturating_mul(256).max(1 << 20) {
+        // SAFETY: `h` vient de CreateDecompressor et n'est plus utilisé ensuite.
         unsafe { CloseDecompressor(h) };
         return None;
     }
     let mut out = vec![0u8; need];
     let mut got = 0usize;
+    // SAFETY: `h` est valide ; `out` fait `out.len()` octets inscriptibles et vit pendant l'appel.
     let ok = unsafe {
         Decompress(
             h,
@@ -81,6 +91,7 @@ pub fn decompress(algo: COMPRESS_ALGORITHM, data: &[u8]) -> Option<Vec<u8>> {
             &mut got,
         )
     };
+    // SAFETY: `h` vient de CreateDecompressor et n'est plus utilisé ensuite.
     unsafe { CloseDecompressor(h) };
     if ok == 0 || got != out.len() {
         return None;

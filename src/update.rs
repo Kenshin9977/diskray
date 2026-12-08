@@ -235,6 +235,7 @@ fn set_installed_version(dir: &Path, version: &str) {
     use windows_sys::Win32::System::Registry::*;
     let key = wide(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\diskray_is1");
     let mut h: HKEY = std::ptr::null_mut();
+    // SAFETY: `key` est terminé par un zéro et vit pendant l'appel ; `h` est une locale qui reçoit la clé.
     if unsafe {
         RegOpenKeyExW(
             HKEY_CURRENT_USER,
@@ -250,6 +251,7 @@ fn set_installed_version(dir: &Path, version: &str) {
     let mut buf = [0u16; 1024];
     let mut len = (buf.len() * 2) as u32;
     let name = wide("InstallLocation");
+    // SAFETY: `h` est ouverte ; `name` est terminé par un zéro ; `buf` fait `len` octets inscriptibles.
     let ok = unsafe {
         RegQueryValueExW(
             h,
@@ -260,7 +262,8 @@ fn set_installed_version(dir: &Path, version: &str) {
             &mut len,
         )
     } == 0;
-    let loc = String::from_utf16_lossy(&buf[..(len as usize / 2)]);
+    // En cas d'échec (valeur trop longue), `len` peut dépasser le tampon.
+    let loc = String::from_utf16_lossy(&buf[..(len as usize / 2).min(buf.len())]);
     let same = |a: &str, b: &str| {
         a.trim_end_matches(['\0', '\\'])
             .eq_ignore_ascii_case(b.trim_end_matches(['\0', '\\']))
@@ -268,6 +271,8 @@ fn set_installed_version(dir: &Path, version: &str) {
     if ok && same(&loc, &dir.to_string_lossy()) {
         let v = wide(version);
         let n = wide("DisplayVersion");
+        // SAFETY: `h` est ouverte en écriture ; `n` et `v` sont terminés par un zéro, `v` fait
+        // `v.len() * 2` octets (zéro final compris, comme l'exige REG_SZ).
         unsafe {
             RegSetValueExW(
                 h,
@@ -279,6 +284,7 @@ fn set_installed_version(dir: &Path, version: &str) {
             );
         }
     }
+    // SAFETY: `h` a été ouverte par RegOpenKeyExW et n'est plus utilisée ensuite.
     unsafe { RegCloseKey(h) };
 }
 
@@ -308,6 +314,7 @@ fn http_request(
     let (host, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
     let path = if path.is_empty() { "/" } else { path };
     let err = |what: &str| {
+        // SAFETY: GetLastError n'a pas de précondition.
         let code = unsafe { windows_sys::Win32::Foundation::GetLastError() };
         trf("Réseau ({}) : {}", &[&what, &crate::sys::error_text(code)])
     };
@@ -315,11 +322,14 @@ fn http_request(
     impl Drop for H {
         fn drop(&mut self) {
             if !self.0.is_null() {
+                // SAFETY: handle WinHTTP non nul possédé par `H`, fermé une seule fois ; les `H` sont
+                // libérés dans l'ordre inverse (requête, connexion, session).
                 unsafe { WinHttpCloseHandle(self.0) };
             }
         }
     }
     let agent = wide(&format!("diskray/{VERSION}"));
+    // SAFETY: `agent` est terminé par un zéro et vit pendant l'appel ; proxy et contournement nuls autorisés.
     let s = H(unsafe {
         WinHttpOpen(
             agent.as_ptr(),
@@ -332,14 +342,18 @@ fn http_request(
     if s.0.is_null() {
         return Err(err("WinHttpOpen"));
     }
+    // SAFETY: `s.0` est une session WinHTTP non nulle.
     unsafe { WinHttpSetTimeouts(s.0, 10_000, 10_000, 30_000, 30_000) };
     let host_w = wide(host);
+    // SAFETY: `s.0` est une session non nulle ; `host_w` est terminé par un zéro et vit pendant l'appel.
     let c = H(unsafe { WinHttpConnect(s.0, host_w.as_ptr(), 443, 0) });
     if c.0.is_null() {
         return Err(err("connexion"));
     }
     let verb = wide("GET");
     let path_w = wide(path);
+    // SAFETY: `c.0` est une connexion non nulle ; `verb` et `path_w` sont terminés par un zéro et
+    // vivent pendant l'appel ; version, référent et types acceptés nuls autorisés.
     let r = H(unsafe {
         WinHttpOpenRequest(
             c.0,
@@ -355,6 +369,8 @@ fn http_request(
         return Err(err("requête"));
     }
     let headers = wide(&format!("Accept: {accept}\r\n"));
+    // SAFETY: `r.0` est une requête non nulle ; `headers` est terminé par un zéro (longueur u32::MAX =
+    // « jusqu'au zéro ») et vit pendant l'appel ; pas de corps ; appels synchrones.
     let sent = unsafe {
         WinHttpSendRequest(r.0, headers.as_ptr(), u32::MAX, std::ptr::null(), 0, 0, 0) != 0
             && WinHttpReceiveResponse(r.0, std::ptr::null_mut()) != 0
@@ -365,6 +381,8 @@ fn http_request(
     let query_num = |flag: u32| {
         let mut v: u32 = 0;
         let mut len = 4u32;
+        // SAFETY: `r.0` est une requête valide ; avec WINHTTP_QUERY_FLAG_NUMBER, Windows écrit un u32
+        // dans `v`, de 4 octets comme annoncé par `len`.
         let ok = unsafe {
             WinHttpQueryHeaders(
                 r.0,
@@ -388,6 +406,7 @@ fn http_request(
     let mut buf = vec![0u8; 64 * 1024];
     loop {
         let mut got = 0u32;
+        // SAFETY: `r.0` est une requête valide ; `buf` fait `buf.len()` octets inscriptibles.
         if unsafe { WinHttpReadData(r.0, buf.as_mut_ptr().cast(), buf.len() as u32, &mut got) } == 0
         {
             return Err(err(tr("lecture")));
@@ -406,6 +425,8 @@ fn http_request(
 fn sha256_hex(data: &[u8]) -> Result<String, String> {
     use windows_sys::Win32::Security::Cryptography::{BCRYPT_SHA256_ALG_HANDLE, BCryptHash};
     let mut out = [0u8; 32];
+    // SAFETY: pseudo-handle SHA-256 (Windows 10) sans clé ; `data` est lu sur `data.len()` octets ;
+    // `out` fait 32 octets, la taille d'un SHA-256.
     let st = unsafe {
         BCryptHash(
             BCRYPT_SHA256_ALG_HANDLE,
@@ -436,6 +457,7 @@ pub fn signer(path: &Path) -> Option<String> {
         hFile: std::ptr::null_mut(),
         pgKnownSubject: std::ptr::null_mut(),
     };
+    // SAFETY: structure C d'entiers, de pointeurs et d'une union : tout à zéro est valide (pointeurs nuls).
     let mut data: WINTRUST_DATA = unsafe { std::mem::zeroed() };
     data.cbStruct = size_of::<WINTRUST_DATA>() as u32;
     data.dwUIChoice = WTD_UI_NONE;
@@ -444,6 +466,8 @@ pub fn signer(path: &Path) -> Option<String> {
     data.Anonymous.pFile = &mut file;
     data.dwStateAction = WTD_STATEACTION_VERIFY;
     let mut action = WINTRUST_ACTION_GENERIC_VERIFY_V2;
+    // SAFETY: `data` est rempli pour un fichier ; `file` et `p` (chemin terminé par un zéro) vivent
+    // jusqu'à la fin de la fonction, après l'appel de fermeture.
     let ok = unsafe {
         WinVerifyTrust(
             std::ptr::null_mut(),
@@ -453,6 +477,9 @@ pub fn signer(path: &Path) -> Option<String> {
     } == 0;
     let mut name = None;
     if ok {
+        // SAFETY: `data.hWVTStateData` est l'état laissé par la vérification réussie, valide jusqu'à
+        // WTD_STATEACTION_CLOSE ; les pointeurs rendus sont testés avant usage ; `pasCertChain` a
+        // `csCertChain` > 0 éléments ; `buf` fait 256 u16 inscriptibles.
         unsafe {
             let prov = WTHelperProvDataFromStateData(data.hWVTStateData);
             let sgnr = if prov.is_null() {
@@ -478,6 +505,7 @@ pub fn signer(path: &Path) -> Option<String> {
         }
     }
     data.dwStateAction = WTD_STATEACTION_CLOSE;
+    // SAFETY: libère l'état de la vérification précédente ; `data`, `file` et `p` sont toujours en vie.
     unsafe {
         WinVerifyTrust(
             std::ptr::null_mut(),

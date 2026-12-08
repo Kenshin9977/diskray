@@ -95,8 +95,10 @@ fn mapped(path: &str) -> Option<&'static [u8]> {
         CreateFileMappingW, FILE_MAP_READ, MapViewOfFile, PAGE_READONLY,
     };
     let wide: Vec<u16> = path.encode_utf16().chain([0]).collect();
-    // SAFETY : handles fermés après la projection, qui reste valide ; la vue n'est jamais
-    // libérée, d'où la durée 'static.
+    // SAFETY: `wide` est terminé par un zéro ; chaque handle est vérifié avant usage et fermé
+    // une fois la vue créée, qui garde la projection valide. La vue (lecture seule, `size`
+    // octets) n'est jamais libérée, d'où la durée 'static. Les polices de Windows ne sont pas
+    // modifiables par l'utilisateur : le contenu ne change pas sous la tranche.
     unsafe {
         let f = CreateFileW(
             wide.as_ptr(),

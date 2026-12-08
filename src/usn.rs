@@ -82,8 +82,11 @@ fn open_root(letter: char) -> Option<OwnedHandle> {
 }
 
 fn query(h: &OwnedHandle) -> Option<USN_JOURNAL_DATA_V0> {
+    // SAFETY: USN_JOURNAL_DATA_V0 ne contient que des entiers : tout à zéro est valide.
     let mut j: USN_JOURNAL_DATA_V0 = unsafe { std::mem::zeroed() };
     let mut got = 0u32;
+    // SAFETY: `h` est la racine ouverte du lecteur ; pas d'entrée, et la sortie est `j`, de
+    // `size_of_val(&j)` octets, vivant pendant l'appel synchrone.
     let ok = unsafe {
         DeviceIoControl(
             h.as_raw_handle() as HANDLE,
@@ -161,6 +164,8 @@ fn parents(root: &OwnedHandle, m: &Mark, until: i64) -> Option<HashSet<u128>> {
     let mut ids = HashSet::new();
     while rd.StartUsn < until {
         let mut got = 0u32;
+        // SAFETY: `root` est ouvert ; `rd` et `buf` vivent pendant l'appel synchrone avec les
+        // tailles indiquées.
         let ok = unsafe {
             DeviceIoControl(
                 root.as_raw_handle() as HANDLE,
@@ -176,30 +181,16 @@ fn parents(root: &OwnedHandle, m: &Mark, until: i64) -> Option<HashSet<u128>> {
         if ok == 0 {
             return None;
         }
-        let b: &[u8] = unsafe { std::slice::from_raw_parts(buf.as_ptr().cast(), got as usize) };
-        if b.len() < 8 {
+        // SAFETY: u8 accepte toute suite d'octets ; Windows a écrit `got` octets, au plus la
+        // taille de `buf`, qui reste emprunté en lecture.
+        let b: &[u8] = unsafe {
+            std::slice::from_raw_parts(buf.as_ptr().cast(), (got as usize).min(buf.len() * 8))
+        };
+        let Some(next) = read_block(b, &mut ids) else {
             break;
-        }
-        let next = i64::from_le_bytes(b[..8].try_into().ok()?);
-        let mut o = 8;
-        while o + 8 <= b.len() {
-            let len = u32::from_le_bytes(b[o..o + 4].try_into().ok()?) as usize;
-            if len == 0 || o + len > b.len() {
-                break;
-            }
-            let r = &b[o..o + len];
-            let parent = match u16::from_le_bytes(r[4..6].try_into().ok()?) {
-                2 if len >= 24 => u128::from(u64::from_le_bytes(r[16..24].try_into().ok()?)),
-                3 if len >= 40 => u128::from_le_bytes(r[24..40].try_into().ok()?),
-                _ => 0,
-            };
-            if parent != 0 {
-                ids.insert(parent);
-                if ids.len() > MAX_DIRS {
-                    return None;
-                }
-            }
-            o += len;
+        };
+        if ids.len() > MAX_DIRS {
+            return None;
         }
         if next <= rd.StartUsn {
             break;
@@ -207,6 +198,31 @@ fn parents(root: &OwnedHandle, m: &Mark, until: i64) -> Option<HashSet<u128>> {
         rd.StartUsn = next;
     }
     Some(ids)
+}
+
+/// Lit un bloc rendu par FSCTL_READ_UNPRIVILEGED_USN_JOURNAL : l'USN suivant sur 8 octets,
+/// puis des enregistrements USN_RECORD_V2 ou V3. Ajoute à `ids` le dossier parent de chacun et
+/// renvoie l'USN suivant ; `None` si le bloc est trop court. Un enregistrement incohérent
+/// arrête la lecture du bloc.
+fn read_block(b: &[u8], ids: &mut HashSet<u128>) -> Option<i64> {
+    let next = i64::from_le_bytes(b.get(..8)?.try_into().ok()?);
+    let mut o = 8;
+    while let Some(head) = b.get(o..o + 8) {
+        let len = u32::from_le_bytes(head[..4].try_into().ok()?) as usize;
+        let Some(r) = b.get(o..o + len).filter(|_| len >= 8) else {
+            break;
+        };
+        let parent = match u16::from_le_bytes([r[4], r[5]]) {
+            2 if len >= 24 => u128::from(u64::from_le_bytes(r[16..24].try_into().ok()?)),
+            3 if len >= 40 => u128::from_le_bytes(r[24..40].try_into().ok()?),
+            _ => 0,
+        };
+        if parent != 0 {
+            ids.insert(parent);
+        }
+        o += len;
+    }
+    Some(next)
 }
 
 /// Chemin actuel d'un dossier d'après son numéro de fiche. `None` s'il n'existe plus
@@ -229,6 +245,7 @@ fn path_of(root: &OwnedHandle, id: u128) -> Option<String> {
             }
         },
     };
+    // SAFETY: `root` est ouvert et `desc` est un FILE_ID_DESCRIPTOR complet, vivant pendant l'appel.
     let h = unsafe {
         OpenFileById(
             root.as_raw_handle() as HANDLE,
@@ -242,9 +259,11 @@ fn path_of(root: &OwnedHandle, id: u128) -> Option<String> {
     if h == INVALID_HANDLE_VALUE || h.is_null() {
         return None;
     }
+    // SAFETY: `h` est un handle valide que personne d'autre ne possède ; OwnedHandle le fermera.
     let h = unsafe { OwnedHandle::from_raw_handle(h) };
     let mut buf = vec![0u16; 1024];
     loop {
+        // SAFETY: `h` est ouvert ; `buf` offre `buf.len()` caractères pendant l'appel.
         let n = unsafe {
             GetFinalPathNameByHandleW(
                 h.as_raw_handle() as HANDLE,
@@ -267,6 +286,45 @@ fn path_of(root: &OwnedHandle, id: u128) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Enregistrement minimal : longueur, version majeure, parent (V2 : 8 octets, V3 : 16).
+    fn record(major: u16, parent: u128) -> Vec<u8> {
+        let len = if major == 2 { 64 } else { 80 };
+        let mut r = vec![0u8; len];
+        r[..4].copy_from_slice(&(len as u32).to_le_bytes());
+        r[4..6].copy_from_slice(&major.to_le_bytes());
+        if major == 2 {
+            r[16..24].copy_from_slice(&(parent as u64).to_le_bytes());
+        } else {
+            r[24..40].copy_from_slice(&parent.to_le_bytes());
+        }
+        r
+    }
+
+    /// Sans appel à Windows : passe aussi sous Miri (`cargo +nightly miri test --lib miri_`).
+    #[test]
+    fn miri_reads_journal_blocks() {
+        let mut b = 99i64.to_le_bytes().to_vec();
+        b.extend(record(2, 5));
+        b.extend(record(3, 1 << 70));
+        b.extend(record(2, 0));
+        let mut ids = HashSet::new();
+        assert_eq!(read_block(&b, &mut ids), Some(99));
+        assert_eq!(ids, HashSet::from([5, 1 << 70]));
+        // Longueur nulle, puis débordant du bloc : arrêt sans paniquer.
+        for bad in [0u32, 1000] {
+            let mut c = b.clone();
+            c[8..12].copy_from_slice(&bad.to_le_bytes());
+            let mut ids = HashSet::new();
+            assert_eq!(read_block(&c, &mut ids), Some(99));
+            assert!(ids.is_empty());
+        }
+        // Bloc tronqué en plein enregistrement : les précédents sont gardés.
+        let mut ids = HashSet::new();
+        assert_eq!(read_block(&b[..8 + 64 + 10], &mut ids), Some(99));
+        assert_eq!(ids, HashSet::from([5]));
+        assert_eq!(read_block(&[1, 2, 3], &mut ids), None);
+    }
 
     /// Un fichier créé dans un dossier fait apparaître ce dossier dans les changements.
     #[test]

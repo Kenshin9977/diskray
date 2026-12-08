@@ -88,6 +88,8 @@ struct Key(HKEY);
 
 impl Drop for Key {
     fn drop(&mut self) {
+        // SAFETY: une `Key` n'est construite qu'avec une clé ouverte par RegOpenKeyExW, fermée
+        // une seule fois ici.
         unsafe { RegCloseKey(self.0) };
     }
 }
@@ -95,6 +97,8 @@ impl Drop for Key {
 impl Key {
     fn open(parent: HKEY, path: &str) -> Option<Key> {
         let mut h: HKEY = std::ptr::null_mut();
+        // SAFETY: `parent` est une clé prédéfinie ou ouverte ; la chaîne large temporaire,
+        // terminée par NUL, vit jusqu'à la fin de l'instruction ; `h` est une variable locale.
         (unsafe { RegOpenKeyExW(parent, wide(path).as_ptr(), 0, KEY_READ, &mut h) } == 0)
             .then(|| Key(h))
     }
@@ -104,6 +108,8 @@ impl Key {
         let mut buf = [0u16; 1024];
         let mut len = (buf.len() * 2) as u32;
         let n = wide(name);
+        // SAFETY: `self.0` est une clé ouverte ; `sub` (terminé par un zéro, voir `subkeys`) et
+        // `n` vivent pendant l'appel ; `len` annonce la taille réelle de `buf` en octets.
         let r = unsafe {
             RegGetValueW(
                 self.0,
@@ -123,6 +129,8 @@ impl Key {
         (0..).map_while(move |i| {
             let mut name = [0u16; 256];
             let mut len = name.len() as u32;
+            // SAFETY: `self.0` est une clé ouverte ; `len` annonce la taille de `name` en
+            // caractères, zéro final compris ; les paramètres facultatifs sont nuls.
             let r = unsafe {
                 RegEnumKeyExW(
                     self.0,

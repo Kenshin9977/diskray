@@ -20,6 +20,8 @@ pub(crate) fn wide(s: &str) -> Vec<u16> {
 /// `CreateFileW` sur un chemin existant (`path` terminé par un zéro). Err : code d'erreur Windows.
 pub(crate) fn open(path: &[u16], access: u32, share: u32, flags: u32) -> Result<OwnedHandle, u32> {
     debug_assert_eq!(path.last(), Some(&0));
+    // SAFETY: `path` est terminé par un zéro et vit pendant l'appel ; pas d'attributs de
+    // sécurité ni de modèle (pointeurs nuls permis).
     let h = unsafe {
         CreateFileW(
             path.as_ptr(),
@@ -32,9 +34,10 @@ pub(crate) fn open(path: &[u16], access: u32, share: u32, flags: u32) -> Result<
         )
     };
     if h == INVALID_HANDLE_VALUE {
+        // SAFETY: aucune précondition ; lit l'erreur du thread juste après l'échec.
         Err(unsafe { GetLastError() })
     } else {
-        // SAFETY : handle valide tout juste ouvert, dont personne d'autre n'est propriétaire.
+        // SAFETY: handle valide tout juste ouvert, dont personne d'autre n'est propriétaire.
         Ok(unsafe { OwnedHandle::from_raw_handle(h) })
     }
 }
@@ -59,6 +62,10 @@ pub(crate) fn ioctl<I, O>(h: &OwnedHandle, code: u32, input: Option<&I>, out: &m
         (std::ptr::from_ref(i).cast(), size_of::<I>() as u32)
     });
     let mut ret = 0u32;
+    // SAFETY: `h` est un handle ouvert emprunté ; `input` (ou nul) et `out` sont des
+    // références valides de `size_of::<I>()` et `size_of::<O>()` octets pendant l'appel
+    // (synchrone, pas d'OVERLAPPED). L'appelant choisit pour `O` une structure C de Windows
+    // pour laquelle tout motif d'octets est valide.
     let ok = unsafe {
         DeviceIoControl(
             raw(h),
@@ -92,6 +99,7 @@ fn from_wide(buf: &[u16]) -> String {
 }
 
 pub fn drives() -> Vec<Drive> {
+    // SAFETY: aucune précondition.
     let mask = unsafe { GetLogicalDrives() };
     let mut v = Vec::new();
     for i in 0..26u8 {
@@ -100,9 +108,12 @@ pub fn drives() -> Vec<Drive> {
         }
         let root = format!("{}:\\", (b'A' + i) as char);
         let w = wide(&root);
+        // SAFETY: `w` est terminé par un zéro et vit pendant l'appel.
         let kind = unsafe { GetDriveTypeW(w.as_ptr()) };
         // Les lecteurs réseau sont gardés ; les lecteurs vides (CD, carte) sautés.
         let (mut free, mut total) = (0u64, 0u64);
+        // SAFETY: `w` terminé par un zéro ; `total` et `free` sont des u64 locaux modifiables ;
+        // le paramètre facultatif est nul.
         let ok =
             unsafe { GetDiskFreeSpaceExW(w.as_ptr(), std::ptr::null_mut(), &mut total, &mut free) };
         if ok == 0 || total == 0 {
@@ -110,6 +121,8 @@ pub fn drives() -> Vec<Drive> {
         }
         let mut buf = [0u16; 128];
         let mut fsbuf = [0u16; 32];
+        // SAFETY: `w` terminé par un zéro ; `buf` et `fsbuf` sont des tableaux locaux dont la
+        // longueur passée est exacte ; les sorties facultatives sont nulles.
         let got = unsafe {
             GetVolumeInformationW(
                 w.as_ptr(),
@@ -157,6 +170,8 @@ pub struct Memory {
 }
 
 pub fn memory() -> Memory {
+    // SAFETY: PROCESS_MEMORY_COUNTERS_EX est une structure C d'entiers (zéro valide) ; `cb`
+    // donne sa taille exacte ; le pseudo-handle du processus courant n'a pas à être fermé.
     unsafe {
         let mut c: PROCESS_MEMORY_COUNTERS_EX = std::mem::zeroed();
         c.cb = size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32;
@@ -177,6 +192,8 @@ pub fn error_text(code: u32) -> String {
         FORMAT_MESSAGE_FROM_SYSTEM, FORMAT_MESSAGE_IGNORE_INSERTS, FormatMessageW,
     };
     let mut buf = [0u16; 512];
+    // SAFETY: `buf` est un tableau de 512 u16 emprunté en écriture, longueur passée exacte ;
+    // IGNORE_INSERTS : pas d'arguments à lire, source et arguments nuls.
     let call = |lang: u32, buf: &mut [u16; 512]| unsafe {
         FormatMessageW(
             FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
@@ -223,6 +240,8 @@ pub fn delete(path: &str, recycle: bool) -> Result<(), String> {
     }
     // pFrom doit finir par deux zéros.
     let from: Vec<u16> = path.encode_utf16().chain([0, 0]).collect();
+    // SAFETY: SHFILEOPSTRUCTW est une structure C d'entiers et de pointeurs : tout à zéro
+    // (pointeurs nuls) est valide.
     let mut op: SHFILEOPSTRUCTW = unsafe { std::mem::zeroed() };
     op.wFunc = FO_DELETE;
     op.pFrom = from.as_ptr();
@@ -230,6 +249,8 @@ pub fn delete(path: &str, recycle: bool) -> Result<(), String> {
     // avant de supprimer définitivement, au lieu de le faire en silence. NOERRORUI : pas de
     // fenêtre d'erreur de Windows (fichier utilisé, accès refusé) : diskray explique lui-même.
     op.fFlags = (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_WANTNUKEWARNING) as u16;
+    // SAFETY: `op` est initialisé ; `op.pFrom` pointe `from`, terminé par deux zéros et
+    // vivant jusqu'à la fin de la fonction ; `pTo` est nul (inutile pour FO_DELETE).
     let rc = unsafe { SHFileOperationW(&mut op) };
     if rc != 0 {
         return Err(trf(
@@ -314,6 +335,7 @@ pub fn animations_enabled() -> bool {
         SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW,
     };
     let mut on: i32 = 1;
+    // SAFETY: SPI_GETCLIENTAREAANIMATION écrit un BOOL (i32) dans `on`, local modifiable.
     let ok = unsafe {
         SystemParametersInfoW(
             SPI_GETCLIENTAREAANIMATION,
@@ -332,13 +354,16 @@ pub fn is_elevated() -> bool {
     };
     use windows_sys::Win32::System::Threading::OpenProcessToken;
     let mut tok: HANDLE = std::ptr::null_mut();
+    // SAFETY: pseudo-handle du processus courant ; `tok` est un HANDLE local modifiable.
     if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut tok) } == 0 {
         return false;
     }
-    // SAFETY : jeton tout juste ouvert, fermé à la fin de la portée.
+    // SAFETY: jeton tout juste ouvert, fermé à la fin de la portée.
     let tok = unsafe { OwnedHandle::from_raw_handle(tok) };
     let mut e = TOKEN_ELEVATION { TokenIsElevated: 0 };
     let mut len = 0u32;
+    // SAFETY: `tok` est un jeton ouvert avec TOKEN_QUERY ; `e` est un TOKEN_ELEVATION local
+    // dont la taille passée est exacte.
     let ok = unsafe {
         GetTokenInformation(
             raw(&tok),
@@ -361,6 +386,8 @@ pub fn relaunch_admin(args: &str) -> bool {
     let verb = wide("runas");
     let params = wide(args);
     // Retour > 32 : succès ; 1 = SW_SHOWNORMAL.
+    // SAFETY: `verb`, `exe` et `params` sont terminés par un zéro et vivent pendant l'appel ;
+    // fenêtre parente et dossier de travail nuls (permis).
     let r = unsafe {
         ShellExecuteW(
             std::ptr::null_mut(),
@@ -379,6 +406,8 @@ pub fn relaunch_admin(args: &str) -> bool {
 pub fn open_folder(path: &str) {
     use windows_sys::Win32::UI::Shell::ShellExecuteW;
     let file = wide(path);
+    // SAFETY: `file` est terminé par un zéro et vit pendant l'appel ; les autres pointeurs
+    // sont nuls (verbe par défaut, pas de paramètres).
     unsafe {
         ShellExecuteW(
             std::ptr::null_mut(),
@@ -399,9 +428,12 @@ pub fn is_hdd(letter: char) -> Option<bool> {
     };
     // Accès 0 : interroger le périphérique ne demande pas les droits admin.
     let h = open_volume(letter, 0, 0).ok()?;
+    // SAFETY: STORAGE_PROPERTY_QUERY ne contient que des entiers : zéro est valide.
     let mut q: STORAGE_PROPERTY_QUERY = unsafe { std::mem::zeroed() };
     q.PropertyId = StorageDeviceSeekPenaltyProperty;
     q.QueryType = PropertyStandardQuery;
+    // SAFETY: DEVICE_SEEK_PENALTY_DESCRIPTOR ne contient que des entiers et un booléen C
+    // (u8) : zéro est valide.
     let mut d: DEVICE_SEEK_PENALTY_DESCRIPTOR = unsafe { std::mem::zeroed() };
     ioctl(&h, IOCTL_STORAGE_QUERY_PROPERTY, Some(&q), &mut d).then_some(d.IncursSeekPenalty)
 }
@@ -429,6 +461,8 @@ pub fn active_pagefiles() -> Option<Vec<char>> {
     let name = wide("ExistingPageFiles");
     let mut buf = vec![0u16; 4096];
     let mut len = (buf.len() * 2) as u32;
+    // SAFETY: `key` et `name` sont terminés par un zéro ; `buf` fait `len` octets et vit
+    // pendant l'appel ; le type de sortie facultatif est nul.
     let r = unsafe {
         RegGetValueW(
             HKEY_LOCAL_MACHINE,
@@ -484,12 +518,16 @@ pub fn lockers(files: &[String]) -> Vec<(String, u32)> {
     }
     let mut session = 0u32;
     let mut key = [0u16; CCH_RM_SESSION_KEY as usize + 1];
+    // SAFETY: `key` a la place de CCH_RM_SESSION_KEY + 1 caractères comme demandé ;
+    // `session` est un u32 local modifiable.
     if unsafe { RmStartSession(&mut session, 0, key.as_mut_ptr()) } != 0 {
         return Vec::new();
     }
     let names: Vec<Vec<u16>> = files.iter().map(|f| wide(f)).collect();
     let ptrs: Vec<*const u16> = names.iter().map(|n| n.as_ptr()).collect();
     let mut out = Vec::new();
+    // SAFETY: `ptrs` contient `ptrs.len()` pointeurs vers les textes de `names`, terminés par
+    // un zéro et vivants pendant l'appel ; pas de processus ni de services (nuls, 0).
     let ok = unsafe {
         RmRegisterResources(
             session,
@@ -505,6 +543,8 @@ pub fn lockers(files: &[String]) -> Vec<(String, u32)> {
         let mut list: Vec<RM_PROCESS_INFO> = Vec::new();
         for _ in 0..3 {
             let (mut needed, mut count, mut reasons) = (0u32, list.len() as u32, 0u32);
+            // SAFETY: `list` a de la place pour `count` (= list.len()) RM_PROCESS_INFO ; avec
+            // une liste vide, le pointeur n'est pas lu et Windows répond ERROR_MORE_DATA.
             let r = unsafe {
                 RmGetList(
                     session,
@@ -535,6 +575,7 @@ pub fn lockers(files: &[String]) -> Vec<(String, u32)> {
             break;
         }
     }
+    // SAFETY: `session` a été ouverte par RmStartSession ci-dessus et n'est fermée qu'ici.
     unsafe {
         RmEndSession(session);
     }
@@ -545,6 +586,7 @@ pub fn lockers(files: &[String]) -> Vec<(String, u32)> {
 pub fn yes_letter() -> char {
     use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
     // Langue principale : les 10 bits de poids faible.
+    // SAFETY: aucune précondition.
     match unsafe { GetUserDefaultUILanguage() } & 0x3ff {
         0x0c => 'O',               // français
         0x07 | 0x13 => 'J',        // allemand, néerlandais
