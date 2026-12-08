@@ -1,6 +1,7 @@
 //! Morceaux de l'interface ; `app` les assemble.
 
 pub mod dialogs;
+pub mod extras;
 pub mod finder;
 pub mod history;
 pub mod map_view;

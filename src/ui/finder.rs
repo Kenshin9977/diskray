@@ -10,6 +10,19 @@ use eframe::egui::{
     self, Align2, CornerRadius, FontId, Frame, Margin, RichText, Sense, Stroke, Vec2,
 };
 
+/// Ce que l'utilisateur a demandé dans la barre de filtre.
+#[derive(Default)]
+pub struct Out {
+    /// Élément à rejoindre (Entrée ou clic dans la liste).
+    pub jump: Option<u32>,
+    /// Mettre les résultats dans la sélection.
+    pub to_basket: bool,
+    /// Vérifier les doublons par empreinte.
+    pub verify: bool,
+    /// Supprimer les dossiers vides trouvés.
+    pub delete_empty: bool,
+}
+
 #[derive(Default)]
 pub struct Finder {
     pub text: String,
@@ -35,17 +48,20 @@ impl Finder {
         self.focus_next = true;
     }
 
-    /// Dessine la barre ; renvoie l'élément à rejoindre (Entrée ou clic dans la liste) et
-    /// si l'utilisateur veut mettre tous les résultats dans la sélection.
+    /// Dessine la barre. `busy` : une vérification des doublons ou une suppression est en
+    /// cours.
     pub fn show(
         &mut self,
         ui: &mut egui::Ui,
         tree: &Tree,
         mask: Option<&Mask>,
         error: Option<&str>,
-    ) -> (Option<u32>, bool) {
+        busy: bool,
+    ) -> Out {
         let mut jump = None;
         let mut to_basket = false;
+        let mut verify = false;
+        let mut delete_empty = false;
         let id = egui::Id::unique("filtre");
         let bar = Frame::new()
             .fill(PANEL)
@@ -74,7 +90,11 @@ impl Finder {
                             }
                         });
                     }
-                    let right = 230.0;
+                    let right = if mask.is_some_and(|m| (m.dups && !m.verified) || m.empty) {
+                        380.0
+                    } else {
+                        230.0
+                    };
                     let te = ui.add(
                         egui::TextEdit::singleline(&mut self.text)
                             .id(id)
@@ -103,7 +123,7 @@ impl Finder {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let help = ui.add(egui::Label::new(RichText::new(" ? ").color(MUTED)).sense(Sense::hover()));
                         help.on_hover_text(tr(
-                            "Filtrer ou chercher, termes combinés :\n• steam : nom qui contient « steam »\n• \"Temp\" : nom exact\n• *.mp4|*.mkv : motifs, | pour « ou »\n• >1Go, <500Mo : taille\n• >2ans, <3mois : plus vieux, plus récent que\n• :vides : dossiers sans aucun fichier\n• :doublons : gros fichiers (256 Mo et plus) de même nom et même taille\nCe qui ne correspond pas s'efface. ↑ ↓ puis Entrée : aller à un résultat. Échap : effacer.",
+                            "Filtrer ou chercher, termes combinés :\n• steam : nom qui contient « steam »\n• \"Temp\" : nom exact\n• *.mp4|*.mkv : motifs, | pour « ou »\n• >1Go, <500Mo : taille\n• >2ans, <3mois : plus vieux, plus récent que\n• :vides : dossiers sans aucun fichier\n• :doublons : gros fichiers (256 Mo et plus) de même taille, à vérifier par empreinte\nCe qui ne correspond pas s'efface. ↑ ↓ puis Entrée : aller à un résultat. Échap : effacer.",
                         ));
                         if !self.text.is_empty()
                             && ui
@@ -117,7 +137,20 @@ impl Finder {
                             ui.label(RichText::new(trf("Terme incompris : {}", &[&e])).size(12.5).color(DANGER));
                         } else if let Some(m) = mask {
                             let deletable = m.hits.iter().any(|&n| tree.can_delete(n));
+                            if m.count > 0 && m.dups && !m.verified {
+                                let b = ui
+                                    .add_enabled(!busy, egui::Button::new(RichText::new(tr("Vérifier par empreinte")).size(12.5)).frame(false))
+                                    .on_hover_text(tr("Lit les fichiers de même taille (quel que soit le nom) et ne garde que ceux au contenu identique (SHA-256). Les fichiers OneDrive en ligne uniquement ne sont pas téléchargés."));
+                                verify = b.clicked();
+                            }
+                            if m.count > 0 && m.empty {
+                                let b = ui
+                                    .add_enabled(!busy, egui::Button::new(RichText::new(tr("Supprimer les dossiers vides")).size(12.5)).frame(false))
+                                    .on_hover_text(tr("Chaque dossier est vérifié de nouveau sur le disque. Ceux qui contiennent un fichier, une jonction ou un lien sont gardés, comme les dossiers du système."));
+                                delete_empty = b.clicked();
+                            }
                             if m.count > 0
+                                && !m.empty
                                 && deletable
                                 && ui
                                     .add(egui::Button::new(RichText::new(tr("Tout sélectionner")).size(12.5)).frame(false))
@@ -132,10 +165,14 @@ impl Finder {
                             }
                             let t = if m.count == 0 {
                                 tr("rien trouvé").to_string()
+                            } else if m.dups && m.verified && m.count == 1 {
+                                trf("1 copie confirmée · {} récupérables", &[&fmt_size(m.total)])
+                            } else if m.dups && m.verified {
+                                trf("{} copies confirmées · {} récupérables", &[&fmt_count(m.count), &fmt_size(m.total)])
                             } else if m.dups && m.count == 1 {
-                                trf("1 copie en trop · {} récupérables", &[&fmt_size(m.total)])
+                                trf("1 copie probable · {}", &[&fmt_size(m.total)])
                             } else if m.dups {
-                                trf("{} copies en trop · {} récupérables", &[&fmt_count(m.count), &fmt_size(m.total)])
+                                trf("{} copies probables · {}", &[&fmt_count(m.count), &fmt_size(m.total)])
                             } else if m.empty && m.count == 1 {
                                 tr("1 dossier vide").to_string()
                             } else if m.empty {
@@ -236,6 +273,11 @@ impl Finder {
             self.over_list = false;
             ui.memory_mut(|m| m.surrender_focus(id));
         }
-        (jump, to_basket)
+        Out {
+            jump,
+            to_basket,
+            verify,
+            delete_empty,
+        }
     }
 }

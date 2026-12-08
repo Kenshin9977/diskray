@@ -68,7 +68,7 @@ pub struct Filter {
     newer: Option<u64>,
     /// `:vides` : dossiers sans aucun fichier.
     empty: bool,
-    /// `:doublons` : gros fichiers de même nom et même taille.
+    /// `:doublons` : gros fichiers de même taille (à vérifier par empreinte).
     dups: bool,
 }
 
@@ -296,6 +296,8 @@ pub struct Mask {
     pub dups: bool,
     /// Filtre `:vides`.
     pub empty: bool,
+    /// Doublons confirmés par empreinte (sinon : probables, même taille).
+    pub verified: bool,
 }
 
 const MAX_HITS: usize = 200;
@@ -308,6 +310,11 @@ fn set(b: &mut [u64], i: u32) {
 }
 
 impl Mask {
+    /// Trouvé, ou dans un dossier trouvé (nœud réel).
+    pub fn found(&self, id: u32) -> bool {
+        !Tree::is_virtual(id) && get(&self.inside, id)
+    }
+
     /// À garder net sur la carte.
     pub fn lit(&self, id: u32) -> bool {
         if Tree::is_virtual(id) {
@@ -329,16 +336,48 @@ fn alive(tree: &Tree) -> (Vec<u32>, Vec<u64>) {
     (order, a)
 }
 
-/// Gros fichiers en double (même nom, sans la casse, et même taille) : (tous les
-/// exemplaires, copies en trop). L'original gardé est le plus ancien.
-fn duplicates(tree: &Tree, alive: &[u64]) -> (Vec<u64>, Vec<u64>) {
+/// Doublons à vérifier par empreinte : gros fichiers de même taille, quel que soit le nom.
+pub fn dup_candidates(tree: &Tree) -> Vec<Vec<crate::dupes::Candidate>> {
+    let mut by: HashMap<u64, Vec<u32>> = HashMap::new();
+    for i in tree.order() {
+        if tree.kind(i) == Kind::File && tree.logical(i) > 0 {
+            by.entry(tree.logical(i)).or_default().push(i);
+        }
+    }
+    by.into_values()
+        .filter(|g| g.len() > 1)
+        .map(|g| {
+            g.into_iter()
+                .map(|i| crate::dupes::Candidate {
+                    node: i,
+                    path: tree.path(i),
+                    size: tree.logical(i),
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// Gros fichiers en double : (tous les exemplaires, copies en trop). Probables : même taille
+/// (au-delà de 256 Mo, à l'octet près, c'est rarement un hasard) ; avec `verified`, les
+/// groupes confirmés par empreinte.
+/// L'original gardé est le plus ancien.
+fn duplicates(
+    tree: &Tree,
+    alive: &[u64],
+    verified: Option<&crate::dupes::Verified>,
+) -> (Vec<u64>, Vec<u64>) {
     let mut groups: HashMap<(String, u64), Vec<u32>> = HashMap::new();
     for i in 0..tree.len() as u32 {
         if get(alive, i) && tree.kind(i) == Kind::File && tree.logical(i) > 0 {
-            groups
-                .entry((tree.name(i).to_lowercase(), tree.logical(i)))
-                .or_default()
-                .push(i);
+            let key = match verified {
+                Some(v) => match v.group.get(&i) {
+                    Some(g) => (g.to_string(), 0),
+                    None => continue,
+                },
+                None => (String::new(), tree.logical(i)),
+            };
+            groups.entry(key).or_default().push(i);
         }
     }
     let mut all = vec![0u64; alive.len()];
@@ -361,6 +400,16 @@ fn duplicates(tree: &Tree, alive: &[u64]) -> (Vec<u64>, Vec<u64>) {
 
 /// Applique `f` à tout l'arbre (`now` : date de référence pour l'âge).
 pub fn apply(tree: &Tree, f: &Filter, now: u32) -> Mask {
+    apply_with(tree, f, now, None)
+}
+
+/// Comme `apply`, avec les doublons confirmés par empreinte s'ils sont connus.
+pub fn apply_with(
+    tree: &Tree,
+    f: &Filter,
+    now: u32,
+    verified: Option<&crate::dupes::Verified>,
+) -> Mask {
     let len = tree.len() as u32;
     let words = (len as usize).div_ceil(64).max(1);
     let mut m = Mask {
@@ -372,12 +421,13 @@ pub fn apply(tree: &Tree, f: &Filter, now: u32) -> Mask {
         total: 0,
         dups: f.dups,
         empty: f.empty,
+        verified: f.dups && verified.is_some(),
     };
     // Le nom du nœud ou d'un dossier parent correspond.
     let mut name_in = vec![0u64; words];
     let (order, alive) = alive(tree);
     let (dup_all, dup_extra) = if f.dups {
-        duplicates(tree, &alive)
+        duplicates(tree, &alive, verified)
     } else {
         (Vec::new(), Vec::new())
     };
@@ -631,6 +681,13 @@ mod tests {
         let m = apply(&t, &Filter::parse(":doublons").unwrap(), 200);
         assert_eq!((m.count, m.total, m.hits.clone()), (1, 400, vec![xa]));
         assert!(m.dups && m.lit(xa) && m.lit(xb) && !m.lit(xc));
+        assert!(!m.verified);
+        // Confirmés par empreinte : seuls les groupes vérifiés comptent.
+        let mut v = crate::dupes::Verified::default();
+        v.group.extend([(xa, 0), (xb, 0)]);
+        let m = apply_with(&t, &Filter::parse(":doublons").unwrap(), 200, Some(&v));
+        assert_eq!((m.count, m.total, m.hits.clone()), (1, 400, vec![xa]));
+        assert!(m.verified && m.lit(xa) && m.lit(xb) && !m.lit(xc));
         assert!(Filter::parse(":nimporte").is_err());
     }
 }

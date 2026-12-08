@@ -129,9 +129,88 @@ fn save_to(
     out.extend(fnv(&body).to_le_bytes());
     out.extend(body);
     std::fs::create_dir_all(f.parent().unwrap())?;
+    keep_previous(f);
     let tmp = f.with_extension("tmp");
     std::fs::write(&tmp, out)?;
     std::fs::rename(tmp, f)
+}
+
+/// Analyses précédentes gardées par lecteur ou dossier (une par jour), pour comparer.
+const HISTORY: usize = 6;
+
+/// Date (secondes Unix) d'une analyse enregistrée, lue dans son en-tête.
+fn saved_at(f: &std::path::Path) -> Option<u64> {
+    use std::io::Read;
+    let mut head = vec![0u8; 4096];
+    let k = std::fs::File::open(f).ok()?.read(&mut head).ok()?;
+    let b = head.get(..k)?;
+    if b.get(..4)? != MAGIC {
+        return None;
+    }
+    let n = u32::from_le_bytes(b.get(12..16)?.try_into().ok()?) as usize;
+    let at = 16 + n + Mark::BYTES + 12;
+    Some(u64::from_le_bytes(b.get(at..at + 8)?.try_into().ok()?))
+}
+
+/// Avant d'écrire l'analyse du jour : celle d'un autre jour est gardée à côté
+/// (`<clé>.<date>.drs`), les plus anciennes au-delà de `HISTORY` effacées.
+fn keep_previous(f: &std::path::Path) {
+    let Some(at) = saved_at(f) else { return };
+    if at / 86_400 == unix_now() / 86_400 {
+        return;
+    }
+    let stem = f
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let _ = std::fs::rename(f, f.with_file_name(format!("{stem}.{at}.drs")));
+    let mut old = snapshots(f);
+    while old.len() > HISTORY {
+        if let Some((_, p)) = old.pop() {
+            let _ = std::fs::remove_file(p);
+        }
+    }
+}
+
+/// Analyses précédentes à côté de `f`, de la plus récente à la plus ancienne.
+fn snapshots(f: &std::path::Path) -> Vec<(u64, PathBuf)> {
+    let stem = f
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let prefix = format!("{stem}.");
+    let mut v: Vec<(u64, PathBuf)> = f
+        .parent()
+        .and_then(|d| std::fs::read_dir(d).ok())
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let at = name
+                .strip_prefix(&prefix)?
+                .strip_suffix(".drs")?
+                .parse()
+                .ok()?;
+            Some((at, e.path()))
+        })
+        .collect();
+    v.sort_by_key(|s| std::cmp::Reverse(s.0));
+    v
+}
+
+/// Dates (secondes Unix) des analyses précédentes de `root`, la plus récente d'abord.
+pub fn history(root: &str) -> Vec<u64> {
+    file_for(root).map_or_else(Vec::new, |f| {
+        snapshots(&f).into_iter().map(|s| s.0).collect()
+    })
+}
+
+/// Analyse précédente de `root` faite à `at` (voir `history`).
+pub fn load_previous(root: &str, at: u64) -> Option<Tree> {
+    let f = file_for(root)?;
+    let (_, p) = snapshots(&f).into_iter().find(|s| s.0 == at)?;
+    load_from(&p, root).map(|s| s.tree)
 }
 
 /// Analyse enregistrée de `root`, si elle existe et est intacte.
@@ -210,6 +289,22 @@ mod tests {
         raw[last] ^= 1;
         std::fs::write(&f, raw).unwrap();
         assert!(load_from(&f, r"C:\").is_none());
+        // Une analyse d'un autre jour est gardée à côté avant d'être remplacée.
+        save_to(
+            &f,
+            r"C:\",
+            &fz,
+            mark,
+            took,
+            None,
+            Duration::from_secs(3 * 86_400),
+        )
+        .unwrap();
+        assert!(snapshots(&f).is_empty());
+        save_to(&f, r"C:\", &fz, mark, took, None, age).unwrap();
+        let snaps = snapshots(&f);
+        assert_eq!(snaps.len(), 1);
+        assert!(load_from(&snaps[0].1, r"C:\").is_some());
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

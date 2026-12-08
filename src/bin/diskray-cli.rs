@@ -1,6 +1,6 @@
 //! diskray en ligne de commande, et serveur MCP pour les agents.
 //!
-//!   diskray-cli <chemin> [--depth N] [--min 1G] [--limit N] [--files N] [--disk] [--json]
+//!   diskray-cli <chemin> [--depth N] [--min 1G] [--limit N] [--files N] [--disk] [--json|--csv]
 //!   diskray-cli mcp          serveur MCP (JSON-RPC sur stdin/stdout)
 //!   diskray-cli update       installe la dernière version (--check : vérifie seulement)
 //!
@@ -19,7 +19,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 const USAGE: &str =
-    "diskray-cli <chemin> [--depth N] [--min 1G] [--limit N] [--files N] [--disk] [--json]
+    "diskray-cli <chemin> [--depth N] [--min 1G] [--limit N] [--files N] [--disk] [--json|--csv]
 diskray-cli mcp
 diskray-cli update [--check]
 
@@ -29,7 +29,9 @@ diskray-cli update [--check]
   --files N   ajoute les N plus gros fichiers (seuls ceux de 256 Mo et plus sont connus)
   --at D      affiche le dossier D (sous <chemin>) : scanner le lecteur, regarder un dossier
   --disk      taille sur le disque au lieu de la taille des fichiers
-  --json      sortie JSON";
+  --json      sortie JSON
+  --csv       export CSV : une ligne par dossier et par fichier de 256 Mo et plus, chemin
+              complet, tailles en octets (--min : seuil, défaut 0 ; --at : sous-dossier)";
 
 /// Lignes au plus par dossier (ou fichiers listés) dans les réponses du serveur MCP.
 const MCP_LIMIT: u64 = 25;
@@ -50,6 +52,7 @@ fn main() {
     let mut q = Query::default();
     let mut path = None;
     let mut json_out = false;
+    let mut csv_out = false;
     let mut at = None;
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
@@ -81,6 +84,7 @@ fn main() {
             }
             "--disk" => q.on_disk = true,
             "--json" => json_out = true,
+            "--csv" => csv_out = true,
             "--at" => at = Some(val("--at")),
             _ if a.starts_with("--") => fail(&format!("option inconnue : {a}\n\n{USAGE}")),
             _ => path = Some(a),
@@ -98,7 +102,13 @@ fn main() {
             .unwrap_or_else(|| fail(&trf("{} : absent du scan de {}", &[p, &root]))),
         None => 0,
     };
-    if json_out {
+    if csv_out {
+        let out = std::io::stdout();
+        let mut w = std::io::BufWriter::new(out.lock());
+        diskray::export::write_csv(&tree, node, q.min.unwrap_or(0), &mut w)
+            .and_then(|_| w.flush())
+            .unwrap_or_else(|e| fail(&e.to_string()));
+    } else if json_out {
         println!(
             "{}",
             serde_json::to_string_pretty(&to_json(&tree, node, &q)).unwrap_or_default()

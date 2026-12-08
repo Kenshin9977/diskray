@@ -1,7 +1,7 @@
 //! Barre latérale : lecteurs, distributions WSL, dossier à analyser, sélection, pistes
-//! de ménage, types de fichiers, vue, couleurs, mode de taille, langue, mises à jour.
+//! de ménage, types de fichiers. Vue, couleurs et réglages : barre du haut (`extras`).
 
-use super::palette::{ColorBy, age_ramp};
+use super::palette::ColorBy;
 use super::partition::Mode;
 use super::style::{ACCENT, BG, DANGER, MUTED, PANEL, TEXT};
 use super::widgets::{self, heading};
@@ -37,6 +37,8 @@ pub struct Requests {
     pub keep_scans: Option<bool>,
     pub forget_scans: bool,
     pub check_now: bool,
+    /// Nouvelle liste de dossiers exclus.
+    pub exclusions: Option<Vec<String>>,
 }
 
 pub struct Sidebar<'a> {
@@ -45,20 +47,11 @@ pub struct Sidebar<'a> {
     /// Cible du scan affiché ou en cours, en majuscules.
     pub current: Option<String>,
     pub path_input: &'a mut String,
-    /// Mode de taille de l'arbre affiché (None : pas d'arbre).
-    pub on_disk: Option<bool>,
-    pub mode: Mode,
-    pub color_by: ColorBy,
     pub tree: Option<&'a Tree>,
     pub basket: &'a [u32],
     pub tips: &'a [Tip],
     /// Texte actuel du filtre : la piste ou le type correspondant est surligné.
     pub filter: &'a str,
-    /// Vérification des mises à jour au démarrage.
-    pub update_check: bool,
-    pub keep_scans: bool,
-    /// Lancé en admin : les analyses ne sont pas enregistrées.
-    pub elevated: bool,
     /// Types de fichiers du dossier affiché, et son nom s'il n'est pas la racine
     /// (estimation).
     pub exts: &'a [(Ext, ExtStat)],
@@ -140,11 +133,6 @@ impl Sidebar<'_> {
                         self.basket(ui, &mut req);
                         self.tips(ui, &mut req);
                         self.types(ui, &mut req);
-                        self.display(ui, &mut req);
-                        self.size_mode(ui, &mut req);
-                        language(ui, &mut req);
-                        self.saved_scans(ui, &mut req);
-                        self.updates(ui, &mut req);
                     });
             });
         req
@@ -355,136 +343,4 @@ Clic : filtrer la carte ({})",
             req.all_types = true;
         }
     }
-
-    /// Vue (carte, anneaux, bandes) et ce que dit la couleur.
-    fn display(&self, ui: &mut egui::Ui, req: &mut Requests) {
-        if self.on_disk.is_none() {
-            return;
-        }
-        ui.add_space(14.0);
-        heading(ui, tr("Vue"));
-        let mut m = self.mode;
-        ui.horizontal(|ui| {
-            ui.selectable_value(&mut m, Mode::Map, tr("Carte"));
-            ui.selectable_value(&mut m, Mode::Rings, tr("Anneaux"));
-            ui.selectable_value(&mut m, Mode::Bands, tr("Bandes"));
-        });
-        if m != self.mode {
-            req.mode = Some(m);
-        }
-        ui.add_space(8.0);
-        heading(ui, tr("Couleur"));
-        let mut c = self.color_by;
-        ui.radio_value(&mut c, ColorBy::Folder, tr("Par dossier"));
-        ui.radio_value(&mut c, ColorBy::Age, tr("Par âge"))
-            .on_hover_text(tr(
-                "Date de la dernière modification : récent en gris, ancien en ambre vif",
-            ));
-        if c != self.color_by {
-            req.color_by = Some(c);
-        }
-        if self.color_by == ColorBy::Age {
-            // Légende : dégradé du récent vers l'ancien.
-            let (r, _) =
-                ui.allocate_exact_size(Vec2::new(ui.available_width() - 8.0, 10.0), Sense::hover());
-            let ramp = age_ramp();
-            let mut mesh = egui::Mesh::default();
-            for (i, w) in ramp.windows(2).enumerate() {
-                let x0 = r.min.x + r.width() * i as f32 / 3.0;
-                let x1 = r.min.x + r.width() * (i + 1) as f32 / 3.0;
-                let b = mesh.vertices.len() as u32;
-                mesh.colored_vertex(Pos2::new(x0, r.min.y), w[0]);
-                mesh.colored_vertex(Pos2::new(x1, r.min.y), w[1]);
-                mesh.colored_vertex(Pos2::new(x1, r.max.y), w[1]);
-                mesh.colored_vertex(Pos2::new(x0, r.max.y), w[0]);
-                mesh.add_triangle(b, b + 1, b + 2);
-                mesh.add_triangle(b, b + 2, b + 3);
-            }
-            ui.painter().add(egui::Shape::mesh(mesh));
-            ui.painter().rect_stroke(
-                r,
-                CornerRadius::same(2),
-                egui::Stroke::new(1.0, BG),
-                egui::StrokeKind::Outside,
-            );
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(tr("récent")).size(12.0).color(MUTED));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add_space(8.0);
-                    ui.label(RichText::new(tr("plus de 5 ans")).size(12.0).color(MUTED));
-                });
-            });
-        }
-    }
-
-    fn saved_scans(&self, ui: &mut egui::Ui, req: &mut Requests) {
-        ui.add_space(14.0);
-        heading(ui, tr("Analyses"));
-        let mut v = self.keep_scans;
-        let hint = if self.elevated {
-            tr(
-                "Lancé en admin : les analyses ne sont pas enregistrées (elles contiennent des dossiers que vous ne pouvez pas lire sans admin).",
-            )
-        } else {
-            tr(
-                "Rouvre un lecteur sans attendre au lancement suivant ; le journal NTFS dit ce qui a changé entre-temps. Environ 12 Mo par lecteur, dans votre profil. Les analyses faites en admin ne sont pas enregistrées.",
-            )
-        };
-        if ui
-            .checkbox(&mut v, tr("Garder entre deux lancements"))
-            .on_hover_text(hint)
-            .changed()
-        {
-            req.keep_scans = Some(v);
-        }
-        if ui.button(tr("Effacer les analyses enregistrées")).clicked() {
-            req.forget_scans = true;
-        }
-    }
-
-    fn updates(&self, ui: &mut egui::Ui, req: &mut Requests) {
-        ui.add_space(14.0);
-        heading(ui, tr("Mises à jour"));
-        let mut v = self.update_check;
-        if ui.checkbox(&mut v, tr("Vérifier au démarrage")).changed() {
-            req.update_check = Some(v);
-        }
-        ui.label(
-            RichText::new(trf("Version {}", &[&diskray::update::VERSION]))
-                .size(12.0)
-                .color(MUTED),
-        );
-        if ui.button(tr("Vérifier maintenant")).clicked() {
-            req.check_now = true;
-        }
-    }
-
-    fn size_mode(&self, ui: &mut egui::Ui, req: &mut Requests) {
-        let Some(mut v) = self.on_disk else { return };
-        ui.add_space(14.0);
-        heading(ui, tr("Taille affichée"));
-        ui.radio_value(&mut v, false, tr("Taille des fichiers"));
-        ui.radio_value(&mut v, true, tr("Taille sur le disque")).on_hover_text(tr(
-            "Place réellement occupée : tient compte de la compression NTFS, des fichiers creux et des fichiers OneDrive en ligne uniquement",
-        ));
-        if Some(v) != self.on_disk {
-            req.on_disk = Some(v);
-        }
-    }
-}
-
-fn language(ui: &mut egui::Ui, req: &mut Requests) {
-    ui.add_space(14.0);
-    heading(ui, tr("Langue"));
-    let cur = i18n::lang();
-    egui::ComboBox::from_id_salt("langue")
-        .selected_text(cur.native_name())
-        .width(ui.available_width() - 8.0)
-        .show_ui(ui, |ui| {
-            for l in Lang::ALL {
-                if ui.selectable_label(cur == l, l.native_name()).clicked() && l != cur {
-                    req.lang = Some(l);
-                }
-            }
-        });
 }

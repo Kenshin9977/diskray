@@ -2,6 +2,7 @@
 //! entre la treemap, l'arborescence, la barre latérale et le filtre (`ui`).
 
 use crate::ui::dialogs;
+use crate::ui::extras;
 use crate::ui::finder::Finder;
 use crate::ui::history::History;
 use crate::ui::map_view::{Decor, MapView};
@@ -13,6 +14,9 @@ use crate::ui::sidebar::Sidebar;
 use crate::ui::style::{self, ACCENT, BG, CARD, DANGER, LINE, MUTED, OK, PANEL, TEXT, WARN};
 use crate::ui::tree_panel::TreePanel;
 use crate::ui::{sizes_text, widgets};
+use diskray::compare::{Before, Delta};
+use diskray::dupes;
+use diskray::exclude;
 use diskray::filter::{self, Filter, Mask, Tip};
 use diskray::i18n::{self, fmt_count, fmt_size, fnum, tr, trf};
 use diskray::linux::{self, Distro};
@@ -324,7 +328,31 @@ enum Confirm {
     One(u32, bool),
     /// `true` : vers la Corbeille.
     Basket(bool),
+    /// Dossiers vides (les plus hauts) à supprimer.
+    Empty(Vec<u32>),
 }
+
+/// Vérification des doublons par empreinte en cours.
+struct Verifying {
+    prog: Arc<dupes::Progress>,
+    rx: Receiver<Option<dupes::Verified>>,
+}
+
+/// Comparaison avec une analyse précédente (couleur « Évolution »).
+struct Compare {
+    /// Date de l'analyse précédente.
+    at: u64,
+    /// (epoch, taille sur disque) pour lesquels `delta` a été calculé.
+    key: (u64, bool),
+    delta: Option<Arc<Delta>>,
+    rx: Option<Receiver<Option<Delta>>>,
+}
+
+/// Résultat d'un export CSV : lignes écrites et fichier, ou erreur.
+type ExportJob = Receiver<Result<(u64, String), String>>;
+
+/// Suppression des dossiers vides : (nœud, dossiers supprimés, supprimé en entier).
+type EmptyJob = Receiver<Vec<(u32, u64, bool)>>;
 
 pub struct App {
     state: State,
@@ -401,6 +429,21 @@ pub struct App {
     zoom: f32,
     /// Types de fichiers du dossier affiché, pour (dossier, epoch).
     folder_exts: FolderExts,
+    settings_open: bool,
+    /// Largeur des boutons à droite de la barre du haut.
+    top_right_w: f32,
+    /// Saisie d'une nouvelle exclusion (fenêtre Réglages).
+    new_rule: String,
+    /// Dossiers exclus des analyses.
+    exclusions: Vec<String>,
+    /// Dates des analyses précédentes de la racine affichée.
+    history: Vec<u64>,
+    compare: Option<Compare>,
+    verifying: Option<Verifying>,
+    /// Doublons confirmés par empreinte pour l'arbre affiché.
+    verified: Option<Arc<dupes::Verified>>,
+    emptying: Option<EmptyJob>,
+    exporting: Option<ExportJob>,
 }
 
 impl App {
@@ -461,6 +504,16 @@ impl App {
             renaming: None,
             zoom: load_zoom(),
             folder_exts: None,
+            settings_open: false,
+            top_right_w: 420.0,
+            new_rule: String::new(),
+            exclusions: exclude::rules().lines,
+            history: Vec::new(),
+            compare: None,
+            verifying: None,
+            verified: None,
+            emptying: None,
+            exporting: None,
         };
         cc.egui_ctx.set_zoom_factor(app.zoom);
         update::cleanup();
@@ -571,6 +624,15 @@ impl App {
         self.preview_last = None;
         self.confirm = None;
         self.check_due = None;
+        self.compare = None;
+        self.history.clear();
+        if self.color_by == ColorBy::Change {
+            self.color_by = ColorBy::Folder;
+        }
+        if let Some(v) = self.verifying.take() {
+            v.prog.cancel.store(true, Relaxed);
+        }
+        self.verified = None;
         self.epoch += 1;
         self.nav.reset();
         self.selected = None;
@@ -1178,7 +1240,13 @@ impl App {
             (None, Some((t, h, age))) => (t, h, now.checked_sub(age).unwrap_or(now), Vec::new()),
             (None, None) => (took, admin_hint, now, marks),
         };
+        // Arbre enregistré ou gardé : les exclusions ajoutées depuis s'appliquent aussi.
+        let mut o = o;
+        if exclude::apply(&mut o.tree, &exclude::rules()) > 0 {
+            o.frozen = None;
+        }
         let marks = o.marks.unwrap_or(marks);
+        self.history = saved::history(&root.to_string_lossy());
         self.state = State::Ready {
             tree: Arc::new(o.tree),
             frozen: o.frozen.map_or(Fz::None, Fz::Done),
@@ -1571,6 +1639,13 @@ impl App {
                     self.preview_last = Some(n);
                     self.preview = true;
                 }
+                Action::Exclude(n) => {
+                    let mut v = self.exclusions.clone();
+                    v.push(t.path(n));
+                    self.set_exclusions(v);
+                    return; // l'arbre a changé
+                }
+                Action::Export(n) => self.export(n, 0),
                 Action::Rename(n) => {
                     if t.can_delete(n) {
                         let name = t.name(n).to_string();
@@ -1851,7 +1926,12 @@ impl App {
         if self.filter_key.as_ref() != Some(&key) {
             match Filter::parse(&key.0) {
                 Ok(f) if !f.is_empty() => {
-                    self.mask = Some(filter::apply(tree, &f, now()));
+                    self.mask = Some(filter::apply_with(
+                        tree,
+                        &f,
+                        now(),
+                        self.verified.as_deref(),
+                    ));
                     self.filter_err = None;
                 }
                 Ok(_) => {
@@ -2212,6 +2292,14 @@ impl App {
             }
         }
         self.poll_update(&ctx);
+        self.poll_extras();
+        if self.verifying.is_some()
+            || self.emptying.is_some()
+            || self.exporting.is_some()
+            || self.compare.as_ref().is_some_and(|c| c.rx.is_some())
+        {
+            ctx.request_repaint_after(Duration::from_millis(150));
+        }
         if self.deleting.is_some() || self.refreshing.is_some() || self.undo.is_some() {
             self.poll_delete();
             self.poll_refresh();
@@ -2255,6 +2343,20 @@ impl App {
                 .show(ui, |ui| self.center(ui));
         });
         self.overlays(ui);
+        if self.settings_open {
+            let mut open = true;
+            let req = extras::Settings {
+                on_disk: self.tree().map(|t| t.on_disk),
+                keep_scans: self.keep_scans,
+                elevated: self.elevated,
+                update_check: self.upd_auto,
+                exclusions: &self.exclusions.clone(),
+                new_rule: &mut self.new_rule,
+            }
+            .show(&ctx, &mut open);
+            self.settings_open = open;
+            self.apply_requests(req);
+        }
         self.confirm_dialog(&ctx);
         self.rename_dialog(&ctx);
         if !self.blocked.is_empty() {
@@ -2579,11 +2681,28 @@ impl App {
                 let warn = (!warn.is_empty()).then(|| warn.join("\n"));
                 (self.basket.clone(), recycle, list.join("\n"), what, warn)
             }
+            Confirm::Empty(ref v) => {
+                let mut list: Vec<String> = v.iter().take(6).map(|&n| t.path(n)).collect();
+                if v.len() > 6 {
+                    list.push("…".into());
+                }
+                let what = trf(
+                    "{} dossiers vides, sans aucun fichier",
+                    &[&fmt_count(v.len() as u64)],
+                );
+                let warn = tr("Chaque dossier est vérifié de nouveau sur le disque. Ceux qui contiennent un fichier, une jonction ou un lien sont gardés, comme les dossiers du système.").to_string();
+                (v.clone(), false, list.join("\n"), what, Some(warn))
+            }
         };
         match dialogs::confirm_delete(ctx, &path, &what, warn.as_deref(), recycle) {
             Some(true) => {
+                let empty = matches!(self.confirm, Some(Confirm::Empty(_)));
                 self.confirm = None;
-                self.start_delete(&nodes, recycle);
+                if empty {
+                    self.start_empty(nodes);
+                } else {
+                    self.start_delete(&nodes, recycle);
+                }
             }
             Some(false) => self.confirm = None,
             None => {}
@@ -2645,13 +2764,34 @@ impl App {
                         }
                     }
                     ui.add_space(6.0);
-                    self.address_bar(ui);
+                    // Largeur des boutons de droite mesurée à l'image précédente.
+                    let w = (ui.available_width() - self.top_right_w - 10.0).max(120.0);
+                    self.address_bar(ui, w);
+                    let r =
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            let out = extras::Bar {
+                                mode: self.mode,
+                                color_by: self.color_by,
+                                history: &self.history,
+                                since: self.compare.as_ref().map(|c| c.at),
+                                settings_open: self.settings_open,
+                                ready: self.tree().is_some(),
+                            }
+                            .show(ui);
+                            let w = ui.min_rect().width();
+                            self.bar_requests(out);
+                            w
+                        });
+                    if (r.inner - self.top_right_w).abs() > 0.5 {
+                        self.top_right_w = r.inner;
+                        ui.ctx().request_repaint();
+                    }
                 });
             });
     }
 
     /// Fil d'Ariane, façon barre d'adresse ; champ de saisie sans arbre.
-    fn address_bar(&mut self, ui: &mut egui::Ui) {
+    fn address_bar(&mut self, ui: &mut egui::Ui, width: f32) {
         Frame::new()
             .fill(PANEL)
             .corner_radius(CornerRadius::same(8))
@@ -2662,31 +2802,45 @@ impl App {
                 bottom: 5,
             })
             .show(ui, |ui| {
-                ui.set_min_width(ui.available_width() - 4.0);
+                ui.set_width(width - 20.0);
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
                     let mut goto = None;
                     if let State::Ready { tree, .. } = &self.state {
                         let chain = tree.ancestors(self.nav.view);
                         let last = chain.len() - 1;
-                        for (i, &n) in chain.iter().enumerate() {
-                            if i > 0 {
-                                ui.label(RichText::new("›").color(MUTED));
-                            }
-                            let name = tree.name(n).trim_end_matches('\\');
-                            let txt = if i == last {
-                                RichText::new(name).strong()
-                            } else {
-                                RichText::new(name)
-                            };
-                            if ui.add(egui::Button::new(txt).frame(false)).clicked() {
-                                goto = Some(n);
-                            }
-                        }
-                        ui.label(
-                            RichText::new(format!("   {}", fmt_size(tree.size(self.nav.view))))
-                                .color(MUTED),
-                        );
+                        // Chemin trop long : il défile, calé sur la fin (le dossier affiché).
+                        egui::ScrollArea::horizontal()
+                            .id_salt("ariane")
+                            .max_width((width - 110.0).max(60.0))
+                            .stick_to_right(true)
+                            .scroll_bar_visibility(
+                                egui::scroll_area::ScrollBarVisibility::AlwaysHidden,
+                            )
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing.x = 2.0;
+                                    for (i, &n) in chain.iter().enumerate() {
+                                        if i > 0 {
+                                            ui.label(RichText::new("›").color(MUTED));
+                                        }
+                                        let name = tree.name(n).trim_end_matches('\\');
+                                        let txt = if i == last {
+                                            RichText::new(name).strong()
+                                        } else {
+                                            RichText::new(name)
+                                        };
+                                        if ui.add(egui::Button::new(txt).frame(false)).clicked() {
+                                            goto = Some(n);
+                                        }
+                                    }
+                                });
+                            });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label(
+                                RichText::new(fmt_size(tree.size(self.nav.view))).color(MUTED),
+                            );
+                        });
                     } else {
                         let r = ui.add(
                             egui::TextEdit::singleline(&mut self.path_input)
@@ -2739,6 +2893,24 @@ impl App {
                                 ui.label(small(&trf("Suppression de {}…", &[&what])));
                             }
                         }
+                    } else if let Some(v) = &self.verifying {
+                        ui.add(egui::Spinner::new().size(12.0).color(ACCENT));
+                        let (done, total) = (v.prog.done.load(Relaxed), v.prog.total.load(Relaxed).max(1));
+                        let pct = done * 100 / total;
+                        ui.label(small(&if v.prog.step.load(Relaxed) <= 1 {
+                            trf("Doublons : comparaison d'échantillons… {} %", &[&pct])
+                        } else {
+                            trf("Doublons : lecture des fichiers entiers… {} % ({} / {})", &[&pct, &fmt_size(done), &fmt_size(total)])
+                        }));
+                        if ui.add(egui::Button::new(RichText::new(tr("Annuler")).size(12.5)).frame(false)).clicked() {
+                            v.prog.cancel.store(true, Relaxed);
+                        }
+                    } else if self.emptying.is_some() {
+                        ui.add(egui::Spinner::new().size(12.0).color(ACCENT));
+                        ui.label(small(tr("Suppression des dossiers vides…")));
+                    } else if self.exporting.is_some() {
+                        ui.add(egui::Spinner::new().size(12.0).color(ACCENT));
+                        ui.label(small(tr("Export CSV…")));
                     } else if let Some(r) = &self.refreshing {
                         ui.add(egui::Spinner::new().size(12.0).color(ACCENT));
                         ui.label(small(&trf(
@@ -2852,20 +3024,22 @@ impl App {
             distros: &self.distros,
             current,
             path_input: &mut self.path_input,
-            on_disk: tree.map(|t| t.on_disk),
-            mode: self.mode,
-            color_by: self.color_by,
             tree,
             basket: &self.basket,
             tips: &self.tips,
             filter: self.finder.text.trim(),
-            update_check: self.upd_auto,
-            keep_scans: self.keep_scans,
-            elevated: self.elevated,
             exts,
             exts_folder,
         }
         .show(ui);
+        self.apply_requests(req);
+    }
+
+    /// Demandes de la barre latérale et de la fenêtre Réglages.
+    fn apply_requests(&mut self, req: crate::ui::sidebar::Requests) {
+        if let Some(v) = req.exclusions {
+            self.set_exclusions(v);
+        }
         if let Some(v) = req.keep_scans {
             self.keep_scans = v;
             saved::set_enabled(v);
@@ -2949,10 +3123,22 @@ impl App {
             }
             State::Scanning { .. } => self.scanning_screen(ui, avail),
             State::Ready { tree, .. } => {
-                let (jump, to_basket) =
-                    self.finder
-                        .show(ui, tree, self.mask.as_ref(), self.filter_err.as_deref());
-                let to_basket = to_basket.then(|| self.mask.as_ref().map(|m| m.hits.clone()));
+                let busy =
+                    self.verifying.is_some() || self.emptying.is_some() || self.deleting.is_some();
+                let fo = self.finder.show(
+                    ui,
+                    tree,
+                    self.mask.as_ref(),
+                    self.filter_err.as_deref(),
+                    busy,
+                );
+                let jump = fo.jump;
+                let to_basket = fo
+                    .to_basket
+                    .then(|| self.mask.as_ref().map(|m| m.hits.clone()));
+                let empty = fo
+                    .delete_empty
+                    .then(|| self.mask.as_ref().map(|m| empty_roots(tree, m)));
                 ui.add_space(6.0);
                 avail.min.y = ui.cursor().min.y;
                 let (view, sel) = (self.nav.view, self.selected);
@@ -2965,7 +3151,16 @@ impl App {
                         .map(|(n, at)| (n, at.elapsed().as_secs_f32() / FLASH_SECS)),
                     motion: self.motion,
                     tooltips: !self.preview && !self.help,
+                    delta: if self.color_by == ColorBy::Change {
+                        self.compare.as_ref().and_then(|c| c.delta.as_deref())
+                    } else {
+                        None
+                    },
                 };
+                let change = decor.delta.and_then(|d| match d.before(view) {
+                    Before::Size(b) => Some((b, tree.size(view))),
+                    _ => None,
+                });
                 let acts = match self.mode {
                     Mode::Map => self
                         .map
@@ -2975,6 +3170,24 @@ impl App {
                         .show(ui, avail, tree, view, sel, m, self.color_by, &decor),
                 };
                 self.actions.extend(acts);
+                extras::legend(
+                    ui,
+                    avail,
+                    self.color_by,
+                    self.compare
+                        .as_ref()
+                        .filter(|c| c.delta.is_some())
+                        .map(|c| c.at),
+                    change,
+                );
+                if fo.verify {
+                    self.start_verify();
+                }
+                if let Some(Some(v)) = empty
+                    && !v.is_empty()
+                {
+                    self.confirm = Some(Confirm::Empty(v));
+                }
                 if let Some(n) = jump {
                     self.jump(n);
                 }
@@ -3059,6 +3272,288 @@ impl App {
         } else if relaunch {
             let r = root.clone();
             self.relaunch_admin(&r, ui.ctx());
+        }
+    }
+}
+
+/// Dossiers vides trouvés par le filtre `:vides`, les plus hauts seulement, hors dossiers du
+/// système.
+fn empty_roots(t: &Tree, m: &Mask) -> Vec<u32> {
+    t.order()
+        .into_iter()
+        .skip(1)
+        .filter(|&i| {
+            t.kind(i) == Kind::Dir
+                && m.found(i)
+                && !m.found(t.parent(i))
+                && !diskray::empty::protected(&t.path(i))
+        })
+        .collect()
+}
+
+/// Nom de fichier proposé pour un export : « diskray-Users-2026-12-08.csv ».
+fn export_name(t: &Tree, n: u32) -> String {
+    let name: String = t
+        .name(n)
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let name = name.trim_matches('-');
+    let day = extras::day(u64::from(now()));
+    if name.is_empty() {
+        format!("diskray-{day}.csv")
+    } else {
+        format!("diskray-{name}-{day}.csv")
+    }
+}
+
+impl App {
+    /// Retire des nœuds de l'arbre affiché (exclus, ou supprimés du disque).
+    fn drop_nodes(&mut self, nodes: &[u32]) {
+        if nodes.is_empty() {
+            return;
+        }
+        if let State::Ready { tree, .. } = &mut self.state {
+            let tree = Arc::make_mut(tree);
+            for &n in nodes {
+                tree.remove(n);
+            }
+            let t = &*tree;
+            let alive = |x: u32| !t.ancestors(x).iter().any(|&a| t.is_gone(a));
+            if !alive(self.nav.view) {
+                self.nav.view = 0;
+            }
+            self.nav.retain(alive);
+            self.basket.retain(|&b| alive(b));
+            if self.selected.is_some_and(|s| !alive(s)) {
+                self.selected = None;
+            }
+        }
+        self.undo = None;
+        self.tree_changed();
+    }
+
+    /// Nouvelle liste de dossiers exclus : appliquée tout de suite à l'arbre affiché.
+    fn set_exclusions(&mut self, v: Vec<String>) {
+        let before = self.exclusions.len();
+        let rules = exclude::set(&v);
+        self.exclusions = rules.lines.clone();
+        let hit = self
+            .tree()
+            .map_or_else(Vec::new, |t| exclude::find(t, &rules));
+        let n = hit.len();
+        self.drop_nodes(&hit);
+        if n > 0 {
+            self.notify(
+                trf("{} dossiers exclus des analyses", &[&fmt_count(n as u64)]),
+                false,
+            );
+        } else if self.exclusions.len() < before {
+            self.notify(
+                tr("Exclusion retirée : visible à la prochaine analyse").to_string(),
+                false,
+            );
+        }
+    }
+
+    fn bar_requests(&mut self, out: extras::BarOut) {
+        if let Some(m) = out.mode {
+            self.mode = m;
+        }
+        if let Some(c) = out.color_by {
+            self.color_by = c;
+        }
+        if let Some(at) = out.compare {
+            self.start_compare(at);
+        }
+        if let Some(min) = out.export {
+            self.export(self.nav.view, min);
+        }
+        if out.settings {
+            self.settings_open = !self.settings_open;
+        }
+    }
+
+    /// Export CSV de `n` (enregistrement choisi par l'utilisateur), en arrière-plan.
+    fn export(&mut self, n: u32, min: u64) {
+        let State::Ready { tree, .. } = &self.state else {
+            return;
+        };
+        if self.exporting.is_some() {
+            return;
+        }
+        let Some(path) = extras::save_dialog(&export_name(tree, n)) else {
+            return;
+        };
+        let t = Arc::clone(tree);
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let r = std::fs::File::create(&path)
+                .and_then(|f| {
+                    let mut w = std::io::BufWriter::new(f);
+                    // BOM : Excel lit alors les accents correctement.
+                    std::io::Write::write_all(&mut w, "\u{feff}".as_bytes())?;
+                    let rows = diskray::export::write_csv(&t, n, min, &mut w)?;
+                    std::io::Write::flush(&mut w)?;
+                    Ok(rows)
+                })
+                .map(|rows| (rows, path.display().to_string()))
+                .map_err(|e| e.to_string());
+            let _ = tx.send(r);
+        });
+        self.exporting = Some(rx);
+    }
+
+    fn start_verify(&mut self) {
+        let State::Ready { tree, .. } = &self.state else {
+            return;
+        };
+        let t = Arc::clone(tree);
+        let prog = Arc::new(dupes::Progress::default());
+        let p2 = Arc::clone(&prog);
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let groups = filter::dup_candidates(&t);
+            let _ = tx.send(dupes::verify(groups, &p2));
+        });
+        self.verifying = Some(Verifying { prog, rx });
+    }
+
+    fn start_empty(&mut self, nodes: Vec<u32>) {
+        let Some(t) = self.tree() else { return };
+        let list: Vec<(u32, String)> = nodes.into_iter().map(|n| (n, t.path(n))).collect();
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let r = list
+                .into_iter()
+                .map(|(n, p)| {
+                    let (k, gone) = diskray::empty::remove_empty(Path::new(&p));
+                    (n, k, gone)
+                })
+                .collect();
+            let _ = tx.send(r);
+        });
+        self.emptying = Some(rx);
+    }
+
+    fn start_compare(&mut self, at: u64) {
+        let State::Ready { tree, root, .. } = &self.state else {
+            return;
+        };
+        let (t, root) = (Arc::clone(tree), root.to_string_lossy().into_owned());
+        let key = (self.epoch, tree.on_disk);
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let d = diskray::saved::load_previous(&root, at)
+                .map(|old| diskray::compare::compare(&t, &old, at));
+            let _ = tx.send(d);
+        });
+        let delta = self
+            .compare
+            .take()
+            .filter(|c| c.at == at)
+            .and_then(|c| c.delta);
+        self.compare = Some(Compare {
+            at,
+            key,
+            delta,
+            rx: Some(rx),
+        });
+        self.color_by = ColorBy::Change;
+    }
+
+    /// Résultats des tâches en arrière-plan : doublons, dossiers vides, export, comparaison.
+    fn poll_extras(&mut self) {
+        if let Some(v) = &self.verifying
+            && let Ok(r) = v.rx.try_recv()
+        {
+            self.verifying = None;
+            if let Some(r) = r {
+                let unread = r.unread.len();
+                self.verified = Some(Arc::new(r));
+                self.filter_key = None;
+                self.notify(
+                    if unread > 0 {
+                        trf("Doublons vérifiés · {} fichiers non lus (en ligne uniquement, verrouillés ou modifiés)", &[&unread])
+                    } else {
+                        tr("Doublons vérifiés par empreinte").to_string()
+                    },
+                    false,
+                );
+            }
+        }
+        if let Some(rx) = &self.emptying
+            && let Ok(res) = rx.try_recv()
+        {
+            self.emptying = None;
+            let removed: u64 = res.iter().map(|r| r.1).sum();
+            let kept = res.iter().filter(|r| !r.2).count();
+            let gone: Vec<u32> = res.iter().filter(|r| r.2).map(|r| r.0).collect();
+            self.drop_nodes(&gone);
+            // Dossier vidé en partie (une jonction ou un fichier apparu l'a gardé) : son contenu
+            // affiché n'est plus juste.
+            if let Some(&(n, _, _)) = res.iter().find(|r| !r.2 && r.1 > 0)
+                && self.refreshing.is_none()
+            {
+                self.start_refresh(n);
+            }
+            let mut msg = trf("{} dossiers vides supprimés", &[&fmt_count(removed)]);
+            if kept > 0 {
+                msg.push_str(&format!(
+                    " · {}",
+                    trf("{} gardés (pas vides sur le disque)", &[&kept])
+                ));
+            }
+            self.notify(msg, false);
+        }
+        if let Some(rx) = &self.exporting
+            && let Ok(r) = rx.try_recv()
+        {
+            self.exporting = None;
+            match r {
+                Ok((rows, path)) => self.notify(
+                    trf("Exporté : {} lignes dans {}", &[&fmt_count(rows), &path]),
+                    false,
+                ),
+                Err(e) => self.notify(trf("Export impossible : {}", &[&e]), true),
+            }
+        }
+        // Comparaison : résultat, ou à refaire si l'arbre a changé.
+        let (epoch, on_disk) = (self.epoch, self.tree().is_some_and(|t| t.on_disk));
+        let mut failed = false;
+        let mut redo = None;
+        if let Some(c) = &mut self.compare {
+            if let Some(rx) = &c.rx
+                && let Ok(d) = rx.try_recv()
+            {
+                c.rx = None;
+                match d {
+                    Some(d) => c.delta = Some(Arc::new(d)),
+                    None => failed = true,
+                }
+                self.mask_gen += 1;
+                self.map.invalidate();
+                self.part.invalidate();
+            } else if c.rx.is_none()
+                && c.key != (epoch, on_disk)
+                && self.color_by == ColorBy::Change
+            {
+                redo = Some(c.at);
+            }
+        }
+        if failed {
+            self.compare = None;
+            self.color_by = ColorBy::Folder;
+            self.notify(tr("Analyse précédente illisible").to_string(), true);
+        }
+        if let Some(at) = redo {
+            self.start_compare(at);
         }
     }
 }

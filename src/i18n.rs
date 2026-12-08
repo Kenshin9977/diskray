@@ -277,7 +277,7 @@ fn table() -> &'static HashMap<&'static str, [&'static str; 3]> {
             ("Espace", ["Space", "Espacio", "Leertaste"]),
             ("Fichiers", ["Files", "Archivos", "Dateien"]),
             ("Filtrer ou chercher : steam, *.mp4|*.mkv, >1Go, >2ans…  (Ctrl+F)", ["Filter or search: steam, *.mp4|*.mkv, >1GB, >2y…  (Ctrl+F)", "Filtrar o buscar: steam, *.mp4|*.mkv, >1GB, >2años…  (Ctrl+F)", "Filtern oder suchen: steam, *.mp4|*.mkv, >1GB, >2jahre…  (Strg+F)"]),
-            ("Filtrer ou chercher, termes combinés :\n• steam : nom qui contient « steam »\n• \"Temp\" : nom exact\n• *.mp4|*.mkv : motifs, | pour « ou »\n• >1Go, <500Mo : taille\n• >2ans, <3mois : plus vieux, plus récent que\n• :vides : dossiers sans aucun fichier\n• :doublons : gros fichiers (256 Mo et plus) de même nom et même taille\nCe qui ne correspond pas s'efface. ↑ ↓ puis Entrée : aller à un résultat. Échap : effacer.", ["Filter or search, terms combined:\n• steam: name containing “steam”\n• \"Temp\": exact name\n• *.mp4|*.mkv: patterns, | for “or”\n• >1GB, <500MB: size\n• >2y, <3months: older, newer than\n• :empty: folders without any file\n• :dups: big files (256 MB and more) with the same name and size\nWhat does not match fades out. ↑ ↓ then Enter: go to a result. Esc: clear.", "Filtrar o buscar, términos combinados:\n• steam: nombre que contiene «steam»\n• \"Temp\": nombre exacto\n• *.mp4|*.mkv: patrones, | para «o»\n• >1GB, <500MB: tamaño\n• >2años, <3meses: más antiguo, más reciente que\n• :vacios: carpetas sin ningún archivo\n• :duplicados: archivos grandes (256 MB o más) con el mismo nombre y tamaño\nLo que no coincide se atenúa. ↑ ↓ y Entrar: ir a un resultado. Esc: borrar.", "Filtern oder suchen, Begriffe kombiniert:\n• steam: Name enthält „steam“\n• \"Temp\": exakter Name\n• *.mp4|*.mkv: Muster, | für „oder“\n• >1GB, <500MB: Größe\n• >2jahre, <3monate: älter, neuer als\n• :leer: Ordner ohne jede Datei\n• :duplikate: große Dateien (ab 256 MB) mit gleichem Namen und gleicher Größe\nWas nicht passt, wird ausgeblendet. ↑ ↓ dann Eingabe: zu einem Treffer. Esc: löschen."]),
+            ("Filtrer ou chercher, termes combinés :\n• steam : nom qui contient « steam »\n• \"Temp\" : nom exact\n• *.mp4|*.mkv : motifs, | pour « ou »\n• >1Go, <500Mo : taille\n• >2ans, <3mois : plus vieux, plus récent que\n• :vides : dossiers sans aucun fichier\n• :doublons : gros fichiers (256 Mo et plus) de même taille, à vérifier par empreinte\nCe qui ne correspond pas s'efface. ↑ ↓ puis Entrée : aller à un résultat. Échap : effacer.", ["Filter or search, terms combined:\n• steam: name containing “steam”\n• \"Temp\": exact name\n• *.mp4|*.mkv: patterns, | for “or”\n• >1GB, <500MB: size\n• >2y, <3months: older, newer than\n• :empty: folders without any file\n• :dups: big files (256 MB and more) of the same size, to verify by hash\nWhat does not match fades out. ↑ ↓ then Enter: go to a result. Esc: clear.", "Filtrar o buscar, términos combinados:\n• steam: nombre que contiene «steam»\n• \"Temp\": nombre exacto\n• *.mp4|*.mkv: patrones, | para «o»\n• >1GB, <500MB: tamaño\n• >2años, <3meses: más antiguo, más reciente que\n• :vacios: carpetas sin ningún archivo\n• :duplicados: archivos grandes (256 MB o más) del mismo tamaño, a verificar por huella\nLo que no coincide se atenúa. ↑ ↓ y Entrar: ir a un resultado. Esc: borrar.", "Filtern oder suchen, Begriffe kombiniert:\n• steam: Name enthält „steam“\n• \"Temp\": exakter Name\n• *.mp4|*.mkv: Muster, | für „oder“\n• >1GB, <500MB: Größe\n• >2jahre, <3monate: älter, neuer als\n• :leer: Ordner ohne jede Datei\n• :duplikate: große Dateien (ab 256 MB) gleicher Größe, per Prüfsumme zu prüfen\nWas nicht passt, wird ausgeblendet. ↑ ↓ dann Eingabe: zu einem Treffer. Esc: löschen."]),
             ("M ou Ctrl+clic", ["M or Ctrl+click", "M o Ctrl+clic", "M oder Strg+Klick"]),
             ("Modifié il y a", ["Modified", "Modificado hace", "Geändert vor"]),
             ("Sélection · {}", ["Selection · {}", "Selección · {}", "Auswahl · {}"]),
@@ -602,6 +602,62 @@ fn table() -> &'static HashMap<&'static str, [&'static str; 3]> {
                 "min_size: Größe erwartet, z. B. „500M“, „1G“",
             ]),
             ("outil inconnu : {}", ["unknown tool: {}", "herramienta desconocida: {}", "unbekanntes Werkzeug: {}"]),
+            ("{} dossiers exclus des analyses", ["{} folders excluded from scans", "{} carpetas excluidas de los análisis", "{} Ordner von Analysen ausgeschlossen"]),
+            ("{} dossiers vides supprimés", ["{} empty folders deleted", "{} carpetas vacías eliminadas", "{} leere Ordner gelöscht"]),
+            ("{} dossiers vides, sans aucun fichier", ["{} empty folders, with no file at all", "{} carpetas vacías, sin ningún archivo", "{} leere Ordner, ohne jede Datei"]),
+            ("{} gardés (pas vides sur le disque)", ["{} kept (not empty on disk)", "{} conservadas (no vacías en el disco)", "{} behalten (auf dem Datenträger nicht leer)"]),
+            ("Analyse précédente illisible", ["Previous scan unreadable", "Análisis anterior ilegible", "Frühere Analyse nicht lesbar"]),
+            ("Chaque dossier est vérifié de nouveau sur le disque. Ceux qui contiennent un fichier, une jonction ou un lien sont gardés, comme les dossiers du système.", ["Each folder is checked again on disk. Those holding a file, a junction or a link are kept, as are system folders.", "Cada carpeta se comprueba de nuevo en el disco. Las que contienen un archivo, una unión o un enlace se conservan, igual que las carpetas del sistema.", "Jeder Ordner wird erneut auf dem Datenträger geprüft. Ordner mit einer Datei, einer Verzeichnisverbindung oder einem Link bleiben erhalten, ebenso Systemordner."]),
+            ("Doublons : comparaison d'échantillons… {} %", ["Duplicates: comparing samples… {}%", "Duplicados: comparando muestras… {} %", "Duplikate: Stichproben werden verglichen… {} %"]),
+            ("Doublons : lecture des fichiers entiers… {} % ({} / {})", ["Duplicates: reading whole files… {}% ({} / {})", "Duplicados: leyendo archivos completos… {} % ({} / {})", "Duplikate: ganze Dateien werden gelesen… {} % ({} / {})"]),
+            ("Doublons vérifiés · {} fichiers non lus (en ligne uniquement, verrouillés ou modifiés)", ["Duplicates verified · {} files not read (online-only, locked or changed)", "Duplicados verificados · {} archivos no leídos (solo en línea, bloqueados o modificados)", "Duplikate geprüft · {} Dateien nicht gelesen (nur online, gesperrt oder geändert)"]),
+            ("Doublons vérifiés par empreinte", ["Duplicates verified by hash", "Duplicados verificados por huella", "Duplikate per Prüfsumme geprüft"]),
+            ("Exclusion retirée : visible à la prochaine analyse", ["Exclusion removed: visible at the next scan", "Exclusión quitada: visible en el próximo análisis", "Ausschluss entfernt: bei der nächsten Analyse sichtbar"]),
+            ("Export CSV…", ["CSV export…", "Exportación CSV…", "CSV-Export…"]),
+            ("Export impossible : {}", ["Export failed: {}", "No se pudo exportar: {}", "Export fehlgeschlagen: {}"]),
+            ("Exporté : {} lignes dans {}", ["Exported: {} rows to {}", "Exportado: {} filas en {}", "Exportiert: {} Zeilen nach {}"]),
+            ("Suppression des dossiers vides…", ["Deleting empty folders…", "Eliminando carpetas vacías…", "Leere Ordner werden gelöscht…"]),
+            ("À propos", ["About", "Acerca de", "Über"]),
+            ("baisse", ["shrank", "bajada", "gesunken"]),
+            ("Code source, problèmes et idées (GitHub)", ["Source code, issues and ideas (GitHub)", "Código fuente, problemas e ideas (GitHub)", "Quellcode, Probleme und Ideen (GitHub)"]),
+            ("Comment brancher le serveur MCP", ["How to connect the MCP server", "Cómo conectar el servidor MCP", "MCP-Server anbinden"]),
+            ("Compare avec une analyse d'un autre jour. diskray en garde une par jour (les six dernières) quand « Garder les analyses entre deux lancements » est coché : revenez un autre jour.", ["Compares with a scan from another day. diskray keeps one per day (the last six) when “Keep between launches” is ticked: come back another day.", "Compara con un análisis de otro día. diskray guarda uno por día (los seis últimos) si «Conservar entre dos inicios» está marcado: vuelva otro día.", "Vergleicht mit einer Analyse von einem anderen Tag. diskray behält eine pro Tag (die letzten sechs), wenn „Zwischen Starts behalten“ aktiviert ist: Schauen Sie an einem anderen Tag wieder vorbei."]),
+            ("Couleur : {}", ["Color: {}", "Color: {}", "Farbe: {}"]),
+            ("Depuis le {}", ["Since {}", "Desde el {}", "Seit {}"]),
+            ("Dernière modification", ["Last modified", "Última modificación", "Letzte Änderung"]),
+            ("diskray {} · licence MIT", ["diskray {} · MIT license", "diskray {} · licencia MIT", "diskray {} · MIT-Lizenz"]),
+            ("Dossiers exclus", ["Excluded folders", "Carpetas excluidas", "Ausgeschlossene Ordner"]),
+            ("Évolution depuis le {}", ["Change since {}", "Evolución desde el {}", "Veränderung seit {}"]),
+            ("Évolution", ["Change over time", "Evolución", "Veränderung"]),
+            ("Exclure", ["Exclude", "Excluir", "Ausschließen"]),
+            ("Export CSV du dossier affiché", ["CSV export of the folder shown", "Exportación CSV de la carpeta mostrada", "CSV-Export des angezeigten Ordners"]),
+            ("Exporter", ["Export", "Exportar", "Exportieren"]),
+            ("Fichier bien plus court, plus facile à lire pour une IA", ["Much shorter file, easier for an AI to read", "Archivo mucho más corto, más fácil de leer para una IA", "Viel kürzere Datei, für eine KI leichter zu lesen"]),
+            ("hausse · nouveau", ["grew · new", "subida · nuevo", "gewachsen · neu"]),
+            ("Ni comptés, ni affichés, ni parcourus. Un chemin complet (D:\\Sauvegardes) ou un nom de dossier, avec * au besoin (node_modules, *.cache).", ["Not counted, shown or walked. A full path (D:\\Backups) or a folder name, with * if needed (node_modules, *.cache).", "Ni contadas, ni mostradas, ni recorridas. Una ruta completa (D:\\Copias) o un nombre de carpeta, con * si hace falta (node_modules, *.cache).", "Weder gezählt noch angezeigt noch durchsucht. Ein vollständiger Pfad (D:\\Sicherungen) oder ein Ordnername, bei Bedarf mit * (node_modules, *.cache)."]),
+            ("node_modules, D:\\Sauvegardes…", ["node_modules, D:\\Backups…", "node_modules, D:\\Copias…", "node_modules, D:\\Sicherungen…"]),
+            ("Orange : a grossi · bleu : a diminué · violet : nouveau · gris : inchangé", ["Orange: grew · blue: shrank · purple: new · gray: unchanged", "Naranja: creció · azul: disminuyó · violeta: nuevo · gris: sin cambios", "Orange: gewachsen · Blau: geschrumpft · Violett: neu · Grau: unverändert"]),
+            ("Réglages", ["Settings", "Ajustes", "Einstellungen"]),
+            ("Retirer (visible à la prochaine analyse)", ["Remove (visible at the next scan)", "Quitar (visible en el próximo análisis)", "Entfernen (bei der nächsten Analyse sichtbar)"]),
+            ("Seulement ce qui pèse 100 Mo et plus…", ["Only items of 100 MB or more…", "Solo lo que pesa 100 MB o más…", "Nur Elemente ab 100 MB…"]),
+            ("Soutenir diskray (Ko-fi)", ["Support diskray (Ko-fi)", "Apoyar diskray (Ko-fi)", "diskray unterstützen (Ko-fi)"]),
+            ("Tout le contenu…", ["Everything…", "Todo el contenido…", "Gesamter Inhalt…"]),
+            ("Un assistant qui tourne sur ce PC (Claude Code, Codex, Cursor…) n'a pas besoin d'export : le serveur MCP de diskray (diskray-cli mcp) lui donne les tailles directement.", ["An assistant running on this PC (Claude Code, Codex, Cursor…) needs no export: diskray's MCP server (diskray-cli mcp) gives it the sizes directly.", "Un asistente que se ejecuta en este PC (Claude Code, Codex, Cursor…) no necesita exportación: el servidor MCP de diskray (diskray-cli mcp) le da los tamaños directamente.", "Ein Assistent, der auf diesem PC läuft (Claude Code, Codex, Cursor…), braucht keinen Export: Der MCP-Server von diskray (diskray-cli mcp) liefert ihm die Größen direkt."]),
+            ("Une analyse par jour est aussi gardée (les six dernières) : Couleur > Évolution montre ce qui a grossi depuis.", ["One scan per day is also kept (the last six): Color > Change over time shows what grew since.", "También se guarda un análisis por día (los seis últimos): Color > Evolución muestra lo que ha crecido desde entonces.", "Außerdem wird eine Analyse pro Tag behalten (die letzten sechs): Farbe > Veränderung zeigt, was seitdem gewachsen ist."]),
+            ("Une ligne par dossier et par fichier de 256 Mo et plus : chemin complet, tailles en octets, nombre de fichiers, date. Pour un tableur, ou à joindre dans un chat avec une IA.", ["One row per folder and per file of 256 MB or more: full path, sizes in bytes, file count, date. For a spreadsheet, or to attach in a chat with an AI.", "Una fila por carpeta y por archivo de 256 MB o más: ruta completa, tamaños en bytes, número de archivos, fecha. Para una hoja de cálculo, o para adjuntar en un chat con una IA.", "Eine Zeile pro Ordner und pro Datei ab 256 MB: vollständiger Pfad, Größen in Bytes, Anzahl der Dateien, Datum. Für eine Tabellenkalkulation oder zum Anhängen in einem Chat mit einer KI."]),
+            ("{} copies confirmées · {} récupérables", ["{} confirmed copies · {} recoverable", "{} copias confirmadas · {} recuperables", "{} bestätigte Kopien · {} freizugeben"]),
+            ("{} copies probables · {}", ["{} likely copies · {}", "{} copias probables · {}", "{} wahrscheinliche Kopien · {}"]),
+            ("1 copie confirmée · {} récupérables", ["1 confirmed copy · {} recoverable", "1 copia confirmada · {} recuperables", "1 bestätigte Kopie · {} freizugeben"]),
+            ("1 copie probable · {}", ["1 likely copy · {}", "1 copia probable · {}", "1 wahrscheinliche Kopie · {}"]),
+            ("Lit les fichiers de même taille (quel que soit le nom) et ne garde que ceux au contenu identique (SHA-256). Les fichiers OneDrive en ligne uniquement ne sont pas téléchargés.", ["Reads files of the same size (whatever their name) and keeps only those with identical content (SHA-256). OneDrive online-only files are not downloaded.", "Lee los archivos del mismo tamaño (sea cual sea su nombre) y solo conserva los de contenido idéntico (SHA-256). Los archivos de OneDrive solo en línea no se descargan.", "Liest Dateien gleicher Größe (unabhängig vom Namen) und behält nur die mit identischem Inhalt (SHA-256). Reine Online-Dateien von OneDrive werden nicht heruntergeladen."]),
+            ("Supprimer les dossiers vides", ["Delete empty folders", "Eliminar carpetas vacías", "Leere Ordner löschen"]),
+            ("Vérifier par empreinte", ["Verify by hash", "Verificar por huella", "Per Prüfsumme prüfen"]),
+            ("+{} depuis le {}", ["+{} since {}", "+{} desde el {}", "+{} seit {}"]),
+            ("−{} depuis le {}", ["−{} since {}", "−{} desde el {}", "−{} seit {}"]),
+            ("Inchangé depuis le {}", ["Unchanged since {}", "Sin cambios desde el {}", "Unverändert seit {}"]),
+            ("Nouveau depuis le {}", ["New since {}", "Nuevo desde el {}", "Neu seit {}"]),
+            ("Exclure des analyses", ["Exclude from scans", "Excluir de los análisis", "Von Analysen ausschließen"]),
+            ("Exporter en CSV…", ["Export to CSV…", "Exportar a CSV…", "Als CSV exportieren…"]),
         ];
         rows.iter().copied().collect()
     })
@@ -631,14 +687,18 @@ mod tests {
     /// Littéraux passés à `tr("…")` / `trf("…", …)` dans `src`, décodés comme Rust le ferait.
     fn keys_in(src: &str) -> Vec<String> {
         let mut out = Vec::new();
-        for pat in ["tr(\"", "trf(\""] {
+        for pat in ["tr(", "trf("] {
             for (i, _) in src.match_indices(pat) {
                 let before = src[..i].chars().next_back();
                 if before.is_some_and(|c| c.is_alphanumeric() || c == '_') {
                     continue;
                 }
+                // Le texte peut commencer à la ligne suivante (cargo fmt).
+                let Some(rest) = src[i + pat.len()..].trim_start().strip_prefix('"') else {
+                    continue;
+                };
                 let mut key = String::new();
-                let mut chars = src[i + pat.len()..].chars();
+                let mut chars = rest.chars();
                 while let Some(c) = chars.next() {
                     match c {
                         '"' => break,
@@ -676,12 +736,14 @@ mod tests {
         assert!(files.len() > 10);
         let mut missing = Vec::new();
         for f in files {
-            let text = std::fs::read_to_string(&f).unwrap();
+            let text = std::fs::read_to_string(&f).unwrap().replace("\r\n", "\n");
             // Les tests utilisent exprès des textes sans traduction.
             let code = text.split("#[cfg(test)]").next().unwrap_or_default();
             for k in keys_in(code) {
                 if !table().contains_key(k.as_str()) {
                     missing.push(format!("{}: {k:?}", f.display()));
+                } else if !zh_table().contains_key(k.as_str()) {
+                    missing.push(format!("{} (zh): {k:?}", f.display()));
                 }
             }
         }
@@ -691,8 +753,11 @@ mod tests {
             missing.join("\n")
         );
         assert_eq!(
-            keys_in(r#"x.tr("a\"b\\c\n") ctr("no") trf("d {}", &[&1])"#),
-            ["a\"b\\c\n", "d {}"]
+            keys_in(
+                r#"x.tr("a\"b\\c\n") ctr("no") trf("d {}", &[&1]) tr(x) tr(
+                "e")"#
+            ),
+            ["a\"b\\c\n", "e", "d {}"]
         );
     }
 }

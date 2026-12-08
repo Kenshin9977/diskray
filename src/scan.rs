@@ -194,6 +194,14 @@ pub fn check_target(root: &Path) -> Result<(), ScanError> {
 /// Choisit la méthode selon la cible : image .vhdx, distribution WSL, lecteur, dossier.
 /// Lecteur entier en admin sur NTFS : lecture de la MFT ; sinon parcours des dossiers.
 pub fn scan_with_method(root: &Path, prog: &Progress) -> Result<Tree, ScanError> {
+    // Le parcours saute déjà les dossiers exclus ; la MFT et les images les lisent.
+    scan_raw(root, prog).map(|mut t| {
+        crate::exclude::apply(&mut t, &crate::exclude::rules());
+        t
+    })
+}
+
+fn scan_raw(root: &Path, prog: &Progress) -> Result<Tree, ScanError> {
     check_target(root)?;
     if is_all(root) {
         return scan_many(&all_drives(), crate::i18n::tr("Tous les lecteurs"), prog);
@@ -252,6 +260,8 @@ struct Ctx<'a> {
     with_id: bool,
     /// Le dossier de départ seulement, sans descendre dans ses sous-dossiers.
     shallow: bool,
+    /// Dossiers exclus des analyses (`exclude`).
+    rules: crate::exclude::Rules,
 }
 
 /// Sous la racine d'une distribution WSL : /proc, /sys, /dev, /run sont virtuels
@@ -297,6 +307,7 @@ fn walk_tree(
         skip_root,
         with_id: supports_ids(&wpath),
         shallow: false,
+        rules: crate::exclude::rules(),
     };
 
     let pool = rayon::ThreadPoolBuilder::new()
@@ -332,6 +343,7 @@ pub fn scan_shallow(dir: &str, method: Method) -> Result<Tree, u32> {
         skip_root: Vec::new(),
         with_id: false,
         shallow: true,
+        rules: crate::exclude::rules(),
     };
     walk(&ctx, 0, &wpath);
     let tree = ctx
@@ -374,6 +386,14 @@ fn walk(ctx: &Ctx, idx: u32, path: &[u16]) {
                         return;
                     }
                     if idx == 0 && ctx.skip_root.iter().any(|s| s.as_slice() == name) {
+                        return;
+                    }
+                    if !ctx.rules.is_empty()
+                        && ctx.rules.skips(
+                            &String::from_utf16_lossy(path),
+                            &String::from_utf16_lossy(name),
+                        )
+                    {
                         return;
                     }
                     subdirs.push((id, name.to_vec()));

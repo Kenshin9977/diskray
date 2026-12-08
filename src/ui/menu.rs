@@ -29,6 +29,10 @@ pub enum Action {
     Preview(u32),
     /// Renommer (F2).
     Rename(u32),
+    /// Exclure ce dossier des analyses.
+    Exclude(u32),
+    /// Exporter ce dossier en CSV.
+    Export(u32),
 }
 
 /// `marked` : l'élément est dans la sélection.
@@ -79,6 +83,20 @@ pub fn context_items(ui: &mut egui::Ui, tree: &Tree, n: u32, marked: bool, acts:
             egui::Button::new(tr("Rafraîchir ce dossier")).shortcut_text("F5"),
             Action::Refresh(n),
         );
+    }
+    if kind == Kind::Dir {
+        item(
+            ui,
+            egui::Button::new(tr("Exporter en CSV…")),
+            Action::Export(n),
+        );
+    }
+    if kind == Kind::Dir && n != 0 {
+        item(
+            ui,
+            egui::Button::new(tr("Exclure des analyses")),
+            Action::Exclude(n),
+        )
     }
     if kind == Kind::File && !tree.method.is_image() && has_vhdx_ext(Path::new(tree.name(n))) {
         item(

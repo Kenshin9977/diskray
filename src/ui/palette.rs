@@ -1,6 +1,7 @@
 //! Couleurs de la carte, des anneaux, des bandes et des icônes : une teinte par
 //! branche de premier niveau, ou une couleur selon l'âge.
 
+use diskray::compare::{Before, Delta};
 use diskray::filter::Mask;
 use diskray::i18n::{fnum, tr, trf};
 use diskray::tree::{Kind, NONE, Tree};
@@ -30,6 +31,8 @@ pub enum ColorBy {
     Folder,
     /// Date de dernière modification : récent en gris, ancien en ambre vif.
     Age,
+    /// Écart avec une analyse précédente : hausse en orange, baisse en bleu, nouveau en violet.
+    Change,
 }
 
 fn hash(s: &str) -> u32 {
@@ -105,6 +108,39 @@ pub fn age_ramp() -> [Color32; 4] {
     [20.0, 120.0, 500.0, 1800.0].map(|d: f32| color32(age_color(now - (d * 86_400.0) as u32, now)))
 }
 
+/// Évolution : gris si stable, orange si en hausse, bleu si en baisse (plus vif selon le
+/// rapport), violet si nouveau.
+fn change_color(cur: u64, before: Before) -> [f32; 3] {
+    match before {
+        Before::Unknown => [0.30, 0.31, 0.33],
+        Before::New => hsl(285.0, 50.0, 56.0),
+        Before::Size(b) if b == cur => [0.27, 0.28, 0.30],
+        Before::Size(b) => {
+            let (hi, lo) = (cur.max(b) as f32, cur.min(b).max(1) as f32);
+            // Un écart de 2 % à peine teinté, × 8 et plus au maximum.
+            let t = ((hi / lo).log2() / 3.0).clamp(0.0, 1.0).sqrt().max(0.15);
+            if cur > b {
+                hsl(26.0, 25.0 + 65.0 * t, 32.0 + 24.0 * t)
+            } else {
+                hsl(208.0, 25.0 + 55.0 * t, 32.0 + 22.0 * t)
+            }
+        }
+    }
+}
+
+/// Légende « Évolution » : baisse forte, baisse, stable, hausse, hausse forte, nouveau.
+pub fn change_ramp() -> [Color32; 6] {
+    [
+        change_color(1, Before::Size(8)),
+        change_color(10, Before::Size(13)),
+        change_color(5, Before::Size(5)),
+        change_color(13, Before::Size(10)),
+        change_color(8, Before::Size(1)),
+        change_color(1, Before::New),
+    ]
+    .map(color32)
+}
+
 /// « 3 mois » : âge lisible d'une date de modification.
 pub fn age_text(mtime: u32) -> Option<String> {
     if mtime == 0 {
@@ -142,6 +178,7 @@ pub struct Colorer<'a> {
     pal: Ranks,
     by: ColorBy,
     now: u32,
+    delta: Option<&'a Delta>,
 }
 
 impl<'a> Colorer<'a> {
@@ -153,7 +190,13 @@ impl<'a> Colorer<'a> {
             pal: ranks(tree, anchor),
             by,
             now: now(),
+            delta: None,
         }
+    }
+
+    pub fn with_delta(mut self, delta: Option<&'a Delta>) -> Self {
+        self.delta = delta;
+        self
     }
 
     pub fn with_mask(mut self, mask: Option<&'a Mask>) -> Self {
@@ -212,6 +255,21 @@ impl<'a> Colorer<'a> {
                     hatch: kind == Kind::Files,
                 }
             }
+            ColorBy::Change => {
+                let before = self.delta.map_or(Before::Unknown, |d| d.before(n));
+                let base = change_color(t.size(n), before);
+                let k = if kind == Kind::Files {
+                    0.75
+                } else {
+                    1.0 + j * 0.008
+                };
+                Paint {
+                    fill: base.map(|v| v * k),
+                    bg: [0.14, 0.15, 0.17],
+                    head: [0.20, 0.22, 0.24],
+                    hatch: kind == Kind::Files,
+                }
+            }
         }
     }
 
@@ -233,7 +291,7 @@ impl<'a> Colorer<'a> {
                     hsl(h, 46.0, 32.0 + d * 7.0 + jitter(t, n))
                 }
             }
-            ColorBy::Age => self.paint_raw(n).fill,
+            ColorBy::Age | ColorBy::Change => self.paint_raw(n).fill,
         }
     }
 }

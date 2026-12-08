@@ -29,6 +29,8 @@ pub struct Decor<'a> {
     pub motion: bool,
     /// Info-bulle au survol (coupée quand l'aperçu est ouvert).
     pub tooltips: bool,
+    /// Comparaison avec une analyse précédente (couleur « Évolution »).
+    pub delta: Option<&'a diskray::compare::Delta>,
 }
 
 /// Ce dont dépend l'image : dossier affiché, taille de la zone, échelle, couleurs, filtre.
@@ -179,7 +181,9 @@ impl MapView {
             ((area.width() * ppp).round() as usize).max(1),
             ((area.height() * ppp).round() as usize).max(1),
         ];
-        let col = Colorer::new(tree, view, by).with_mask(d.mask);
+        let col = Colorer::new(tree, view, by)
+            .with_mask(d.mask)
+            .with_delta(d.delta);
         let paints: Vec<_> = self.layout.iter().map(|it| col.paint(it.node)).collect();
         self.fills = paints.iter().map(|p| p.fill).collect();
         let buf = treemap::render(
@@ -470,7 +474,7 @@ pub fn interact(
 ) -> Vec<Action> {
     let marked = d.marked;
     let resp = match hovered {
-        Some(n) if d.tooltips => resp.on_hover_ui_at_pointer(|ui| tooltip(ui, tree, n)),
+        Some(n) if d.tooltips => resp.on_hover_ui_at_pointer(|ui| tooltip(ui, tree, n, d.delta)),
         _ => resp,
     };
     let mut acts = Vec::new();
@@ -498,7 +502,7 @@ pub fn interact(
     acts
 }
 
-pub fn tooltip(ui: &mut egui::Ui, tree: &Tree, n: u32) {
+pub fn tooltip(ui: &mut egui::Ui, tree: &Tree, n: u32, delta: Option<&diskray::compare::Delta>) {
     let kind = match tree.kind(n) {
         Kind::Dir => tr("Dossier"),
         Kind::Files => tr("Fichiers de ce dossier"),
@@ -526,6 +530,22 @@ pub fn tooltip(ui: &mut egui::Ui, tree: &Tree, n: u32) {
         && let Some(e) = tree.ext(n)
     {
         ui.label(trf("Surtout des .{}", &[&ext_str(&e)]));
+    }
+    if let Some(d) = delta {
+        use diskray::compare::Before;
+        let since = diskray::export::iso_date(d.at as u32);
+        let since = since.get(..10).unwrap_or_default();
+        let cur = tree.size(n);
+        let line = match d.before(n) {
+            Before::New => trf("Nouveau depuis le {}", &[&since]),
+            Before::Size(b) if b == cur => trf("Inchangé depuis le {}", &[&since]),
+            Before::Size(b) if cur > b => trf("+{} depuis le {}", &[&fmt_size(cur - b), &since]),
+            Before::Size(b) => trf("−{} depuis le {}", &[&fmt_size(b - cur), &since]),
+            Before::Unknown => String::new(),
+        };
+        if !line.is_empty() {
+            ui.label(RichText::new(line).strong());
+        }
     }
     if let Some(age) = age_text(tree.mtime(n)) {
         let line = if tree.kind(n) == Kind::File {

@@ -46,7 +46,13 @@
   are read again.
 - **Clean-up ideas**: `node_modules`, caches, `Temp`, `Windows.old`, files of 1 GB and more,
   nothing touched for two years, archives and disk images, big duplicate files. One click lights them
-  up on the map.
+  up on the map. Duplicates can be confirmed by hash, and empty folders removed in one click (a
+  folder holding a junction or a link is left alone).
+- **What grew since last week**: diskray keeps one scan per day (the last six). *Colour › Change
+  over time* paints what grew in orange, what shrank in blue and what is new in purple.
+- **Ask an AI**: an assistant running on your PC (Claude Code, Codex, Cursor…) asks diskray's
+  [MCP server](doc/command-line.md#mcp-server) directly, no export needed. For a chat in the
+  browser, **Export** writes a CSV to attach: one row per folder, full path, sizes in bytes.
 - **Deletion that explains itself**: when Windows refuses, diskray says which program holds the file,
   whether that `pagefile.sys` belongs to an old Windows, and what to do, down to a one-click forced
   delete as administrator. Recycle Bin deletions can be undone for 10 seconds.
@@ -86,7 +92,8 @@ signature (see [Updates and network](doc/updates-and-network.md)).
 ## Use
 
 Pick a drive in the sidebar, drop a folder on the window, or right-click a folder in Explorer.
-Then:
+Top right: the view (map, rings, bands), the colour, the CSV export and the settings (language,
+displayed size, excluded folders, saved scans, updates). Then:
 
 | | |
 |---|---|
@@ -105,8 +112,8 @@ Then:
 
 | Page | What is in it |
 |---|---|
-| [Features](doc/features.md) | views and colours, moving around, the filter syntax, clean-up ideas, selection and deletion, coming back to a drive, WSL |
-| [Command line and MCP](doc/command-line.md) | `diskray-cli`, the MCP server for AI agents, environment variables |
+| [Features](doc/features.md) | views and colours, moving around, the filter syntax, clean-up ideas, duplicates and empty folders, selection and deletion, change over time, excluded folders, CSV export, WSL |
+| [Command line and MCP](doc/command-line.md) | `diskray-cli`, CSV export, the MCP server for AI agents (and when a CSV is enough), environment variables |
 | [Updates and network](doc/updates-and-network.md) | the update check, what stays on your computer |
 | [Performance](doc/performance.md) | measurements, how scanning works with and without admin, what was tried |
 

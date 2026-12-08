@@ -107,13 +107,20 @@ struct Node {
     /// Dossier : la plus récente de ses petits fichiers (« [fichiers] »).
     own_mtime: u32,
     name_len: u16,
-    is_file: bool,
+    /// `FILE`, `GONE`.
+    flags: u8,
     /// Dossier : extension qui pèse le plus parmi ses petits fichiers (indice dans
     /// `Tree::ext_names`, 0 si inconnue). Loge dans le remplissage : 48 octets.
     own_ext: u8,
 }
 
 const _: () = assert!(size_of::<Node>() == 48);
+
+/// `Node::flags` : un gros fichier (sinon un dossier).
+const FILE: u8 = 1;
+/// `Node::flags` : retiré de l'arbre (supprimé sur le disque, ou exclu des analyses). Il
+/// reste à sa place, à zéro, mais n'est plus parcouru : un dossier retiré n'est pas vide.
+const GONE: u8 = 2;
 
 impl Node {
     fn new_dir(parent: u32, Name(name_off, name_len): Name) -> Node {
@@ -128,7 +135,7 @@ impl Node {
             mtime: 0,
             own_mtime: 0,
             name_len,
-            is_file: false,
+            flags: 0,
             own_ext: 0,
         }
     }
@@ -150,9 +157,15 @@ impl Node {
             mtime,
             own_mtime: 0,
             name_len,
-            is_file: true,
+            flags: FILE,
             own_ext: 0,
         }
+    }
+    fn is_file(&self) -> bool {
+        self.flags & FILE != 0
+    }
+    fn is_gone(&self) -> bool {
+        self.flags & GONE != 0
     }
     fn add(&mut self, size: u64, alloc: u64, files: u32) {
         self.size += size;
@@ -470,7 +483,7 @@ impl Builder {
         let mut dirs = 0u64;
         for i in (0..len).rev() {
             let n = *store.get(i);
-            if !n.is_file {
+            if !n.is_file() {
                 dirs += 1;
             }
             if i > 0 {
@@ -566,6 +579,7 @@ impl Tree {
 
     /// Remet un élément retiré par `remove` (restauré depuis la Corbeille).
     pub fn restore(&mut self, id: u32, (size, alloc, files): (u64, u64, u32)) {
+        self.store.get_mut(id).flags &= !GONE;
         let mut p = id;
         while p != NONE {
             let m = self.store.get_mut(p);
@@ -594,7 +608,7 @@ impl Tree {
         while let Some(d) = stack.pop() {
             old_dirs += 1;
             for c in self.children(d) {
-                if !self.n(c).is_file {
+                if !self.n(c).is_file() {
                     stack.push(c);
                 }
             }
@@ -675,7 +689,7 @@ impl Tree {
         }
         let mut olds: HashMap<String, u32> = self
             .children(at)
-            .filter(|&c| !self.store.get(c).is_file)
+            .filter(|&c| !self.store.get(c).is_file() && !self.store.get(c).is_gone())
             .map(|c| (self.name(c).to_lowercase(), c))
             .collect();
         let r = *sub.store.get(0);
@@ -686,7 +700,7 @@ impl Tree {
             let s = *sub.store.get(i);
             let name = sub.name(i);
             let id = self.store.len() as u32;
-            let old = (!s.is_file)
+            let old = (!s.is_file())
                 .then(|| olds.remove(&name.to_lowercase()))
                 .flatten();
             if let Some(o) = old {
@@ -707,7 +721,7 @@ impl Tree {
                 n.name_len = nm.1;
                 n.own_ext = 0;
                 self.store.push(n);
-                if !s.is_file {
+                if !s.is_file() {
                     fresh.push(id);
                 }
             }
@@ -723,7 +737,7 @@ impl Tree {
         let mut stack: Vec<u32> = olds.into_values().collect();
         while let Some(d) = stack.pop() {
             gone_dirs += 1;
-            stack.extend(self.children(d).filter(|&c| !self.store.get(c).is_file));
+            stack.extend(self.children(d).filter(|&c| !self.store.get(c).is_file()));
         }
         let mut ids: HashMap<Ext, u8> = self
             .ext_names
@@ -793,7 +807,7 @@ impl Tree {
         }
         while x != 0 {
             let p = self.store.get(x).parent;
-            if p == NONE || !self.children(p).contains(&x) {
+            if p == NONE || self.store.get(x).is_gone() || !self.children(p).contains(&x) {
                 return false;
             }
             x = p;
@@ -866,7 +880,7 @@ impl Tree {
     pub fn kind(&self, id: u32) -> Kind {
         if Self::is_virtual(id) {
             Kind::Files
-        } else if self.n(id).is_file {
+        } else if self.n(id).is_file() {
             Kind::File
         } else {
             Kind::Dir
@@ -961,12 +975,13 @@ impl Tree {
         false
     }
 
-    /// Retire un dossier ou un gros fichier après suppression sur le disque.
+    /// Retire un dossier ou un gros fichier (supprimé sur le disque, ou exclu).
     pub fn remove(&mut self, id: u32) {
-        if Self::is_virtual(id) {
+        if Self::is_virtual(id) || self.store.get(id).is_gone() {
             return;
         }
         let n = *self.store.get(id);
+        self.store.get_mut(id).flags |= GONE;
         let mut p = id;
         while p != NONE {
             let m = self.store.get_mut(p);
@@ -1003,7 +1018,7 @@ impl Tree {
                     let (s, a, f) = self.own(d);
                     add(self.ext(d | FILES_BIT), s, a, f);
                     for c in self.children(d) {
-                        if self.n(c).is_file {
+                        if self.n(c).is_file() {
                             add(self.ext(c), self.logical(c), self.alloc_size(c), 1);
                         } else {
                             stack.push(c);
@@ -1037,9 +1052,14 @@ impl Tree {
         let mut k = 0;
         while let Some(&i) = v.get(k) {
             k += 1;
-            v.extend(self.children(i));
+            v.extend(self.children(i).filter(|&c| !self.store.get(c).is_gone()));
         }
         v
+    }
+
+    /// Retiré par `remove` (supprimé, exclu).
+    pub fn is_gone(&self, id: u32) -> bool {
+        !Self::is_virtual(id) && self.n(id).is_gone()
     }
 
     /// Tous les enfants réels (dossiers et gros fichiers), même vides, sans « [fichiers] ».

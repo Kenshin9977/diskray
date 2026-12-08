@@ -133,7 +133,7 @@ fn pack(t: &Tree) -> Vec<u8> {
     put_col(&mut out, &col4(&|_, x| x.own_mtime));
     let lens: Vec<[u8; 2]> = nodes().map(|(_, x)| x.name_len.to_le_bytes()).collect();
     put_col(&mut out, &lens);
-    out.extend(nodes().map(|(_, x)| u8::from(x.is_file)));
+    out.extend(nodes().map(|(_, x)| x.flags));
     out.extend(nodes().map(|(_, x)| x.own_ext));
     out
 }
@@ -235,7 +235,7 @@ fn unpack(b: &[u8]) -> Option<Tree> {
     let mtime = r.col::<4>(n)?;
     let own_mtime = r.col::<4>(n)?;
     let name_len = r.col::<2>(n)?;
-    let is_file = r.take(n)?;
+    let flags = r.take(n)?;
     let own_ext = r.take(n)?;
     if !r.0.is_empty() {
         return None;
@@ -259,7 +259,7 @@ fn unpack(b: &[u8]) -> Option<Tree> {
         let chunk = store.names.get((o >> NAME_CHUNK_BITS) as usize)?;
         let start = o as usize & (NAME_CHUNK - 1);
         let name_ok = chunk.get(start..start + usize::from(len)).is_some();
-        if !p_ok || !kids_ok || !name_ok || is_file[i] > 1 {
+        if !p_ok || !kids_ok || !name_ok || flags[i] > 3 {
             return None;
         }
         if usize::from(own_ext[i]) >= ext_names.len() {
@@ -276,7 +276,7 @@ fn unpack(b: &[u8]) -> Option<Tree> {
             mtime: u32::from_le_bytes(mtime[i]),
             own_mtime: u32::from_le_bytes(own_mtime[i]),
             name_len: len,
-            is_file: is_file[i] == 1,
+            flags: flags[i],
             own_ext: own_ext[i],
         });
     }

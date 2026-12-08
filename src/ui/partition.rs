@@ -105,7 +105,9 @@ impl PartView {
         }
         self.key = Some(key);
         self.segs.clear();
-        let col = Colorer::new(tree, view, by).with_mask(d.mask);
+        let col = Colorer::new(tree, view, by)
+            .with_mask(d.mask)
+            .with_delta(d.delta);
         let mut mesh = Mesh::default();
         match mode {
             Mode::Rings => {
