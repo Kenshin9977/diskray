@@ -296,6 +296,22 @@ msgid "Raccourcis clavier (?)"
 msgstr "Tastenkürzel (?)"
 
 #: src/app.rs
+msgid "Masquer le panneau de gauche (Ctrl+B)"
+msgstr "Linken Bereich ausblenden (Strg+B)"
+
+#: src/app.rs
+msgid "Afficher le panneau de gauche (Ctrl+B)"
+msgstr "Linken Bereich einblenden (Strg+B)"
+
+#: src/app.rs
+msgid "Masquer le panneau de droite (Ctrl+Alt+B)"
+msgstr "Rechten Bereich ausblenden (Strg+Alt+B)"
+
+#: src/app.rs
+msgid "Afficher le panneau de droite (Ctrl+Alt+B)"
+msgstr "Rechten Bereich einblenden (Strg+Alt+B)"
+
+#: src/app.rs
 msgid "Analyses enregistrées effacées"
 msgstr "Gespeicherte Analysen gelöscht"
 
@@ -1274,6 +1290,14 @@ msgstr "Alt+← / Alt+→"
 #: src/ui/panels.rs
 msgid "Précédent / suivant"
 msgstr "Zurück / vor"
+
+#: src/ui/panels.rs
+msgid "Ctrl+B / Ctrl+Alt+B"
+msgstr "Strg+B / Strg+Alt+B"
+
+#: src/ui/panels.rs
+msgid "Masquer ou afficher le panneau de gauche / de droite"
+msgstr "Linken / rechten Bereich aus- oder einblenden"
 
 #: src/ui/panels.rs
 msgid "Aperçu de l'élément survolé ou choisi"

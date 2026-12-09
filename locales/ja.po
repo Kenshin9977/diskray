@@ -296,6 +296,22 @@ msgid "Raccourcis clavier (?)"
 msgstr "キーボード ショートカット（?）"
 
 #: src/app.rs
+msgid "Masquer le panneau de gauche (Ctrl+B)"
+msgstr "左パネルを隠す (Ctrl+B)"
+
+#: src/app.rs
+msgid "Afficher le panneau de gauche (Ctrl+B)"
+msgstr "左パネルを表示 (Ctrl+B)"
+
+#: src/app.rs
+msgid "Masquer le panneau de droite (Ctrl+Alt+B)"
+msgstr "右パネルを隠す (Ctrl+Alt+B)"
+
+#: src/app.rs
+msgid "Afficher le panneau de droite (Ctrl+Alt+B)"
+msgstr "右パネルを表示 (Ctrl+Alt+B)"
+
+#: src/app.rs
 msgid "Analyses enregistrées effacées"
 msgstr "保存されたスキャンを削除しました"
 
@@ -1274,6 +1290,14 @@ msgstr "Alt+← / Alt+→"
 #: src/ui/panels.rs
 msgid "Précédent / suivant"
 msgstr "戻る / 進む"
+
+#: src/ui/panels.rs
+msgid "Ctrl+B / Ctrl+Alt+B"
+msgstr "Ctrl+B / Ctrl+Alt+B"
+
+#: src/ui/panels.rs
+msgid "Masquer ou afficher le panneau de gauche / de droite"
+msgstr "左 / 右パネルの表示を切り替え"
 
 #: src/ui/panels.rs
 msgid "Aperçu de l'élément survolé ou choisi"

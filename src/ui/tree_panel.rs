@@ -109,6 +109,7 @@ impl TreePanel {
         view: u32,
         selected: Option<u32>,
         marked: &[u32],
+        open: &mut bool,
     ) -> Vec<Action> {
         let rows = self.rows(tree);
         let scroll_row = self
@@ -134,7 +135,9 @@ impl TreePanel {
                 top: 0,
                 bottom: 8,
             }))
-            .show(ui, |ui| {
+            // Tiré au-delà de sa largeur minimale, le panneau se replie ; double-clic sur son
+            // bord : idem. Replié, il garde une poignée pour le rouvrir en tirant.
+            .show_collapsible(ui, open, |ui| {
                 Frame::new()
                     .fill(CARD)
                     .stroke(Stroke::new(1.0, LINE))

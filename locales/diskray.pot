@@ -292,6 +292,22 @@ msgid "Raccourcis clavier (?)"
 msgstr ""
 
 #: src/app.rs
+msgid "Masquer le panneau de gauche (Ctrl+B)"
+msgstr ""
+
+#: src/app.rs
+msgid "Afficher le panneau de gauche (Ctrl+B)"
+msgstr ""
+
+#: src/app.rs
+msgid "Masquer le panneau de droite (Ctrl+Alt+B)"
+msgstr ""
+
+#: src/app.rs
+msgid "Afficher le panneau de droite (Ctrl+Alt+B)"
+msgstr ""
+
+#: src/app.rs
 msgid "Analyses enregistrées effacées"
 msgstr ""
 
@@ -1269,6 +1285,14 @@ msgstr ""
 
 #: src/ui/panels.rs
 msgid "Précédent / suivant"
+msgstr ""
+
+#: src/ui/panels.rs
+msgid "Ctrl+B / Ctrl+Alt+B"
+msgstr ""
+
+#: src/ui/panels.rs
+msgid "Masquer ou afficher le panneau de gauche / de droite"
 msgstr ""
 
 #: src/ui/panels.rs

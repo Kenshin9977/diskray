@@ -416,6 +416,9 @@ pub struct App {
     upd: Upd,
     /// Vérification des mises à jour au démarrage.
     upd_auto: bool,
+    /// Panneaux latéraux affichés (gauche : lecteurs et pistes ; droite : arborescence).
+    /// Masqués, la carte prend toute la largeur. Gardé entre deux lancements.
+    panels: [bool; 2],
     /// « Garder les analyses entre deux lancements ».
     keep_scans: bool,
     /// Lancé en admin : rien n'est enregistré sur le disque.
@@ -499,6 +502,7 @@ impl App {
             center_rect: egui::Rect::NOTHING,
             upd: Upd::None,
             upd_auto: update::check_at_startup(),
+            panels: load_panels(),
             keep_scans: saved::enabled(),
             elevated: sys::is_elevated(),
             taskbar: None,
@@ -2021,6 +2025,14 @@ impl App {
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::F)) {
             self.finder.focus();
         }
+        // Ctrl+B et Ctrl+Alt+B, comme dans VS Code ; marchent aussi depuis un champ.
+        let alt_cmd = egui::Modifiers::COMMAND | egui::Modifiers::ALT;
+        if ctx.input_mut(|i| i.consume_key(alt_cmd, egui::Key::B)) {
+            self.toggle_panel(1);
+        }
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::B)) {
+            self.toggle_panel(0);
+        }
         if ctx.egui_wants_keyboard_input() {
             return;
         }
@@ -2336,10 +2348,19 @@ impl App {
         self.status_bar(ui);
         self.sidebar(ui);
         if let State::Ready { tree, .. } = &self.state {
-            let acts = self
-                .tree_panel
-                .show(ui, tree, self.nav.view, self.selected, &self.basket);
+            let mut open = self.panels[1];
+            let acts = self.tree_panel.show(
+                ui,
+                tree,
+                self.nav.view,
+                self.selected,
+                &self.basket,
+                &mut open,
+            );
             self.actions.extend(acts);
+            if open != self.panels[1] {
+                self.toggle_panel(1);
+            }
         }
         egui::CentralPanel::no_frame().show(ui, |ui| {
             Frame::new()
@@ -2727,26 +2748,28 @@ impl App {
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     let big = |s: &str| RichText::new(s).size(17.0);
-                    if ui
-                        .add_enabled(self.nav.can_back(), egui::Button::new(big("←")))
-                        .on_hover_text(tr("Précédent (Alt+←)"))
-                        .clicked()
-                    {
+                    self.panel_button(ui, 0);
+                    ui.add_space(4.0);
+                    // Flèches dessinées : même trait que l'icône Rescanner à côté.
+                    let arrow = |ui: &mut egui::Ui, can: bool, dir: Vec2, tip: &str| {
+                        let b = ui.add_enabled(can, egui::Button::new(big("  ")));
+                        let col = if can { TEXT } else { MUTED };
+                        widgets::nav_arrow(ui.painter(), b.rect.center(), dir, col);
+                        b.on_hover_text(tip).clicked()
+                    };
+                    if arrow(ui, self.nav.can_back(), Vec2::LEFT, tr("Précédent (Alt+←)")) {
                         self.nav_step(false);
                     }
-                    if ui
-                        .add_enabled(self.nav.can_forward(), egui::Button::new(big("→")))
-                        .on_hover_text(tr("Suivant (Alt+→)"))
-                        .clicked()
-                    {
+                    if arrow(
+                        ui,
+                        self.nav.can_forward(),
+                        Vec2::RIGHT,
+                        tr("Suivant (Alt+→)"),
+                    ) {
                         self.nav_step(true);
                     }
                     let can_up = self.tree().is_some_and(|t| t.parent(self.nav.view) != NONE);
-                    if ui
-                        .add_enabled(can_up, egui::Button::new(big("↑")))
-                        .on_hover_text(tr("Dossier parent (Retour arrière)"))
-                        .clicked()
-                    {
+                    if arrow(ui, can_up, Vec2::UP, tr("Dossier parent (Retour arrière)")) {
                         self.nav_up(true);
                     }
                     let can = self.state.root().is_some() && self.refreshing.is_none();
@@ -2776,6 +2799,8 @@ impl App {
                     self.address_bar(ui, w);
                     let r =
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            self.panel_button(ui, 1);
+                            ui.add_space(4.0);
                             let out = extras::Bar {
                                 mode: self.mode,
                                 color_by: self.color_by,
@@ -3038,8 +3063,42 @@ impl App {
             exts,
             exts_folder,
         }
-        .show(ui);
+        // Sans analyse, la colonne de gauche est le seul moyen d'en lancer une : toujours là.
+        .show(
+            ui,
+            &mut (self.panels[0] || matches!(self.state, State::Idle)),
+        );
         self.apply_requests(req);
+    }
+
+    /// Masque ou affiche un panneau latéral (0 : gauche, 1 : droite) et s'en souvient.
+    fn toggle_panel(&mut self, i: usize) {
+        self.panels[i] = !self.panels[i];
+        save_panels(self.panels);
+    }
+
+    /// Bouton de la barre du haut qui masque ou affiche un panneau latéral.
+    fn panel_button(&mut self, ui: &mut egui::Ui, i: usize) {
+        let open = self.panels[i];
+        let enabled = i == 1 || !matches!(self.state, State::Idle);
+        let b = ui.add_enabled(enabled, egui::Button::new(RichText::new("  ").size(17.0)));
+        let col = if !enabled {
+            MUTED
+        } else if b.hovered() {
+            TEXT
+        } else {
+            TEXT.gamma_multiply(0.8)
+        };
+        widgets::panel_icon(ui.painter(), b.rect.center(), i == 0, open, col);
+        let tip = match (i, open) {
+            (0, true) => tr("Masquer le panneau de gauche (Ctrl+B)"),
+            (0, false) => tr("Afficher le panneau de gauche (Ctrl+B)"),
+            (_, true) => tr("Masquer le panneau de droite (Ctrl+Alt+B)"),
+            (_, false) => tr("Afficher le panneau de droite (Ctrl+Alt+B)"),
+        };
+        if b.on_hover_text(tip).clicked() {
+            self.toggle_panel(i);
+        }
     }
 
     /// Demandes de la barre latérale et de la fenêtre Réglages.
@@ -3562,5 +3621,29 @@ impl App {
         if let Some(at) = redo {
             self.start_compare(at);
         }
+    }
+}
+
+fn panels_file() -> Option<PathBuf> {
+    Some(
+        PathBuf::from(std::env::var_os("APPDATA")?)
+            .join("diskray")
+            .join("panneaux.txt"),
+    )
+}
+
+/// Panneaux latéraux affichés au lancement : « 1 1 » par défaut (les deux).
+fn load_panels() -> [bool; 2] {
+    let s = panels_file()
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .unwrap_or_default();
+    let mut it = s.split_whitespace().map(|w| w != "0");
+    [it.next().unwrap_or(true), it.next().unwrap_or(true)]
+}
+
+fn save_panels(p: [bool; 2]) {
+    if let Some(f) = panels_file() {
+        let _ = std::fs::create_dir_all(f.parent().unwrap());
+        let _ = std::fs::write(f, format!("{} {}", u8::from(p[0]), u8::from(p[1])));
     }
 }

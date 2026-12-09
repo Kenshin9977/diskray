@@ -296,6 +296,22 @@ msgid "Raccourcis clavier (?)"
 msgstr "键盘快捷键 (?)"
 
 #: src/app.rs
+msgid "Masquer le panneau de gauche (Ctrl+B)"
+msgstr "隐藏左侧面板 (Ctrl+B)"
+
+#: src/app.rs
+msgid "Afficher le panneau de gauche (Ctrl+B)"
+msgstr "显示左侧面板 (Ctrl+B)"
+
+#: src/app.rs
+msgid "Masquer le panneau de droite (Ctrl+Alt+B)"
+msgstr "隐藏右侧面板 (Ctrl+Alt+B)"
+
+#: src/app.rs
+msgid "Afficher le panneau de droite (Ctrl+Alt+B)"
+msgstr "显示右侧面板 (Ctrl+Alt+B)"
+
+#: src/app.rs
 msgid "Analyses enregistrées effacées"
 msgstr "已删除保存的扫描"
 
@@ -1274,6 +1290,14 @@ msgstr "Alt+← / Alt+→"
 #: src/ui/panels.rs
 msgid "Précédent / suivant"
 msgstr "后退 / 前进"
+
+#: src/ui/panels.rs
+msgid "Ctrl+B / Ctrl+Alt+B"
+msgstr "Ctrl+B / Ctrl+Alt+B"
+
+#: src/ui/panels.rs
+msgid "Masquer ou afficher le panneau de gauche / de droite"
+msgstr "隐藏或显示左侧 / 右侧面板"
 
 #: src/ui/panels.rs
 msgid "Aperçu de l'élément survolé ou choisi"

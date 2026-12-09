@@ -125,7 +125,7 @@ pub fn preview(ctx: &egui::Context, area: Rect, tree: &Tree, n: u32) -> bool {
     open
 }
 
-const KEYS: [(&str, &str); 17] = [
+const KEYS: [(&str, &str); 18] = [
     (
         n_("Flèches"),
         n_("Case voisine sur la carte (frère ou parent dans les anneaux et bandes)"),
@@ -133,6 +133,10 @@ const KEYS: [(&str, &str); 17] = [
     (n_("Entrée"), n_("Entrer dans le dossier choisi")),
     (n_("Retour arrière"), n_("Dossier parent")),
     (n_("Alt+← / Alt+→"), n_("Précédent / suivant")),
+    (
+        n_("Ctrl+B / Ctrl+Alt+B"),
+        n_("Masquer ou afficher le panneau de gauche / de droite"),
+    ),
     (n_("Espace"), n_("Aperçu de l'élément survolé ou choisi")),
     (n_("Ctrl+F"), n_("Filtrer ou chercher")),
     (n_("Échap"), n_("Effacer le filtre, fermer")),

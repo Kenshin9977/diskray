@@ -111,7 +111,8 @@ fn stat_row(ui: &mut egui::Ui, label: &str, size: u64, frac: f32, active: bool) 
 }
 
 impl Sidebar<'_> {
-    pub fn show(mut self, ui: &mut egui::Ui) -> Requests {
+    /// `open` : panneau affiché ; il glisse vers la gauche quand on le masque.
+    pub fn show(mut self, ui: &mut egui::Ui, open: &mut bool) -> Requests {
         let mut req = Requests::default();
         egui::Panel::left("side")
             .resizable(false)
@@ -122,7 +123,7 @@ impl Sidebar<'_> {
                 top: 4,
                 bottom: 8,
             }))
-            .show(ui, |ui| {
+            .show_collapsible(ui, open, |ui| {
                 // Défile si la fenêtre est trop basse pour tout montrer.
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, false])

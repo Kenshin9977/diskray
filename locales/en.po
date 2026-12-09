@@ -296,6 +296,22 @@ msgid "Raccourcis clavier (?)"
 msgstr "Keyboard shortcuts (?)"
 
 #: src/app.rs
+msgid "Masquer le panneau de gauche (Ctrl+B)"
+msgstr "Hide left panel (Ctrl+B)"
+
+#: src/app.rs
+msgid "Afficher le panneau de gauche (Ctrl+B)"
+msgstr "Show left panel (Ctrl+B)"
+
+#: src/app.rs
+msgid "Masquer le panneau de droite (Ctrl+Alt+B)"
+msgstr "Hide right panel (Ctrl+Alt+B)"
+
+#: src/app.rs
+msgid "Afficher le panneau de droite (Ctrl+Alt+B)"
+msgstr "Show right panel (Ctrl+Alt+B)"
+
+#: src/app.rs
 msgid "Analyses enregistrées effacées"
 msgstr "Saved scans deleted"
 
@@ -1274,6 +1290,14 @@ msgstr "Alt+← / Alt+→"
 #: src/ui/panels.rs
 msgid "Précédent / suivant"
 msgstr "Back / forward"
+
+#: src/ui/panels.rs
+msgid "Ctrl+B / Ctrl+Alt+B"
+msgstr "Ctrl+B / Ctrl+Alt+B"
+
+#: src/ui/panels.rs
+msgid "Masquer ou afficher le panneau de gauche / de droite"
+msgstr "Hide or show the left / right panel"
 
 #: src/ui/panels.rs
 msgid "Aperçu de l'élément survolé ou choisi"

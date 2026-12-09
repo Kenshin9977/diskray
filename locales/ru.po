@@ -296,6 +296,22 @@ msgid "Raccourcis clavier (?)"
 msgstr "Сочетания клавиш (?)"
 
 #: src/app.rs
+msgid "Masquer le panneau de gauche (Ctrl+B)"
+msgstr "Скрыть левую панель (Ctrl+B)"
+
+#: src/app.rs
+msgid "Afficher le panneau de gauche (Ctrl+B)"
+msgstr "Показать левую панель (Ctrl+B)"
+
+#: src/app.rs
+msgid "Masquer le panneau de droite (Ctrl+Alt+B)"
+msgstr "Скрыть правую панель (Ctrl+Alt+B)"
+
+#: src/app.rs
+msgid "Afficher le panneau de droite (Ctrl+Alt+B)"
+msgstr "Показать правую панель (Ctrl+Alt+B)"
+
+#: src/app.rs
 msgid "Analyses enregistrées effacées"
 msgstr "Сохранённые анализы удалены"
 
@@ -1274,6 +1290,14 @@ msgstr "Alt+← / Alt+→"
 #: src/ui/panels.rs
 msgid "Précédent / suivant"
 msgstr "Назад / вперёд"
+
+#: src/ui/panels.rs
+msgid "Ctrl+B / Ctrl+Alt+B"
+msgstr "Ctrl+B / Ctrl+Alt+B"
+
+#: src/ui/panels.rs
+msgid "Masquer ou afficher le panneau de gauche / de droite"
+msgstr "Скрыть или показать левую / правую панель"
 
 #: src/ui/panels.rs
 msgid "Aperçu de l'élément survolé ou choisi"

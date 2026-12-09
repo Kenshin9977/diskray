@@ -296,6 +296,22 @@ msgid "Raccourcis clavier (?)"
 msgstr "Atalhos de teclado (?)"
 
 #: src/app.rs
+msgid "Masquer le panneau de gauche (Ctrl+B)"
+msgstr "Ocultar o painel esquerdo (Ctrl+B)"
+
+#: src/app.rs
+msgid "Afficher le panneau de gauche (Ctrl+B)"
+msgstr "Mostrar o painel esquerdo (Ctrl+B)"
+
+#: src/app.rs
+msgid "Masquer le panneau de droite (Ctrl+Alt+B)"
+msgstr "Ocultar o painel direito (Ctrl+Alt+B)"
+
+#: src/app.rs
+msgid "Afficher le panneau de droite (Ctrl+Alt+B)"
+msgstr "Mostrar o painel direito (Ctrl+Alt+B)"
+
+#: src/app.rs
 msgid "Analyses enregistrées effacées"
 msgstr "Análises salvas apagadas"
 
@@ -1274,6 +1290,14 @@ msgstr "Alt+← / Alt+→"
 #: src/ui/panels.rs
 msgid "Précédent / suivant"
 msgstr "Voltar / avançar"
+
+#: src/ui/panels.rs
+msgid "Ctrl+B / Ctrl+Alt+B"
+msgstr "Ctrl+B / Ctrl+Alt+B"
+
+#: src/ui/panels.rs
+msgid "Masquer ou afficher le panneau de gauche / de droite"
+msgstr "Ocultar ou mostrar o painel esquerdo / direito"
 
 #: src/ui/panels.rs
 msgid "Aperçu de l'élément survolé ou choisi"
